@@ -6,7 +6,7 @@ import { INBOX_ID } from '../projects.js'
 import { parseAt } from '../todos.js'
 import { AUDIO_FILE } from './audioRec.js'
 import { AudioStore } from './audioStore.js'
-import { turnOnLinks } from './familyLinks.js'
+import { linkOn, readLinks, turnOnLinks } from './familyLinks.js'
 import { canvasNotesMcUrl, clockLabel, mcFrameName, mcRecordingDir, mcSubtitlePath, writeMcRecord, writeVtt } from './format.js'
 
 // 和画布笔记连库（MeetCaption 联动，设计 24「已定（2026-11-23）」；接口照画布笔记、画布今日那两侧的清单）：
@@ -46,6 +46,13 @@ function writeAtomic(file, text) {
   const tmp = path.join(path.dirname(file), `.${path.basename(file)}.mc-${process.pid}.tmp`)
   fs.writeFileSync(tmp, text)
   fs.renameSync(tmp, file)
+}
+
+/** 上课记录 → [MeetCaption 写的那一部分, 末尾问 AI 写的「## 问 AI」那一节起到文末]（没有那一节时后一半是空串） */
+export function splitAskTail(text) {
+  const m = /\n## 问 AI\n/.exec(text)
+  if (!m) return [text, '']
+  return [text.slice(0, m.index).replace(/\n+$/, '') + '\n', text.slice(m.index + 1)]
 }
 
 /** 画布笔记上次打开的库（读它的设置；没装或读不到是 null）。appData：系统的应用数据文件夹 */
@@ -207,6 +214,15 @@ export class CanvasLink extends EventEmitter {
     return v && fs.existsSync(v) ? v : null
   }
 
+  /**
+   * 能往库里写的时候是那个库，不能是 null：连着库、软件家族的联动「MeetCaption能写进这个库」（mc-write）开着。
+   * 用户在画布笔记的设置 › 软件家族里关了它：上课记录、字幕、关键画面、录音、meetcaption.json 一样都不写（录音也不录），连库的设置照旧留着，拨开了接着写。
+   */
+  writable() {
+    const v = this.vault()
+    return v && linkOn(v, 'mc-write') ? v : null
+  }
+
   detected() {
     return detectVault(this.appData)
   }
@@ -235,7 +251,22 @@ export class CanvasLink extends EventEmitter {
       lastPush: st?.lastPush ?? null,
       migrating: this.migrating ? { to: this.migrating.to, progress: this.migrating.progress } : null,
       projects: this.vault() ? this.projectMap().length : 0,
+      write: Boolean(this.writable()),
     }
+  }
+
+  /**
+   * 0.6.16 以前连过库的人：那时还没有家族联动这道开关，点连库时没写 mc-write，没拨过照默认是关的，一升级库里就什么都不写了。
+   * 点过连库本来就算同意（connect 的 agree），升级后第一次启动替他拨开；在家族设置里明确关过的（mc-write: false）不动。只做一次（migrations.canvasLinks）。
+   * → 这次拨开了没有
+   */
+  adoptOldLink() {
+    if (this.settings.get().migrations?.canvasLinks) return false
+    const v = this.vault()
+    const on = Boolean(v) && readLinks(v)['mc-write'] === undefined
+    if (on) turnOnLinks(v)
+    this.settings.update({ migrations: { canvasLinks: true } })
+    return on
   }
 
   // ---------- 连库：meetcaption.json ----------
@@ -249,6 +280,11 @@ export class CanvasLink extends EventEmitter {
     if (!v || !fs.existsSync(v)) throw new Error('找不到画布笔记的库：在设置里选一下库的文件夹')
     if (v !== this.settings.get().canvasVault) this.settings.update({ canvasVault: v })
     if (agree) turnOnLinks(v)
+    // 家族设置里关了 mc-write（启动时自动重连）：只记下连的是哪个库，库里什么都不写
+    if (!this.writable()) {
+      this.emit('status', this.status())
+      return this.status()
+    }
     this.writeMap()
     const st = this.audioStore()
     await st.prepare()
@@ -301,7 +337,7 @@ export class CanvasLink extends EventEmitter {
   }
 
   writeMap() {
-    const v = this.vault()
+    const v = this.writable()
     if (!v) return null
     const projects = this.projectMap()
     const file = path.join(v, MAP_FILE)
@@ -368,7 +404,7 @@ export class CanvasLink extends EventEmitter {
   }
 
   #onState(st) {
-    if (!this.vault()) return
+    if (!this.writable()) return
     try {
       if (st.state === 'running' && st.sessionId && !this.backs.has(st.sessionId)) {
         this.backs.set(st.sessionId, this.wantBack)
@@ -422,8 +458,8 @@ export class CanvasLink extends EventEmitter {
 
   /** 一场的字幕、画面、录音写进库，再重写那一篇。→ { ok, file, vtt, frames, audio, record } */
   async writeSession(id, { audio } = {}) {
-    const v = this.vault()
-    if (!v) return { ok: false, error: 'not-connected' }
+    const v = this.writable()
+    if (!v) return { ok: false, error: this.vault() ? 'mc-write-off' : 'not-connected' }
     const s = this.store.load(id)
     const file = s.canvas?.vault === v && s.canvas.file ? s.canvas.file : this.#fileFor(s)
     if (s.canvas?.file !== file) this.store.mutate(id, (x) => void (x.canvas = { ...(x.canvas ?? {}), vault: v, file }))
@@ -500,8 +536,10 @@ export class CanvasLink extends EventEmitter {
       parts: parts.map((p) => p.part),
     })
     const abs = path.join(v, file)
-    const edited = fs.existsSync(abs) && (!prev || sha(fs.readFileSync(abs, 'utf8')) !== prev.hash)
-    if (!edited) writeAtomic(abs, text)
+    // 问 AI 写在末尾「问 AI」那一节的（问答、待办，class/askTools.js 的 RECORD_TAIL）不算用户改过：重写时原样接在后面
+    const [had, tail] = fs.existsSync(abs) ? splitAskTail(fs.readFileSync(abs, 'utf8')) : [null, '']
+    const edited = had !== null && (!prev || sha(had) !== prev.hash)
+    if (!edited) writeAtomic(abs, tail ? `${text.replace(/\n+$/, '')}\n\n${tail}` : text)
     const ended = sessions.map((x) => x.endedAt).filter(Boolean)
     w[key] = { project: first.projectId, date: dayOf(first.startedAt), sessions: sessions.map((x) => x.id), hash: edited ? prev?.hash : sha(text), endedAt: ended.length ? Math.max(...ended) : null }
     this.#saveWritten(w)
@@ -510,7 +548,7 @@ export class CanvasLink extends EventEmitter {
 
   /** 纪要、作业生成好了：那一篇重写一次（概览、作业） */
   refresh(id) {
-    const v = this.vault()
+    const v = this.writable()
     let s
     try {
       s = this.store.load(id)

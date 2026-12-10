@@ -68,7 +68,7 @@ function describeHttp(status, body) {
     msg = JSON.parse(body).error?.message ?? body
   } catch {}
   if (status === 401) return `OpenAI Key 无效或已过期（401）：${msg}`
-  if (status === 403) return `OpenAI 拒绝访问（403），可能是地区不支持或账号没有这个模型的权限：${msg}`
+  if (status === 403) return `OpenAI 拒绝访问（403），可能是地区不支持或账户没有此模型的权限：${msg}`
   if (status === 429) return `OpenAI 额度用完或请求太频繁（429）：${msg}`
   return `连接 OpenAI 失败（HTTP ${status}）：${msg}`
 }

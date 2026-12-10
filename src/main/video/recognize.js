@@ -158,7 +158,7 @@ async function oneConnection({ pcmFile, from, to, key, getKey, url, language, co
     model = k.model ?? model
     maxMs = k.maxMs ?? maxMs
   }
-  if (!key) throw new Fatal(t('还没填 Soniox 的 API Key，去「设置 → 语音识别」里填'))
+  if (!key) throw new Fatal(t('未填写 Soniox 的 API Key，请在「设置 → 语音识别」中填写'))
   const sentences = []
   let cur = { text: '', start: null, end: null }
   let lastFinalEnd = from // 视频里的毫秒
@@ -212,7 +212,7 @@ async function oneConnection({ pcmFile, from, to, key, getKey, url, language, co
   })
   await new Promise((resolve, reject) => {
     ws.once('open', resolve)
-    closed.then(() => reject(failure ?? new Error(t('连不上 Soniox'))))
+    closed.then(() => reject(failure ?? new Error(t('无法连接 Soniox'))))
   })
   const config = { model, audio_format: 'pcm_s16le', sample_rate: RATE, num_channels: 1, language_hints: sonioxHints(language), enable_endpoint_detection: true, max_endpoint_delay_ms: 1000 }
   const terms = hotwords.filter(Boolean).slice(0, 100)
@@ -251,7 +251,7 @@ async function oneConnection({ pcmFile, from, to, key, getKey, url, language, co
   flushSentence() // 连接收尾时没定稿的尾巴不要（下一条连接从 lastFinalEnd 重新认）
   if (failure instanceof Fatal) throw failure
   // 没等到 finished 就是连接断了（Key 到点、断网）：交给上面从最后一句的终点换新连接接着认
-  if (!finished) throw Object.assign(failure ?? new Error(t('Soniox 连接断开了')), { partial: { sentences, resumeAt: lastFinalEnd } })
+  if (!finished) throw Object.assign(failure ?? new Error(t('Soniox 连接已断开')), { partial: { sentences, resumeAt: lastFinalEnd } })
   return { sentences, reachedEnd, resumeAt: lastFinalEnd }
 }
 

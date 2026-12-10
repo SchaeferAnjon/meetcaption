@@ -1,0 +1,93 @@
+/*
+ * 问 AI 的对话框：样子全在共用的 @cn/ai-chat 里（turns.css、composer.css、answer-bar.css、ai-error.css、follow.css、greeting.css 跟着组件打进来，
+ * chat.css 的消息列表和回答正文在 index.jsx 引），和画布笔记读 PDF 的对话一样。这里只有 MeetCaption 这边的：
+ * 主题变量照画布笔记的语义映射到同名变量上、包要的几样全局样子、这一格在右栏 / 会后整页里怎么排、输入框下面那一行。
+ */
+
+/* 主题变量：包里写画布笔记的名字（带默认值）。画布笔记的 --solid 是正文色（发送键、实心按钮黑底白字，深色反过来），--solid-t 是窗口底色，
+   --acc-on 是强调色底上的字；MeetCaption 照这个意思指到自己的变量上。另外补两个 MeetCaption 原来没有的（--paper、--right-w） */
+.mc-ask {
+  --solid: var(--text);
+  --solid-t: var(--bg);
+  --acc-on: var(--text-on-accent);
+  --paper: var(--bg);
+  --right-w: 360px;
+}
+
+/* 包要的全局样子：画布笔记有、MeetCaption 原来没有的补上（照 MeetCaption 的 token） */
+.mc-ask .btn-xs { height: 22px; padding: 0 7px; font-size: var(--fs-sm); gap: 4px; }
+.mc-ask .lnk { color: var(--accent-text); background: none; border: 0; padding: 0; display: inline-flex; align-items: center; gap: 2px; font: inherit; }
+.mc-ask .lnk:hover { text-decoration: underline; }
+.mc-ask .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mc-ask .spin { animation: mc-spin 0.9s linear infinite; }
+@keyframes mc-spin { to { transform: rotate(360deg); } }
+@keyframes blk-in { from { opacity: 0; transform: translateY(2px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 图标：MeetCaption 的 SVG 外面包一层，和字对齐 */
+.mc-ask .mc-ic, .mc-ic { display: inline-flex; align-items: center; justify-content: center; flex: none; line-height: 0; }
+.mc-ic > svg { display: block; }
+
+/* ---------- 格子：上面对话在滚，下面输入框（右栏：MeetCaption 自己的底色） ---------- */
+.mc-ask.ask-body { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--bg-inset); }
+.mc-ask[hidden] { display: none; }
+.mc-ask .msgs-box { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mc-ask .mc-ask-composer { flex: none; display: flex; flex-direction: column; }
+/* 输入框下面那一行（用这场会的什么回答）：照画布笔记输入框下面全能模式那一行的位置和字（12px --t2，输入框到它 6、它到底 6） */
+.mc-ask .aiin:has(+ .mc-ask-what) { margin-bottom: 6px; }
+.mc-ask .mc-ask-what { flex: none; margin: 0 22px 6px; font: 12px/22px var(--font-sans); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 用不了那一行（AiInput 的 below，包里 .aiin-wait 的样子）：到这一格底留 10 */
+.mc-ask .mc-noai { padding-bottom: 10px; }
+.mc-ask .mc-ask-stopped { color: var(--text-3); font-size: 12px; line-height: 1.6; }
+
+/* 课后：整页在滚，输入框贴在页面底部 */
+.mc-ask.is-after { background: transparent; padding-top: 14px; min-height: calc(100vh - 320px); }
+.mc-ask.is-after .msgs { overflow: visible; padding: 0 0 16px; container-type: normal; }
+.mc-ask.is-after .mc-ask-composer { position: sticky; bottom: 0; padding: 4px 0 2px; background: var(--bg); }
+.mc-ask.is-after .mc-ask-composer::before { content: ''; position: absolute; left: 0; right: 0; top: -18px; height: 18px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+.mc-ask.is-after .aiin { margin-left: 0; margin-right: 0; }
+.mc-ask.is-after .aiq { padding-left: 0; padding-right: 0; }
+.mc-ask.is-after .mc-ask-what { margin-left: 6px; margin-right: 6px; }
+.mc-ask.is-after .um-wrap { max-width: min(86%, 560px); }
+/* 课后宽页面上回答别铺满 */
+.mc-ask.is-after .am .txt { max-width: 52em; }
+
+/* ---------- 借画布笔记的 agent 那一套（AgentPanel.jsx） ---------- */
+/* 顶上一行：对话胶囊（这段对话 · N问 ⌄，点开对话菜单）· 「+」新对话；照画布笔记 AI 栏头上那一行（DESIGN.v3 2.1：高 40） */
+.mc-agent { position: relative; text-autospace: normal; }
+.mc-agent .mc-ask-top { flex: none; display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px 0 12px; }
+.mc-agent .mc-ask-top-sp { flex: 1; }
+.mc-agent .mc-ask-conv { display: inline-flex; align-items: center; gap: 6px; height: 26px; max-width: 100%; min-width: 0; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: 13px/26px var(--font-sans); }
+.mc-agent .mc-ask-conv > .mc-ic:first-child { color: var(--text-2); }
+.mc-agent .mc-ask-conv > .mc-ic:last-child { color: var(--text-3); }
+.mc-agent .mc-ask-conv:hover, .mc-agent .mc-ask-conv.open { background: var(--fill-2); }
+.mc-agent .mc-ask-new { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-2); }
+.mc-agent .mc-ask-new:hover:not(:disabled) { background: var(--fill-2); color: var(--text); }
+.mc-agent .mc-ask-new:disabled { opacity: 0.4; }
+.mc-agent.is-after .mc-ask-top { padding-left: 0; padding-right: 0; }
+/* 对话菜单：组头比行字小一号、次要字色、组间分隔；当前那段只打勾（强调色不给选中的列表行）；右边时间和问数 */
+.mc-agent .mc-ask-menu { position: absolute; left: 12px; top: 36px; z-index: 30; width: min(320px, calc(100% - 24px)); max-height: 60vh; overflow: auto; padding: 6px; border-radius: var(--r-xl); background: var(--bg-popover); border: 1px solid var(--stroke); box-shadow: var(--shadow-pop); animation: blk-in 0.12s var(--ease); }
+.mc-agent .mc-ask-menu .mh { padding: 8px 8px 4px 30px; font-size: 12px; color: var(--text-3); }
+.mc-agent .mc-ask-menu .mh:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--stroke-soft); padding-top: 10px; }
+.mc-agent .mc-ask-menu .mi { width: 100%; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border: 0; border-radius: var(--r-md); background: none; color: var(--text); font-size: 13px; text-align: left; }
+.mc-agent .mc-ask-menu .mi:hover { background: var(--fill-2); }
+.mc-agent .mc-ask-menu .mi > .mc-ic, .mc-agent .mc-ask-menu .mi > .ck { flex: none; width: 14px; color: var(--accent-text); }
+.mc-agent .mc-ask-menu .mi .t { flex: 1; }
+.mc-agent .mc-ask-menu .mi .n { flex: none; font-size: 12px; color: var(--text-3); }
+/* 回答里的时间点：一颗小胶囊，点了回到那句字幕 */
+.mc-agent .mc-cite { display: inline-flex; align-items: center; height: 18px; margin: 0 2px 0 1px; padding: 0 5px; border: 0; border-radius: var(--r-xs); background: var(--accent-soft); color: var(--accent-text); font: 500 11px/18px var(--font-sans); font-variant-numeric: tabular-nums; vertical-align: 1px; cursor: pointer; }
+.mc-agent .mc-cite:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-text); }
+/* 时间点和紧跟的标点不分到两行 */
+.mc-agent .mc-cite-wrap { white-space: nowrap; }
+/* 等你点头：两颗按钮贴在步骤下面 */
+.mc-agent .mc-ask-confirm { margin-top: 6px; }
+.mc-agent .ai-note-sw .tgt { cursor: default; }
+/* 各家 AI 的标志（@cn/ai-chat 的 EngineLogo）：格子的样子在画布笔记的 app.css 里，这里照抄一份（ParaRead 也是这样补的）。
+   谁来答、模型、effort 的菜单（.ai-menu）和点卡片弹的小卡（.ai-peek）挂在 body 上、不在 .mc-ask 里面，一起写上，不然 SVG 标志按自己的 24 画 */
+.mc-ask .eng-logo, .ai-menu .eng-logo, .ai-peek .eng-logo { display: inline-grid; place-items: center; flex: none; }
+.mc-ask .eng-logo svg, .ai-menu .eng-logo svg, .ai-peek .eng-logo svg { width: 100%; height: 100%; }
+.mc-ask .eng-logo.ai-ic svg, .ai-menu .eng-logo.ai-ic svg { width: 87.5%; height: 87.5%; }
+.mc-ask img.eng-logo.ai-ic, .ai-menu img.eng-logo.ai-ic { box-sizing: border-box; padding: 6.25%; }
+.mc-ask :disabled > .eng-logo, .mc-ask :disabled .eng-logo { opacity: 0.45; }
+/* 这两个弹层的底是 --bg-popover：会议字幕里它是九成不透明、要配模糊（画布笔记的主题里是实底，共用包就没写模糊），不补的话后面的字透上来 */
+.ai-menu, .ai-peek { -webkit-backdrop-filter: var(--blur-pop); backdrop-filter: var(--blur-pop); }

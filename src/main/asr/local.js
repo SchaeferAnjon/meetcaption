@@ -249,7 +249,7 @@ export class LocalStreamASR extends EventEmitter {
     const now = Date.now()
     this.crashes = [...this.crashes.filter((t) => now - t < 60_000), now]
     if (this.crashes.length >= 3) {
-      this.emit('fatal', new Error(t(`本地识别一分钟里意外退出了 {0} 次（退出码 {1}），先停下了。可以在「设置 → 语音识别」里换成豆包或 OpenAI`, this.crashes.length, code)))
+      this.emit('fatal', new Error(t(`本地识别一分钟内意外退出 {0} 次（退出码 {1}），已停止。可在「设置 → 语音识别」中换成豆包或 OpenAI`, this.crashes.length, code)))
       return
     }
     this.emit('status', 'reconnecting')

@@ -16,16 +16,16 @@ vm.runInContext(
 test('modeCopy：课堂项目说课，面试项目说面试，会议项目说会议', () => {
   const c = ctx.modeCopy('class')
   assert.equal(c.count(3), '3 场课')
-  assert.equal(c.empty, '这个项目里还没有课')
+  assert.equal(c.empty, '此项目中尚无课')
   const i = ctx.modeCopy('interview')
   assert.equal(i.count(1), '1 场面试')
-  assert.equal(i.empty, '这个项目里还没有面试')
+  assert.equal(i.empty, '此项目中尚无面试')
   const m = ctx.modeCopy('meeting')
   assert.equal(m.count(0), '0 场会议')
-  assert.equal(m.empty, '这个项目里还没有会议')
+  assert.equal(m.empty, '此项目中尚无会议')
 })
 
 test('modeCopy：不认识的模式当会议', () => {
-  assert.equal(ctx.modeCopy(undefined).empty, '这个项目里还没有会议')
+  assert.equal(ctx.modeCopy(undefined).empty, '此项目中尚无会议')
   assert.equal(ctx.modeCopy('x').count(2), '2 场会议')
 })

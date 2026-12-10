@@ -138,7 +138,7 @@ export function checkCallback(params, expectedState) {
   if (params.error) {
     const desc = params.error_description ? `：${params.error_description}` : ''
     const message =
-      params.error === 'access_denied' ? `你取消了授权，或者这个账号不能用于 Codex${desc}` : `OpenAI 返回错误 ${params.error}${desc}`
+      params.error === 'access_denied' ? `你取消了授权，或此账户不能用于 Codex${desc}` : `OpenAI 返回错误 ${params.error}${desc}`
     return { kind: 'provider', message }
   }
   if (!params.code) return { kind: 'missing-code', message: t('回调里没有授权码，登录没能完成') }
@@ -205,7 +205,7 @@ async function listenFirst(ports) {
   }
   throw new LlmError(
     'port-in-use',
-    t(`登录要用本机 {0} 端口接收浏览器回调，但端口被占用了。常见原因是 Codex CLI 或 OpenCode 正在登录，关掉它们再试。`, ports.join(t(' 或 '))),
+    t(`登录需要使用本机 {0} 端口接收浏览器回调，但端口已被占用。常见原因是 Codex CLI 或 OpenCode 正在登录，关闭后重试。`, ports.join(t(' 或 '))),
   )
 }
 
@@ -388,7 +388,7 @@ export class ChatGPTAuth extends EventEmitter {
           this.#setTokens(tokens)
           const who = this.status()
           const name = [who.email, who.planLabel].filter(Boolean).join('，')
-          send(res, 200, true, `${name ? `已登录 ${name}。` : ''}可以关掉这个页面，回到「会议字幕」。`)
+          send(res, 200, true, `${name ? `已登录 ${name}。` : ''}可以关闭此页面，返回「会议字幕」。`)
           finish(null, who)
         } catch (e) {
           send(res, 500, false, e.message)
@@ -401,7 +401,7 @@ export class ChatGPTAuth extends EventEmitter {
         .catch(() => {
           // 浏览器没打开：status().loginUrl 里有链接，界面可以让用户手动打开。
           if (settled) return
-          this.lastError = '没能自动打开浏览器，请手动复制登录链接到浏览器打开'
+          this.lastError = '无法自动打开浏览器，请手动拷贝登录链接到浏览器打开'
           this.#emit()
         })
     })
@@ -427,7 +427,7 @@ export class ChatGPTAuth extends EventEmitter {
         signal: AbortSignal.timeout(30_000),
       })
     } catch (e) {
-      throw new LlmError('login-failed', t(`换取 token 时连不上 auth.openai.com：{0}`, e.cause?.code ?? e.message))
+      throw new LlmError('login-failed', t(`换取 token 时无法连接 auth.openai.com：{0}`, e.cause?.code ?? e.message))
     }
     const text = await res.text()
     if (!res.ok) {
@@ -479,14 +479,14 @@ export class ChatGPTAuth extends EventEmitter {
   async credentials() {
     if (this.mode === 'codex') {
       const d = this.#readCodex()
-      if (!d) throw new LlmError('not-logged-in', t('没读到 ~/.codex/auth.json 里的 ChatGPT 登录（先在终端运行 codex login）'))
+      if (!d) throw new LlmError('not-logged-in', t('未读取到 ~/.codex/auth.json 中的 ChatGPT 登录（请先在终端运行 codex login）'))
       if (isExpired(d.tokens.access_token)) {
         throw new LlmError('auth-expired', t('Codex CLI 的登录已过期，在终端运行一次 codex 让它刷新'))
       }
       return this.#creds(d)
     }
     let d = this.#current()
-    if (!d) throw new LlmError('not-logged-in', this.lastError ?? t('还没用 ChatGPT 账号登录（设置 → 账号与 AI）'))
+    if (!d) throw new LlmError('not-logged-in', this.lastError ?? t('未用 ChatGPT 账户登录（设置 → 账户与 AI）'))
     if (needsRefresh({ accessToken: d.tokens.access_token, lastRefresh: d.lastRefresh })) {
       try {
         await this.#refresh()
@@ -495,7 +495,7 @@ export class ChatGPTAuth extends EventEmitter {
         if (e.code === 'auth-expired' || !this.#current() || isExpired(this.#current().tokens.access_token)) throw e
       }
       d = this.#current()
-      if (!d) throw new LlmError('not-logged-in', this.lastError ?? t('已退出 ChatGPT 账号'))
+      if (!d) throw new LlmError('not-logged-in', this.lastError ?? t('已退出 ChatGPT 账户'))
     }
     return this.#creds(d)
   }
@@ -538,7 +538,7 @@ export class ChatGPTAuth extends EventEmitter {
           signal: AbortSignal.timeout(30_000),
         })
       } catch (e) {
-        throw new LlmError('refresh-failed', t(`刷新 ChatGPT 登录时连不上 auth.openai.com：{0}`, e.cause?.code ?? e.message), { retryable: true })
+        throw new LlmError('refresh-failed', t(`刷新 ChatGPT 登录时无法连接 auth.openai.com：{0}`, e.cause?.code ?? e.message), { retryable: true })
       }
       const text = await res.text()
       if (!res.ok) {

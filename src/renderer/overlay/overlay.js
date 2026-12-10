@@ -52,7 +52,7 @@ const SAMPLE = [
           { en: 'the revised ablation table', zh: t('改好的消融实验表') },
           { en: 'by next Friday', zh: t('下周五之前') },
         ],
-        terms: [{ term: 'ablation', zh: t('消融实验'), explain: t('去掉模型的某个部分，看效果掉多少') }],
+        terms: [{ term: 'ablation', zh: t('消融实验'), explain: t('去掉模型的某个部分，观察效果下降多少') }],
       },
     ],
   },

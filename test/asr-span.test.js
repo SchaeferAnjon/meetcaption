@@ -125,7 +125,7 @@ test('volc: a 403 "requested resource not granted" says the Volcengine resource 
   const err = await asr.connect().then(() => null, (e) => e)
   server.close()
   assert.ok(err)
-  assert.match(err.message, /^火山引擎账号的流式识别资源没开通或用完了，去火山引擎控制台看看/)
+  assert.match(err.message, /^火山引擎账户的流式识别资源未开通或已用完，请在火山引擎控制台查看/)
   assert.match(err.message, /volc\.bigasr\.sauc\.duration/)
   assert.match(err.message, /HTTP 403：requested resource not granted/)
   assert.doesNotMatch(err.message, /App ID|Access Token|Key/)

@@ -222,7 +222,7 @@ test('会中用完：换本地识别接着记（同一场会议），一条横�
   assert.ok(engine.cleared('member-last'))
   assert.equal(member.noAi, true)
   assert.equal(compatConfig(memberSettings(S, member)).key, '', 'AI 不再发请求')
-  assert.match(member.noAiReason(), /翻译和答题先暂停/)
+  assert.match(member.noAiReason(), /翻译和答题已暂停/)
   assert.equal(srv.calls.filter((c) => c.p === '/v1/checkout').length, 0, '没有替用户开结账')
   // 心跳再说一次用完：不重复
   await member.heartbeat()
@@ -336,7 +336,7 @@ test('买了但会员服务器开不了这一场：说清楚，这一场还是�
   assert.equal(await live.topUp(), false)
   assert.equal(member.fallback, true)
   assert.equal(engine.cfg.engine, 'local')
-  assert.match(engine.shown('member-resume')[0].text, /^场次加上了，但这一场没能接上会员服务（场次用完了），下一场就能用。$/)
+  assert.match(engine.shown('member-resume')[0].text, /^已添加场次，但本场无法连接会员服务（场次用完了），下一场即可使用。$/)
   member.stop()
 })
 

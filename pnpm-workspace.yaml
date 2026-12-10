@@ -1,3 +1,5 @@
+packages:
+  - packages/*
 allowBuilds:
   electron: true
   # 只给 Windows 打安装包用，用不着它的安装脚本

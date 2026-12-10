@@ -31,6 +31,8 @@ files:
   - "!node_modules/@napi-rs/**"
   # 声纹：sherpa-onnx 的原生库不进 asar，按目标架构放到 Resources/sherpa-onnx（见 mac/win 的 extraResources）
   - "!node_modules/sherpa-onnx-*/**"
+  # 问 AI 的对话框只要打包好的 src/renderer/chat/dist（beforePack 现打），源码不进包
+  - "!src/renderer/chat/*.{jsx,css}"
 asarUnpack:
   - node_modules/audiotee/bin/**
 # 声纹模型和本地识别模型（原生代码按路径读，不能在 asar 里）→ Resources/models
@@ -93,6 +95,7 @@ win:
     - "!node_modules/@napi-rs/**"
     - "!node_modules/sherpa-onnx-*/**"
     - "!node_modules/audiotee/**"
+    - "!src/renderer/chat/*.{jsx,css}"
   extraResources:
     - from: node_modules/sherpa-onnx-win-${arch}
       to: sherpa-onnx

@@ -1,0 +1,1345 @@
+{
+  "engine": "deepseek",
+  "at": "2026-11-25T23:54:23.040Z",
+  "rounds": 2,
+  "summary": {
+    "oneGo": {
+      "n": 30,
+      "notStreamed": 0,
+      "firstToken": 509,
+      "gist": 710,
+      "sentence": 884,
+      "total": 1193
+    },
+    "twoStage": {
+      "n": 30,
+      "notStreamed": 0,
+      "firstToken": 515,
+      "gist": 814,
+      "sentence": 944,
+      "total": 2235
+    }
+  },
+  "rows": [
+    {
+      "id": "B1",
+      "round": 0,
+      "quick": false,
+      "firstToken": 631,
+      "gist": 779,
+      "sentence": 842,
+      "total": 1136,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 622,
+          "ms": 1127,
+          "chars": 10114
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B1",
+      "round": 0,
+      "quick": true,
+      "firstToken": 757,
+      "gist": 1134,
+      "sentence": 1448,
+      "total": 2260,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 754,
+          "ms": 1445,
+          "chars": 4544
+        },
+        {
+          "model": "answer",
+          "firstMs": 556,
+          "ms": 810,
+          "chars": 10368
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B2",
+      "round": 0,
+      "quick": true,
+      "firstToken": 471,
+      "gist": 768,
+      "sentence": 793,
+      "total": 2360,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 466,
+          "ms": 1147,
+          "chars": 4454
+        },
+        {
+          "model": "answer",
+          "firstMs": 435,
+          "ms": 1205,
+          "chars": 10693
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B2",
+      "round": 0,
+      "quick": false,
+      "firstToken": 497,
+      "gist": 726,
+      "sentence": 1023,
+      "total": 1699,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 496,
+          "ms": 1698,
+          "chars": 10303
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B3",
+      "round": 0,
+      "quick": false,
+      "firstToken": 449,
+      "gist": 622,
+      "sentence": 759,
+      "total": 1081,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 447,
+          "ms": 1080,
+          "chars": 9874
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B3",
+      "round": 0,
+      "quick": true,
+      "firstToken": 882,
+      "gist": 1161,
+      "sentence": 1425,
+      "total": 2673,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 877,
+          "ms": 1436,
+          "chars": 4604
+        },
+        {
+          "model": "answer",
+          "firstMs": 715,
+          "ms": 1230,
+          "chars": 10097
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B4",
+      "round": 0,
+      "quick": true,
+      "firstToken": 426,
+      "gist": 814,
+      "sentence": 1174,
+      "total": 3431,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 422,
+          "ms": 2054,
+          "chars": 4375
+        },
+        {
+          "model": "answer",
+          "firstMs": 552,
+          "ms": 1371,
+          "chars": 10494
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B4",
+      "round": 0,
+      "quick": false,
+      "firstToken": 536,
+      "gist": 758,
+      "sentence": 894,
+      "total": 1116,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 534,
+          "ms": 1114,
+          "chars": 9911
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B5",
+      "round": 0,
+      "quick": false,
+      "firstToken": 623,
+      "gist": 877,
+      "sentence": 1139,
+      "total": 1895,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 618,
+          "ms": 1890,
+          "chars": 10199
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B5",
+      "round": 0,
+      "quick": true,
+      "firstToken": 429,
+      "gist": 659,
+      "sentence": 761,
+      "total": 2138,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 425,
+          "ms": 1017,
+          "chars": 4900
+        },
+        {
+          "model": "answer",
+          "firstMs": 710,
+          "ms": 1114,
+          "chars": 10562
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B6",
+      "round": 0,
+      "quick": true,
+      "firstToken": 794,
+      "gist": 1144,
+      "sentence": 1328,
+      "total": 2596,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 790,
+          "ms": 1661,
+          "chars": 4626
+        },
+        {
+          "model": "answer",
+          "firstMs": 533,
+          "ms": 930,
+          "chars": 9983
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B6",
+      "round": 0,
+      "quick": false,
+      "firstToken": 436,
+      "gist": 693,
+      "sentence": 860,
+      "total": 1371,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 435,
+          "ms": 1370,
+          "chars": 9707
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B8",
+      "round": 0,
+      "quick": false,
+      "firstToken": 439,
+      "gist": 601,
+      "sentence": 689,
+      "total": 1009,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 438,
+          "ms": 1008,
+          "chars": 2825
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B8",
+      "round": 0,
+      "quick": true,
+      "firstToken": 442,
+      "gist": null,
+      "sentence": 1936,
+      "total": 1936,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 441,
+          "ms": 1191,
+          "chars": 2615
+        },
+        {
+          "model": "answer",
+          "firstMs": 515,
+          "ms": 742,
+          "chars": 3313
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B9",
+      "round": 0,
+      "quick": true,
+      "firstToken": 422,
+      "gist": 577,
+      "sentence": 689,
+      "total": 1625,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 421,
+          "ms": 688,
+          "chars": 1781
+        },
+        {
+          "model": "answer",
+          "firstMs": 439,
+          "ms": 936,
+          "chars": 2320
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B9",
+      "round": 0,
+      "quick": false,
+      "firstToken": 755,
+      "gist": 890,
+      "sentence": 1010,
+      "total": 1149,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 754,
+          "ms": 1148,
+          "chars": 2150
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B10",
+      "round": 0,
+      "quick": false,
+      "firstToken": 794,
+      "gist": 1087,
+      "sentence": 1280,
+      "total": 1741,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 792,
+          "ms": 1740,
+          "chars": 9898
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B10",
+      "round": 0,
+      "quick": true,
+      "firstToken": 514,
+      "gist": 747,
+      "sentence": 885,
+      "total": 2567,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 508,
+          "ms": 1538,
+          "chars": 4738
+        },
+        {
+          "model": "answer",
+          "firstMs": 527,
+          "ms": 1022,
+          "chars": 10388
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C1",
+      "round": 0,
+      "quick": true,
+      "firstToken": 418,
+      "gist": 660,
+      "sentence": 801,
+      "total": 2197,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 418,
+          "ms": 1053,
+          "chars": 2055
+        },
+        {
+          "model": "answer",
+          "firstMs": 770,
+          "ms": 1144,
+          "chars": 2671
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C1",
+      "round": 0,
+      "quick": false,
+      "firstToken": 415,
+      "gist": 675,
+      "sentence": 801,
+      "total": 1040,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 415,
+          "ms": 1040,
+          "chars": 2364
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C2",
+      "round": 0,
+      "quick": false,
+      "firstToken": 483,
+      "gist": 684,
+      "sentence": 878,
+      "total": 1207,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 483,
+          "ms": 1207,
+          "chars": 2314
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C2",
+      "round": 0,
+      "quick": true,
+      "firstToken": 867,
+      "gist": 1081,
+      "sentence": 1197,
+      "total": 2400,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 867,
+          "ms": 1358,
+          "chars": 1857
+        },
+        {
+          "model": "answer",
+          "firstMs": 558,
+          "ms": 1042,
+          "chars": 2599
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C3",
+      "round": 0,
+      "quick": true,
+      "firstToken": 617,
+      "gist": 838,
+      "sentence": 936,
+      "total": 2317,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 617,
+          "ms": 1164,
+          "chars": 1756
+        },
+        {
+          "model": "answer",
+          "firstMs": 683,
+          "ms": 1152,
+          "chars": 2424
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C3",
+      "round": 0,
+      "quick": false,
+      "firstToken": 1369,
+      "gist": 1633,
+      "sentence": 1744,
+      "total": 2098,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 1369,
+          "ms": 2098,
+          "chars": 2216
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C4",
+      "round": 0,
+      "quick": false,
+      "firstToken": 520,
+      "gist": 741,
+      "sentence": 890,
+      "total": 1110,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 520,
+          "ms": 1109,
+          "chars": 2115
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C4",
+      "round": 0,
+      "quick": true,
+      "firstToken": 700,
+      "gist": 1001,
+      "sentence": 1113,
+      "total": 2449,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 699,
+          "ms": 1281,
+          "chars": 2150
+        },
+        {
+          "model": "answer",
+          "firstMs": 755,
+          "ms": 1167,
+          "chars": 2357
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C5",
+      "round": 0,
+      "quick": true,
+      "firstToken": 501,
+      "gist": null,
+      "sentence": 839,
+      "total": 2205,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 500,
+          "ms": 949,
+          "chars": 1495
+        },
+        {
+          "model": "answer",
+          "firstMs": 772,
+          "ms": 1256,
+          "chars": 1923
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C5",
+      "round": 0,
+      "quick": false,
+      "firstToken": 525,
+      "gist": 628,
+      "sentence": 866,
+      "total": 1248,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 525,
+          "ms": 1248,
+          "chars": 1659
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C6",
+      "round": 0,
+      "quick": false,
+      "firstToken": 429,
+      "gist": 647,
+      "sentence": 740,
+      "total": 744,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 429,
+          "ms": 744,
+          "chars": 2675
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C6",
+      "round": 0,
+      "quick": true,
+      "firstToken": 721,
+      "gist": 948,
+      "sentence": 1152,
+      "total": 2344,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 719,
+          "ms": 1151,
+          "chars": 2459
+        },
+        {
+          "model": "answer",
+          "firstMs": 573,
+          "ms": 1191,
+          "chars": 2783
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B1",
+      "round": 1,
+      "quick": true,
+      "firstToken": 515,
+      "gist": 788,
+      "sentence": 911,
+      "total": 2011,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 508,
+          "ms": 904,
+          "chars": 4544
+        },
+        {
+          "model": "answer",
+          "firstMs": 823,
+          "ms": 1099,
+          "chars": 10349
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B1",
+      "round": 1,
+      "quick": false,
+      "firstToken": 466,
+      "gist": 612,
+      "sentence": 690,
+      "total": 1085,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 465,
+          "ms": 1084,
+          "chars": 10114
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B2",
+      "round": 1,
+      "quick": false,
+      "firstToken": 468,
+      "gist": 681,
+      "sentence": 817,
+      "total": 1228,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 465,
+          "ms": 1225,
+          "chars": 10303
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B2",
+      "round": 1,
+      "quick": true,
+      "firstToken": 431,
+      "gist": 658,
+      "sentence": 806,
+      "total": 2150,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 428,
+          "ms": 934,
+          "chars": 4454
+        },
+        {
+          "model": "answer",
+          "firstMs": 787,
+          "ms": 1211,
+          "chars": 10594
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B3",
+      "round": 1,
+      "quick": true,
+      "firstToken": 515,
+      "gist": 773,
+      "sentence": 890,
+      "total": 1583,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 512,
+          "ms": 888,
+          "chars": 4604
+        },
+        {
+          "model": "answer",
+          "firstMs": 420,
+          "ms": 691,
+          "chars": 10078
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B3",
+      "round": 1,
+      "quick": false,
+      "firstToken": 867,
+      "gist": 1065,
+      "sentence": 1234,
+      "total": 1588,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 866,
+          "ms": 1587,
+          "chars": 9874
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B4",
+      "round": 1,
+      "quick": false,
+      "firstToken": 512,
+      "gist": 765,
+      "sentence": 911,
+      "total": 1258,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 510,
+          "ms": 1256,
+          "chars": 9911
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B4",
+      "round": 1,
+      "quick": true,
+      "firstToken": 863,
+      "gist": 1130,
+      "sentence": 1303,
+      "total": 3278,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 858,
+          "ms": 1617,
+          "chars": 4375
+        },
+        {
+          "model": "answer",
+          "firstMs": 993,
+          "ms": 1653,
+          "chars": 10348
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B5",
+      "round": 1,
+      "quick": true,
+      "firstToken": 759,
+      "gist": 1056,
+      "sentence": 1201,
+      "total": 2481,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 756,
+          "ms": 1403,
+          "chars": 4900
+        },
+        {
+          "model": "answer",
+          "firstMs": 603,
+          "ms": 1072,
+          "chars": 10486
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B5",
+      "round": 1,
+      "quick": false,
+      "firstToken": 826,
+      "gist": 1057,
+      "sentence": 1209,
+      "total": 1635,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 821,
+          "ms": 1631,
+          "chars": 10199
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B6",
+      "round": 1,
+      "quick": false,
+      "firstToken": 494,
+      "gist": 664,
+      "sentence": 823,
+      "total": 1094,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 493,
+          "ms": 1093,
+          "chars": 9707
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B6",
+      "round": 1,
+      "quick": true,
+      "firstToken": 442,
+      "gist": 634,
+      "sentence": 810,
+      "total": 1956,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 440,
+          "ms": 980,
+          "chars": 4626
+        },
+        {
+          "model": "answer",
+          "firstMs": 513,
+          "ms": 972,
+          "chars": 10031
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B8",
+      "round": 1,
+      "quick": true,
+      "firstToken": 521,
+      "gist": null,
+      "sentence": 1779,
+      "total": 1779,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 521,
+          "ms": 1046,
+          "chars": 2615
+        },
+        {
+          "model": "answer",
+          "firstMs": 523,
+          "ms": 732,
+          "chars": 3246
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B8",
+      "round": 1,
+      "quick": false,
+      "firstToken": 431,
+      "gist": 602,
+      "sentence": 694,
+      "total": 908,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 431,
+          "ms": 907,
+          "chars": 2825
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B9",
+      "round": 1,
+      "quick": false,
+      "firstToken": 752,
+      "gist": 881,
+      "sentence": 983,
+      "total": 1297,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 751,
+          "ms": 1297,
+          "chars": 2150
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B9",
+      "round": 1,
+      "quick": true,
+      "firstToken": 616,
+      "gist": 791,
+      "sentence": 901,
+      "total": 1781,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 615,
+          "ms": 900,
+          "chars": 1781
+        },
+        {
+          "model": "answer",
+          "firstMs": 432,
+          "ms": 880,
+          "chars": 2322
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B10",
+      "round": 1,
+      "quick": true,
+      "firstToken": 435,
+      "gist": 639,
+      "sentence": 897,
+      "total": 2096,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 430,
+          "ms": 901,
+          "chars": 4738
+        },
+        {
+          "model": "answer",
+          "firstMs": 677,
+          "ms": 1187,
+          "chars": 10125
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "B10",
+      "round": 1,
+      "quick": false,
+      "firstToken": 532,
+      "gist": 679,
+      "sentence": 848,
+      "total": 1828,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 530,
+          "ms": 1826,
+          "chars": 9898
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C1",
+      "round": 1,
+      "quick": false,
+      "firstToken": 463,
+      "gist": 793,
+      "sentence": 927,
+      "total": 1179,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 463,
+          "ms": 1179,
+          "chars": 2364
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C1",
+      "round": 1,
+      "quick": true,
+      "firstToken": 481,
+      "gist": 753,
+      "sentence": 860,
+      "total": 2057,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 481,
+          "ms": 1212,
+          "chars": 2055
+        },
+        {
+          "model": "answer",
+          "firstMs": 495,
+          "ms": 845,
+          "chars": 2775
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C2",
+      "round": 1,
+      "quick": true,
+      "firstToken": 467,
+      "gist": 699,
+      "sentence": 804,
+      "total": 2274,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 467,
+          "ms": 1253,
+          "chars": 1857
+        },
+        {
+          "model": "answer",
+          "firstMs": 595,
+          "ms": 1021,
+          "chars": 2749
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C2",
+      "round": 1,
+      "quick": false,
+      "firstToken": 414,
+      "gist": 597,
+      "sentence": 783,
+      "total": 1141,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 414,
+          "ms": 1141,
+          "chars": 2314
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C3",
+      "round": 1,
+      "quick": false,
+      "firstToken": 505,
+      "gist": 959,
+      "sentence": 1028,
+      "total": 1372,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 505,
+          "ms": 1372,
+          "chars": 2216
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C3",
+      "round": 1,
+      "quick": true,
+      "firstToken": 459,
+      "gist": 845,
+      "sentence": 951,
+      "total": 2209,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 459,
+          "ms": 1207,
+          "chars": 1756
+        },
+        {
+          "model": "answer",
+          "firstMs": 473,
+          "ms": 1002,
+          "chars": 2507
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C4",
+      "round": 1,
+      "quick": true,
+      "firstToken": 613,
+      "gist": 869,
+      "sentence": 1041,
+      "total": 2614,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 613,
+          "ms": 1041,
+          "chars": 2150
+        },
+        {
+          "model": "answer",
+          "firstMs": 901,
+          "ms": 1572,
+          "chars": 2244
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C4",
+      "round": 1,
+      "quick": false,
+      "firstToken": 525,
+      "gist": 675,
+      "sentence": 829,
+      "total": 1162,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 525,
+          "ms": 1162,
+          "chars": 2115
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C5",
+      "round": 1,
+      "quick": false,
+      "firstToken": 420,
+      "gist": 656,
+      "sentence": 938,
+      "total": 1500,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 420,
+          "ms": 1500,
+          "chars": 1659
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C5",
+      "round": 1,
+      "quick": true,
+      "firstToken": 533,
+      "gist": 892,
+      "sentence": 1285,
+      "total": 2919,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 533,
+          "ms": 1781,
+          "chars": 1495
+        },
+        {
+          "model": "answer",
+          "firstMs": 798,
+          "ms": 1138,
+          "chars": 2059
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C6",
+      "round": 1,
+      "quick": true,
+      "firstToken": 712,
+      "gist": 1019,
+      "sentence": 1114,
+      "total": 1865,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 712,
+          "ms": 1123,
+          "chars": 2459
+        },
+        {
+          "model": "answer",
+          "firstMs": 431,
+          "ms": 741,
+          "chars": 2786
+        }
+      ],
+      "error": null
+    },
+    {
+      "id": "C6",
+      "round": 1,
+      "quick": false,
+      "firstToken": 771,
+      "gist": 998,
+      "sentence": 1093,
+      "total": 1131,
+      "streamed": true,
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 771,
+          "ms": 1131,
+          "chars": 2675
+        }
+      ],
+      "error": null
+    }
+  ]
+}

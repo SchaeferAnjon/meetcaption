@@ -1,0 +1,16 @@
+{"t":0,"who":"other","speaker":"对方","text":"Hi, thanks for joining. Can you hear me okay?"}
+{"t":8,"who":"me","text":"Yes, I can hear you, thanks for having me."}
+{"t":16,"who":"other","speaker":"对方","text":"Great. So I'm Dana, I lead the platform team here. We'll do about forty minutes, some background first and then a design question."}
+{"t":40,"who":"other","speaker":"对方","text":"So first, tell me a bit about yourself and what you've been working on recently."}
+{"t":52,"who":"me","text":"Sure. I'm a backend engineer, four years at a fintech company, mostly on the payments API in Go, and last year I led our move from cron jobs to Kafka for event processing."}
+{"t":95,"who":"other","speaker":"对方","text":"Nice, Kafka, okay. And why you leave, uh, the last, the"}
+{"t":180,"who":"me","text":"Mainly I want to work on infrastructure at a bigger scale. At my company the payments API is stable now, and most of my work is maintenance."}
+{"t":220,"who":"other","speaker":"对方","text":"Okay. Tell me about a time you, uh, the the conflict with stake, stakeholder, when the"}
+{"t":300,"who":"me","text":"Sure. Our compliance team wanted every payment event stored for seven years, and the product team wanted to delete raw events after thirty days to save cost. I set up a meeting, we agreed on keeping a compact audit record for seven years and the raw events for thirty days."}
+{"t":380,"who":"other","speaker":"对方","text":"Good. So, um, how would you design a rate limiter for the, the API gay way, for like a million users?"}
+{"t":500,"who":"me","text":"I'd use a token bucket per API key, keep the counters in Redis, and do the check in the gateway itself."}
+{"t":560,"who":"other","speaker":"对方","text":"Mm hm. And then the cash in validation, you know, with the right through."}
+{"t":690,"who":"me","text":"Right, so for that we usually did cache aside with a short TTL."}
+{"t":740,"who":"other","speaker":"对方","text":"Okay, fair. What's your biggest weakness?"}
+{"t":800,"who":"me","text":"I tend to take on too much myself instead of delegating, I've been working on that by writing smaller tickets."}
+{"t":860,"who":"other","speaker":"对方","text":"Okay. We'll leave some time for your questions at the end."}

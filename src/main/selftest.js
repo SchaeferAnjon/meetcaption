@@ -206,7 +206,7 @@ async function fullRun(secs, ctx) {
   // 课堂：下课后最后一次整理实时笔记
   if (engine.notesFlush) await Promise.race([engine.notesFlush, sleep(240_000)])
   // 连了画布笔记的库：等下课写库（字幕、画面、录音、上课记录）做完
-  if (ctx.canvas?.vault()) result.canvas = await ctx.canvas.finished(sessionId)
+  if (ctx.canvas?.vault()) result.canvas = ctx.canvas.writable() ? await ctx.canvas.finished(sessionId) : { ok: false, error: 'mc-write-off' }
   const saved = store.load(sessionId)
   const asks = traces.filter((t) => t.type === 'ask')
 

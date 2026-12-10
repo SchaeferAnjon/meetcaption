@@ -151,7 +151,8 @@ jobs['frames.scan'] = async (j) => {
     sigs.push(lumaOf(sctx))
     if (sigs.length % 20 === 0) window.videoBridge.event(j.id, { type: 'progress', atMs: Math.round(t * 1000), of: 0.9 })
   }
-  const { picks, masked } = window.videoChanges.findChanges(sigs, { w: SIG_W, h: SIG_H, stepSec: step, minGapSec: j.minGapSec || 8 })
+  const own = window.videoChanges.frontMasks(j.front, { w: SIG_W, h: SIG_H, stepSec: step })
+  const { picks, masked } = window.videoChanges.findChanges(sigs, { w: SIG_W, h: SIG_H, stepSec: step, minGapSec: j.minGapSec || 8, own })
   const chosen = picks.slice(0, j.max || 150)
   let count = 0
   for (const k of chosen) {

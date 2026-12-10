@@ -88,7 +88,7 @@ test('ProjectStore: 同名项目文件夹加后缀；「未归类」不能删、
   assert.equal(c.folder, '面试')
   const d = projects.update(b.id, { name: '未归类' })
   assert.equal(d.folder, '未归类 (2)')
-  const inbox = projects.update(INBOX_ID, { name: '改名', archived: true, context: '默认背景' })
+  const inbox = projects.update(INBOX_ID, { name: '重命名', archived: true, context: '默认背景' })
   assert.equal(inbox.name, INBOX_NAME)
   assert.equal(inbox.archived, false)
   assert.equal(inbox.context, '默认背景')

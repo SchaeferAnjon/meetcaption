@@ -109,6 +109,21 @@ test('crosstalk: Chinese is compared character by character', () => {
 
 /* ---------------- 提问合并 ---------------- */
 
+test('提问合并只带同一个人说的铺垫：同学问的那句不带前面老师的话，老师的提问不带同学的，分了说话人时不同的人也不带', () => {
+  const at = (id, text, startedAt, endedAt, x = {}) => ({ id, who: 'other', text, final: true, startedAt, endedAt, ...x })
+  const teacherQ = at('t', 'Okay, so why does the learning rate have to shrink over time?', 1000, 5000, { question: true, asker: 'teacher' })
+  const student = at('s', 'Sorry, is this going to be on the midterm?', 5500, 8000, { question: true, asker: 'student' })
+  assert.deepEqual(questionRun([teacherQ, student], student).map((x) => x.id), ['s'], '点同学那句：只答同学那句')
+  const lead = at('l', 'So we derived the update rule on the board.', 0, 900)
+  const teacherQ2 = at('t2', 'Why does it have to shrink?', 9000, 11000, { question: true, asker: 'teacher' })
+  assert.deepEqual(questionRun([student, teacherQ2], teacherQ2).map((x) => x.id), ['t2'], '老师的提问不带前面同学的')
+  assert.deepEqual(questionRun([lead, teacherQ], teacherQ).map((x) => x.id), ['l', 't'], '老师自己的铺垫照带')
+  const p1 = at('p1', 'We looked at your results.', 0, 900, { sp: 1 })
+  const p2 = at('p2', 'Can you explain the drop?', 1000, 3000, { sp: 2 })
+  assert.deepEqual(questionRun([p1, p2], p2).map((x) => x.id), ['p2'], '分出了两个人：不带别人的话')
+  assert.deepEqual(questionRun([p1, { ...p2, sp: 1 }], { ...p2, sp: 1 }).map((x) => x.id), ['p1', 'p2'], '同一个人：照带')
+})
+
 test('question run: pulls in the lead-in, stops at my turn, long pauses and old questions', () => {
   const at = (id, who, text, startedAt, endedAt) => ({ id, who, text, final: true, startedAt, endedAt })
   const a = at('a', 'other', 'So we looked at your results on the second dataset.', 1000, 4000)

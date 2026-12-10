@@ -82,10 +82,12 @@ fs.writeFileSync(
   path.join(userData, 'settings.json'),
   JSON.stringify({ plan: 'member', memberAsr: 'cloud', uiLang: 'zh', captureMic: false, translate: false, onboarding: { done: true, shownAt: 1, demo: true }, migrations, saveDir: path.join(userData, 'documents', '会议字幕') }),
 )
-const electronBin = process.platform === 'darwin' ? path.join(ROOT, 'node_modules/electron/dist/Electron.app/Contents/MacOS/Electron') : require('electron')
+// MEETCAPTION_E2E_APP=<装好的打包版的可执行文件>（Windows 的 MeetCaption.exe、Mac 的 .app/Contents/MacOS/MeetCaption）：测打包版；不给就从源码起
+const packaged = process.env.MEETCAPTION_E2E_APP
+const electronBin = packaged || (process.platform === 'darwin' ? path.join(ROOT, 'node_modules/electron/dist/Electron.app/Contents/MacOS/Electron') : require('electron'))
 const app = await _electron.launch({
   executablePath: electronBin,
-  args: ['.'],
+  args: packaged ? [] : ['.'],
   cwd: ROOT,
   env: {
     ...process.env,
@@ -129,7 +131,7 @@ try {
   await start.click()
   await notice('这是最后一场').waitFor({ timeout: 30_000 })
   check((await notice('这是最后一场').innerText()).includes('这是最后一场 · 最长 2 小时'), '开最后一场：提示「这是最后一场 · 最长 2 小时」')
-  check((await notice('这是最后一场').locator('button', { hasText: '去买场次' }).count()) === 1, '提示条上有「去买场次」按钮')
+  check((await notice('这是最后一场').locator('button', { hasText: '购买场次' }).count()) === 1, '提示条上有「去买场次」按钮')
   check(await until(() => sonioxOpen() === 1), '用云识别（假 Soniox 连着一条）')
   await shot('1-最后一场')
 
@@ -152,7 +154,7 @@ try {
     (await notice('场次用完了').innerText()).includes('场次用完了 · 翻译和答题先暂停，字幕和录音照常'),
     `用完了：横幅「场次用完了 · 翻译和答题先暂停，字幕和录音照常」（心跳说用完后 ${((Date.now() - t3) / 1000).toFixed(1)} 秒）`,
   )
-  check((await notice('场次用完了').locator('button', { hasText: '去买场次' }).count()) === 1, '横幅上有「去买场次」')
+  check((await notice('场次用完了').locator('button', { hasText: '购买场次' }).count()) === 1, '横幅上有「去买场次」')
   await sleep(5000)
   check((await pricingOpen()) === 0, '等了 5 秒，收费页没有自己打开')
   // 测试模式把「显示窗口」「用浏览器打开」记在 mcScreen：开始记录时字幕窗、答题框照常出来（显示窗口（不抢焦点）），主窗口不该被叫到前面（显示窗口）
@@ -168,7 +170,7 @@ try {
   await shot('3-场次用完了')
 
   // 4. 点「去买场次」才打开收费页（先选好单买 1 场）
-  await notice('场次用完了').locator('button', { hasText: '去买场次' }).click()
+  await notice('场次用完了').locator('button', { hasText: '购买场次' }).click()
   await win.locator('.pricing-backdrop.is-open').waitFor({ timeout: 5000 })
   const buy = win.locator('.pricing-btn.btn-primary')
   check((await buy.innerText()).includes('购买 1 场'), `点了才打开收费页，选好单买 1 场（按钮：${(await buy.innerText()).trim()}）`)
@@ -197,7 +199,7 @@ try {
   check((await paidToast.innerText()).includes('现在剩 0 场') && cardCount === '0', `付款成功的余额和会员卡一样都是 0 场（提示：${(await paidToast.innerText()).replace(/\s+/g, ' ')}；会员卡：${cardCount}）`)
   check(srv.n === 2 && srv.open?.token === 'mcs_2', '会中开了新的一场（不用等下一场）')
   // 只剩接回那一条提示（接回的提示 8 秒后自己收起，所以先看；以前「这是最后一场」和「场次加上了」两条同时在）
-  const left = (await win.locator('#notices .callout').allInnerTexts()).filter((x) => !x.includes('电脑太忙'))
+  const left = (await win.locator('#notices .callout').allInnerTexts()).filter((x) => !x.includes('电脑负载过高'))
   check(left.length === 1 && left[0].includes('场次加上了'), `横幅只剩一条「场次加上了」（${JSON.stringify(left)}）`)
   check(await until(() => sonioxOpen() === 1), `换回云识别（假 Soniox 又连上一条；连着 ${sonioxOpen()} 条、一共连过 ${srv.soniox.length} 次）`)
   check((await notice('场次用完了').count()) === 0, '用完了的横幅收起了')
@@ -230,7 +232,7 @@ try {
   // 等识别出整句（以前术语解释就是在这时候报的失败）再看横幅
   await win.getByText('Tuesday').first().waitFor({ timeout: 20_000 })
   await sleep(1500)
-  const banners = (await win.locator('#notices .callout').allInnerTexts()).filter((x) => !x.includes('电脑太忙'))
+  const banners = (await win.locator('#notices .callout').allInnerTexts()).filter((x) => !x.includes('电脑负载过高'))
   check(banners.length === 1 && banners[0].includes('场次用完了'), `横幅只有「场次用完了」一条，没有 AI 失败的（${JSON.stringify(banners)}）`)
   await shot('6-没场次开始记录')
   await stopBtn.click()

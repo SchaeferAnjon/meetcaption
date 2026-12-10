@@ -93,7 +93,7 @@ export function responsesHttpError(status, bodyText, { model, source } = {}) {
   }
   if (status === 403) {
     if (b.html) return new LlmError('forbidden', t('chatgpt.com 拒绝了请求（403，可能被 Cloudflare 拦截，或网络所在地区不支持），换个网络或稍后再试'), opt)
-    return new LlmError('forbidden', t(`这个 ChatGPT 账号没有权限用 Codex 接口（403）：{0}`, msg), opt)
+    return new LlmError('forbidden', t(`此 ChatGPT 账户无权使用 Codex 接口（403）：{0}`, msg), opt)
   }
   if (status === 429) {
     if (b.type === 'usage_limit_reached') {
@@ -106,12 +106,12 @@ export function responsesHttpError(status, bodyText, { model, source } = {}) {
     if (b.type === 'usage_not_included') {
       return new LlmError('usage-not-included', t('这个 ChatGPT 套餐不包含 Codex 用量，需要 Plus、Pro、Team 等付费套餐'), opt)
     }
-    if (b.type === 'insufficient_quota' || QUOTA_CODES.has(b.code)) return new LlmError('usage-limit', t('ChatGPT 额度用完了'), opt)
+    if (b.type === 'insufficient_quota' || QUOTA_CODES.has(b.code)) return new LlmError('usage-limit', t('ChatGPT 额度已用完'), opt)
     return new LlmError('rate-limit', t('请求太频繁（429），稍后再试'), { ...opt, retryable: true })
   }
   if (status === 400) {
     if (/model is not supported|model_not_found|does not exist/i.test(msg)) {
-      return new LlmError('bad-model', t(`ChatGPT 账号用不了模型 {0}：{1}`, model ?? '', msg), opt)
+      return new LlmError('bad-model', t(`ChatGPT 账户无法使用模型 {0}：{1}`, model ?? '', msg), opt)
     }
     if (b.code === 'context_length_exceeded') return new LlmError('context-too-long', t('内容太长，超过了模型能读的长度'), opt)
     if (/valid image|image data/i.test(msg)) return new LlmError('bad-request', t(`图片无效：{0}`, msg), opt)
@@ -128,7 +128,7 @@ export function responsesStreamError(err) {
   const code = e.code ?? e.type
   const msg = e.message || ''
   if (code === 'context_length_exceeded') return new LlmError('context-too-long', t('内容太长，超过了模型能读的长度'), { detail: msg })
-  if (QUOTA_CODES.has(code) || code === 'usage_limit_reached') return new LlmError('usage-limit', t('ChatGPT 额度用完了'), { detail: msg })
+  if (QUOTA_CODES.has(code) || code === 'usage_limit_reached') return new LlmError('usage-limit', t('ChatGPT 额度已用完'), { detail: msg })
   if (code === 'usage_not_included') return new LlmError('usage-not-included', t('这个 ChatGPT 套餐不包含 Codex 用量'), { detail: msg })
   if (code === 'rate_limit_exceeded' || code === 'slow_down') {
     return new LlmError('rate-limit', t('请求太频繁，稍后再试'), { detail: msg, retryable: true })
@@ -217,7 +217,7 @@ export async function chatgptComplete(auth, opts) {
     url = CODEX_RESPONSES_URL,
     fetch: fetchImpl = globalThis.fetch,
   } = opts
-  if (!auth) throw new LlmError('not-logged-in', t('还没用 ChatGPT 账号登录（设置 → 账号与 AI）'))
+  if (!auth) throw new LlmError('not-logged-in', t('未用 ChatGPT 账户登录（设置 → 账户与 AI）'))
   const body = JSON.stringify(buildResponsesBody({ model, system, messages, effort, json }))
   const ctl = requestControl({ signal, timeoutMs, idleMs })
   const st = newStreamState()

@@ -28,7 +28,7 @@
   }
 
   // 主进程没接好的接口：缺方法或没注册 handler 都返回 { ok: false, missing }，界面照常显示
-  const NOT_READY = t('这个功能在当前版本里还没接好')
+  const NOT_READY = t('此功能在当前版本中尚未完成')
   async function call(name, ...args) {
     if (typeof api[name] !== 'function') return { ok: false, missing: true, error: NOT_READY }
     try {
@@ -340,7 +340,7 @@
     const mods = modsOf(e)
     if (!mods.length && !/^F\d+$/.test(key)) return { error: isMac ? t('至少要带一个 ⌘、⌥、⌃ 或 ⇧（F1 到 F12 可以单独用）') : t('至少要带一个 Ctrl、Alt 或 Shift（F1 到 F12 可以单独用）') }
     const accel = [...mods, key].join('+')
-    if (RESERVED.has(accel)) return { error: t(`{0} 是复制、粘贴这类系统操作，换一个`, ui.accelText(accel)) }
+    if (RESERVED.has(accel)) return { error: t(`{0} 是拷贝、粘贴这类系统操作，请换一个`, ui.accelText(accel)) }
     return { accel }
   }
 
@@ -494,10 +494,10 @@
     setChatgpt(r && r.ok !== false && !r.error ? r : await call('chatgptStatus'))
   }
 
-  function copyText(text, done = t('已复制')) {
+  function copyText(text, done = t('已拷贝')) {
     navigator.clipboard.writeText(text).then(
       () => ui.toast({ type: 'success', title: done }),
-      () => ui.toast({ type: 'error', title: t('没能复制，请手动选中文字复制') }),
+      () => ui.toast({ type: 'error', title: t('拷贝失败，请手动选中文字拷贝') }),
     )
   }
 
@@ -548,7 +548,7 @@
    * row(label, control, hint)：设置窗口用 row，引导用它自己的 field。
    */
   function providerSetup({ row: line = row } = {}) {
-    const keyLink = (p) => el('button.link-btn', { type: 'button', onClick: () => api.openExternal(p.keyPage) }, el('span', { text: t(`去 {0} 创建 Key`, t(p.name)) }), icon('external-link', 12))
+    const keyLink = (p) => el('button.link-btn', { type: 'button', onClick: () => api.openExternal(p.keyPage) }, el('span', { text: t(`在 {0} 创建 Key`, t(p.name)) }), icon('external-link', 12))
     const parts = []
     const chat = el('div.provider-setup', {}, chatgptPanel())
     showWhen(chat, (st) => st.llmProvider === 'chatgpt')
@@ -583,7 +583,7 @@
         return
       }
       if (st.unsupported) {
-        box.replaceChildren(el('span.account-icon', {}, icon('circle-alert', 16)), el('div.account-main', {}, el('div.account-title', { text: t('还不能用 ChatGPT 账号登录') }), el('div.account-sub', { text: t(`{0}，先用 OpenAI API Key。`, NOT_READY) })))
+        box.replaceChildren(el('span.account-icon', {}, icon('circle-alert', 16)), el('div.account-main', {}, el('div.account-title', { text: t('暂不支持用 ChatGPT 账户登录') }), el('div.account-sub', { text: t(`{0}，先用 OpenAI API Key。`, NOT_READY) })))
         return
       }
       if (st.loggedIn) {
@@ -594,7 +594,7 @@
             'div.account-main',
             {},
             el('div.account-title', {}, el('span.truncate.selectable', { text: st.email || t('已登录') }), plan ? el('span.tag.tag-accent', { text: plan }) : null),
-            el('div.account-sub', { text: st.source === 'codex' ? t('开发模式：只读借用本机 Codex 的登录，不会刷新。') : t('翻译、纪要和答题都走这个账号的订阅额度。') }),
+            el('div.account-sub', { text: st.source === 'codex' ? t('开发模式：只读借用本机 Codex 的登录，不会刷新。') : t('翻译、纪要和答题都使用此账户的订阅额度。') }),
             errNode,
           ),
           el('button.btn.btn-sm', { type: 'button', onClick: chatgptLogout, disabled: st.source === 'codex' }, icon('log-out', 14), el('span', { text: t('退出登录') })),
@@ -608,11 +608,11 @@
             'div.account-main',
             {},
             el('div.account-title', { text: t('正在浏览器里登录…') }),
-            el('div.account-sub', { text: t('在打开的网页里登录 ChatGPT 并同意授权，完成后会自动回到这里。浏览器没弹出来就复制链接自己打开。') }),
+            el('div.account-sub', { text: t('在打开的网页中登录 ChatGPT 并同意授权，完成后自动返回此处。浏览器未弹出时可拷贝链接手动打开。') }),
             el(
               'div.form-inline.account-actions',
               {},
-              st.loginUrl ? el('button.btn.btn-sm', { type: 'button', onClick: () => copyText(st.loginUrl, t('登录链接已复制')) }, icon('copy', 13), el('span', { text: t('复制登录链接') })) : null,
+              st.loginUrl ? el('button.btn.btn-sm', { type: 'button', onClick: () => copyText(st.loginUrl, t('登录链接已拷贝')) }, icon('copy', 13), el('span', { text: t('拷贝登录链接') })) : null,
               el('button.btn.btn-sm', { type: 'button', onClick: chatgptLogin }, icon('external-link', 13), el('span', { text: t('重新打开') })),
               typeof api.chatgptCancelLogin === 'function' ? el('button.btn.btn-ghost.btn-sm', { type: 'button', onClick: () => call('chatgptCancelLogin') }, t('取消')) : null,
             ),
@@ -623,8 +623,8 @@
       }
       box.replaceChildren(
         el('span.account-icon', {}, icon('user', 16)),
-        el('div.account-main', {}, el('div.account-title', { text: t('还没登录') }), el('div.account-sub', { text: t('在浏览器里登录，本应用看不到你的密码。') }), errNode),
-        el('button.btn.btn-primary', { type: 'button', onClick: chatgptLogin }, icon('log-in', 14), el('span', { text: t('用 ChatGPT 账号登录') })),
+        el('div.account-main', {}, el('div.account-title', { text: t('未登录') }), el('div.account-sub', { text: t('在浏览器里登录，本应用看不到你的密码。') }), errNode),
+        el('button.btn.btn-primary', { type: 'button', onClick: chatgptLogin }, icon('log-in', 14), el('span', { text: t('用 ChatGPT 账户登录') })),
       )
     }
     chatgptViews.add(render)
@@ -743,7 +743,7 @@
       const when = st.createdAt ? t(`，{0} 录制`, dateText(st.createdAt)) : ''
       return el('div.vp-state', {}, el('span.tag.tag-ok', {}, icon('check', 12), t('已录制')), el('span.text-2', { text: t(`有效语音 {0} 秒{1}`, Number(st.seconds || 0).toFixed(1), when) }))
     }
-    return el('div.vp-state', {}, el('span.tag.tag-warn', { text: t('还没录') }), el('span.text-2', { text: t('没有声纹时，麦克风里的声音都算你说的。') }))
+    return el('div.vp-state', {}, el('span.tag.tag-warn', { text: t('未录制') }), el('span.text-2', { text: t('没有声纹时，麦克风里的声音都算你说的。') }))
   }
 
   /** 声纹录制块：状态、朗读文字、倒计时和音量条、开始 / 重新录制 / 删除。 */
@@ -754,7 +754,7 @@
       {},
       el('div.vp-script-head', { text: t('点「开始录制」后，用平常开会的音量把下面两段连着读出来：') }),
       VP_SCRIPT.map((p) => el('p.vp-line.selectable', { lang: p.lang, text: p.text })),
-      el('div.vp-script-foot', { text: t('读完还没到时间就接着随便说几句，中英文都行。离麦克风近一点，周围安静一些。') }),
+      el('div.vp-script-foot', { text: t('读完时间未到可继续随意说几句，中英文均可。靠近麦克风，保持周围安静。') }),
     )
     const count = el('span.vp-count-num.num')
     const label = el('span.vp-live-label')
@@ -801,7 +801,7 @@
         const left = Math.max(0, vpRec.secondsLeft ?? VP_SECONDS)
         count.textContent = processing ? '0' : String(Math.ceil(left))
         live.classList.toggle('is-processing', processing)
-        clear(label).append(processing ? ui.spinner(12) : el('span.dot.dot-live'), el('span', { text: processing ? t('录好了，正在分析声音…') : t('正在录音，请开始读') }))
+        clear(label).append(processing ? ui.spinner(12) : el('span.dot.dot-live'), el('span', { text: processing ? t('已录制，正在分析声音…') : t('正在录音，请开始读') }))
         meter.style.setProperty('--value', `${processing ? 0 : levelPct(vpRec.level)}%`)
         const elapsed = vpRec.eventSeconds ? VP_SECONDS - left : (vpRec.elapsed ?? 0)
         progress.style.setProperty('--value', `${processing ? 100 : Math.min(100, (elapsed / VP_SECONDS) * 100)}%`)
@@ -843,7 +843,7 @@
       { en: 'why the ablation drops', zh: t('为什么消融结果掉得这么多') },
       { en: 'on the second dataset', zh: t('在第二个数据集上') },
     ],
-    terms: [{ term: 'ablation', zh: t('消融'), explain: t('消融实验：去掉模型的某个部分，看效果掉多少。') }],
+    terms: [{ term: 'ablation', zh: t('消融'), explain: t('消融实验：去掉模型的某个部分，观察效果下降多少。') }],
   }
   // AI 纠错开着时，预览里的 dataset 是从「data set」纠正过来的，看得到纠正词的点线
   const PREVIEW_ORIG = 'Could you walk me through why the ablation drops on the second data set?'
@@ -856,7 +856,7 @@
     const scale = opts.scale ?? 0.62
     const en = el('div.cap-en')
     const tr = el('div.cap-tr')
-    const tip = el('div.cap-tip', {}, el('b', { text: t('ablation · 消融') }), el('span', { text: t('消融实验：去掉模型的某个部分，看效果掉多少。') }))
+    const tip = el('div.cap-tip', {}, el('b', { text: t('ablation · 消融') }), el('span', { text: t('消融实验：去掉模型的某个部分，观察效果下降多少。') }))
     const hud = el('div.cap-hud', {}, en, tr)
     const stage = el('div.cap-stage', { 'aria-hidden': 'true', class: opts.compact ? 'is-compact' : '' }, tip, hud)
     let sig = ''

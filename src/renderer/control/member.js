@@ -47,9 +47,9 @@ function memberCard() {
     title = gifted ? t('免费试用') : t('会员')
     if (n > 0) text = t(`还剩 {0} 场，每场最长 {1} 小时{2}`, n, sessionHours(info), live ? t('。这一场正在计时') : '')
     else if (live && !live.exhausted) text = t(`最后一场正在计时，最长 {0} 小时`, sessionHours(info))
-    else if (trial && !gifted) text = t('还没有场次。字幕照常（本地识别，免费），AI 要买场次或换自带 Key。')
+    else if (trial && !gifted) text = t('尚无场次。字幕照常显示（本地识别，免费），AI 需购买场次或改用自带 Key。')
     else {
-      text = gifted ? t('试用用完了。字幕照常（本地识别），AI 要买场次或换自带 Key。') : t('场次用完了。字幕照常（本地识别），AI 要再买场次。')
+      text = gifted ? t('试用已用完。字幕照常显示（本地识别），AI 需购买场次或改用自带 Key。') : t('场次已用完。字幕照常显示（本地识别），AI 需再购买场次。')
       warn = true
     }
   }
@@ -59,7 +59,7 @@ function memberCard() {
     { type: 'button', class: warn ? 'is-warn' : '', onClick: () => openPricing() },
     el('div.member-card-head', {}, icon('sparkles', 14), el('span.member-card-title', { text: title }), count),
     el('div.member-card-text', { text }),
-    el('div.member-card-link', {}, el('span', { text: state.member?.buying ? t('正在等付款…') : warn || n === 0 ? t('买场次') : t('查看方案') }), icon('chevron-right', 12)),
+    el('div.member-card-link', {}, el('span', { text: state.member?.buying ? t('正在等付款…') : warn || n === 0 ? t('购买场次') : t('查看方案') }), icon('chevron-right', 12)),
   )
 }
 
@@ -117,7 +117,7 @@ function openPricing({ pack } = {}) {
     codeBusy = false
     codeMsg = failed(r) ? r.error || t('没能激活') : ''
     if (!failed(r)) {
-      ui.toast({ title: t('授权码已激活'), message: t(`这台电脑现在用这个授权码，剩 {0} 场`, r.info?.balance ?? 0), type: 'success' })
+      ui.toast({ title: t('授权码已激活'), message: t(`本机正在使用此授权码，剩余 {0} 场`, r.info?.balance ?? 0), type: 'success' })
       if (!isMember()) await call('updateSettings', { plan: 'member' })
     }
     render()
@@ -200,7 +200,7 @@ function openPricing({ pack } = {}) {
       extra: curSeg,
       price: pack ? fmtMoney(pack, currency) : '',
       unit: pack ? t(`· {0} 场，不过期`, pack.sessions) : '',
-      sub: t('不用申请任何 Key，买了就能用'),
+      sub: t('无需申请任何 Key，购买后即可使用'),
       action: el('div.pricing-buy', {}, packList, buyBtn, buyError ? el('div.pricing-error', { text: buyError }) : null),
       items: [
         [t('云识别：Soniox，'), t('60 种语言，中英文和外语都准')],
@@ -229,7 +229,7 @@ function openPricing({ pack } = {}) {
             openSettings('ai')
           },
         },
-        el('span', { text: state.settings?.plan === 'own' ? t('正在用 · 去设置') : t('去配置') }),
+        el('span', { text: state.settings?.plan === 'own' ? t('正在使用 · 打开设置') : t('配置') }),
         icon('arrow-right', 14),
       ),
       actionLast: true,
@@ -245,16 +245,16 @@ function openPricing({ pack } = {}) {
       ? el(
           'div.pricing-mycode',
           {},
-          el('span', { text: t('这台电脑的授权码') }),
+          el('span', { text: t('本机的授权码') }),
           el('code.selectable', { text: info.code }),
-          el('button.btn.btn-sm.btn-ghost', { type: 'button', onClick: () => copyText(info.code, t('授权码已复制')) }, icon('copy', 13), el('span', { text: t('复制') })),
+          el('button.btn.btn-sm.btn-ghost', { type: 'button', onClick: () => copyText(info.code, t('授权码已拷贝')) }, icon('copy', 13), el('span', { text: t('拷贝') })),
           el('span.pricing-mycode-note', { text: t(`已用在 {0} 台电脑上，最多 2 台`, info.devices ?? 1) }),
         )
       : null
     const codeRow = el(
       'div.pricing-code',
       {},
-      el('div.pricing-code-title', { text: info?.code ? t('换一个授权码，或在另一台电脑上用') : t('已经买过了？输入授权码') }),
+      el('div.pricing-code-title', { text: info?.code ? t('换一个授权码，或在另一台电脑上用') : t('已购买？输入授权码') }),
       el(
         'div.pricing-code-row',
         {},
@@ -276,7 +276,7 @@ function openPricing({ pack } = {}) {
         [
           [t('一场怎么算？'), t('点开始记录就算一场，最长 2 小时，到点自动接下一场。断网重连、暂停再继续、崩溃后 30 分钟内重开都算同一场；暂停的时间不计。不到 5 分钟就停止的不扣（一天最多 3 次）。')],
           [t('场次用完了会怎样？'), t('字幕不会断：自动换成本地识别接着记，翻译和答题这些 AI 功能先关着。买了场次马上恢复。')],
-          [t('我的会议内容会被存吗？'), t('会员的声音从你的电脑直接发给 Soniox 识别；要翻译、要回答的句子经我们的服务器转给 DeepSeek。我们的服务器不存声音和文字，只记每场用了多少时长和 token。会议记录只存在你电脑上。')],
+          [t('我的会议内容会被保存吗？'), t('会员的声音从本机直接发送给 Soniox 识别；需要翻译、回答的句子经我们的服务器转发给 DeepSeek。我们的服务器不保存声音和文字，只记录每场使用的时长和 token。会议记录只保存在本机。')],
           [t('怎么换电脑、退款？'), t('新电脑上输授权码就行，一个授权码最多 2 台；不用的那台在「设置 → 会员」里解绑。买了没用过的场次可以退款，联系方式在官网上。')],
         ].map(([q, a]) => el('div.pricing-faq-item', {}, el('div.pricing-faq-q', { text: q }), el('div.pricing-faq-a', { text: a }))),
       ),
@@ -293,14 +293,14 @@ function openPricing({ pack } = {}) {
           'p.pricing-open',
           {},
           el('span.pricing-tag', { text: t('开源') }),
-          el('span', { text: t('软件开源、永久免费；会员买的是免配置的云识别和 AI。') }),
+          el('span', { text: t('应用开源、永久免费；会员购买的是免配置的云识别和 AI。') }),
           el('button.pricing-link', { type: 'button', onClick: () => call('openExternal', 'https://github.com/SchaeferAnjon/meetcaption') }, el('span', { text: t('查看源码') }), icon('arrow-right', 12)),
         ),
         el(
           'div.pricing-note',
           {},
           icon(giftLeft > 0 ? 'sparkles' : 'shield-check', 14),
-          el('span', { text: giftLeft > 0 ? t(`这台电脑还有 {0} 场试用，每场最长 {1} 小时；用完以后字幕照常免费（本地识别，断网也能出字）。`, giftLeft, sessionHours(info)) : t('不想花钱也行：本地识别在你电脑上跑，字幕永远免费，断网也能出字。') }),
+          el('span', { text: giftLeft > 0 ? t(`本机还有 {0} 场试用，每场最长 {1} 小时；用完后字幕照常免费（本地识别，离线也可用）。`, giftLeft, sessionHours(info)) : t('不想花钱也行：本地识别在你电脑上跑，字幕永远免费，断网也能出字。') }),
         ),
       ),
       el('div.pricing-cols', {}, memberCol, own),

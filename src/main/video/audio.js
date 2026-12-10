@@ -17,7 +17,7 @@ export async function extractAudio(media, out, { worker, onProgress, signal } = 
   const a = media.audio
   const opened = await worker.call('decoder.open', { codec: a.codec, sampleRate: a.sampleRate, channels: a.channels, description: a.description ?? null })
   if (opened.error) {
-    throw new MediaError('audio-unsupported', t(`这个文件的声音是 {0} 格式，读不出来`, a.codec), { codecLabel: a.codec })
+    throw new MediaError('audio-unsupported', t(`此文件的声音为 {0} 格式，无法读取`, a.codec), { codecLabel: a.codec })
   }
   const fh = await fs.open(out, 'w')
   let samples = 0

@@ -70,6 +70,22 @@ export function mergeRecSlides(slides, recordingFile, added) {
   return { slides: [...kept, ...fresh].sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0)), removed }
 }
 
+/**
+ * 录屏时我们自己在最前面的窗口（主窗口、设置……，录屏不再挡它们，用户要能截图）占了录的那块屏幕的哪一块：
+ * bounds、area 都是屏幕坐标 { x, y, width, height }（area 是录的那块屏幕）→ [左, 上, 宽, 高]，按那块屏幕的比例（0～1，四位小数）；
+ * 不在这块屏幕上（或只露出不到 1%）回 null。存进那段录屏的 front，截画面时跳过这一块，免得字幕滚动不停地截。
+ */
+export function frontRect(bounds, area) {
+  if (!bounds || !area?.width || !area?.height) return null
+  const x0 = Math.max(bounds.x, area.x)
+  const y0 = Math.max(bounds.y, area.y)
+  const x1 = Math.min(bounds.x + bounds.width, area.x + area.width)
+  const y1 = Math.min(bounds.y + bounds.height, area.y + area.height)
+  if (x1 <= x0 || y1 <= y0 || ((x1 - x0) * (y1 - y0)) / (area.width * area.height) < 0.01) return null
+  const r = (v) => Math.round(v * 10000) / 10000
+  return [r((x0 - area.x) / area.width), r((y0 - area.y) / area.height), r((x1 - x0) / area.width), r((y1 - y0) / area.height)]
+}
+
 /** 还没截过画面的录屏（录完还没来得及截就退出了的也算）。 */
 export function recordingsToScan(session) {
   return (session.recordings ?? []).filter((r) => r?.file && r.frames == null)

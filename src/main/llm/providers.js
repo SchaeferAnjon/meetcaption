@@ -8,7 +8,7 @@
 const MEMBER_API = (process.env.MEETCAPTION_API ?? 'https://api.us-cloud.uk').replace(/\/+$/, '')
 
 export const PROVIDERS = [
-  { id: 'chatgpt', name: 'ChatGPT 账号', blurb: '用订阅，不另外花钱', region: 'global', icon: 'openai.svg', mono: true },
+  { id: 'chatgpt', name: 'ChatGPT 账户', blurb: '用订阅，不另外花钱', region: 'global', icon: 'openai.svg', mono: true },
   { id: 'deepseek', name: 'DeepSeek', blurb: '便宜，中文好', region: 'cn', icon: 'deepseek.svg', baseUrl: 'https://api.deepseek.com', keyPage: 'https://platform.deepseek.com/api_keys', fast: 'deepseek-flash', smart: 'deepseek-v4-pro' },
   { id: 'zhipu', name: '智谱 GLM', blurb: '国内直连，速度快', region: 'cn', icon: 'zhipu.svg', baseUrl: 'https://open.bigmodel.cn/api/paas/v4', keyPage: 'https://open.bigmodel.cn/usercenter/apikeys', fast: 'glm-5.3-flash', smart: 'glm-5.3' },
   { id: 'qwen', name: '通义千问', blurb: '阿里云百炼', region: 'cn', icon: 'qwen.svg', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', keyPage: 'https://bailian.console.aliyun.com/?tab=model#/api-key', fast: 'qwen3.8-flash', smart: 'qwen3.8-max' },

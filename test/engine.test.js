@@ -97,7 +97,7 @@ async function setup({ patch = {}, withVoiceprint = true, llmReady = true, llmIm
     store,
     rendererCapture: null,
     llm,
-    llmStatus: () => ({ ready: llmReady, reason: llmReady ? null : '还没用 ChatGPT 账号登录' }),
+    llmStatus: () => ({ ready: llmReady, reason: llmReady ? null : '未用 ChatGPT 账户登录' }),
     assistant,
     voiceprint: withVoiceprint ? { profile: () => profile, loadModel: async () => fakeModel } : null,
     createProvider: () => {
@@ -528,6 +528,29 @@ test('engine: class in the classroom listens to the mic only; without a voicepri
   assert.equal(ctx.engine.askLast().ok, true)
   await tick()
   assert.equal(ctx.asks.length, 1)
+})
+
+test('engine: in the classroom the mic does not split students out, so the content tells a student question apart; the hotkey answers the teacher, a click still answers the student', async (t) => {
+  const ctx = await setup({ withVoiceprint: false })
+  await ctx.engine.start({ mode: 'class', classSource: 'mic' })
+  t.after(() => ctx.engine.stop())
+  const [mic] = ctx.providers
+  mic.emit('final', { key: 't', text: 'Okay, so thinking about what we just derived, why does the learning rate have to shrink over time? Take a minute.' })
+  mic.emit('final', { key: 's', text: 'Sorry, is this going to be on the midterm?' })
+  await tick()
+  const last = (id) => ctx.segs.filter((s) => s.id === id).at(-1)
+  assert.equal(last('mic:t').question, true)
+  assert.equal(last('mic:t').asker, 'teacher')
+  assert.equal(last('mic:s').question, true) // 照样标「提问」，能点
+  assert.equal(last('mic:s').asker, 'student')
+  assert.equal(ctx.session().segments.find((x) => x.id === 'mic:s').asker, 'student')
+  assert.equal(ctx.engine.askLast().question, 'Okay, so thinking about what we just derived, why does the learning rate have to shrink over time? Take a minute.')
+  await tick()
+  assert.match(ctx.asks[0].messages[0].content, /对方的问题：Okay, so thinking about/)
+  assert.ok(ctx.engine.askSegment('mic:s').ok)
+  await tick()
+  assert.match(ctx.asks[1].system, /一位同学刚问了老师一个问题/)
+  assert.match(ctx.asks[1].messages[0].content, /同学问老师的问题：Sorry, is this going to be on the midterm\?/)
 })
 
 test('engine: class in the classroom with a voiceprint: my voice is me, the rest is the teacher', async (t) => {
@@ -1202,7 +1225,7 @@ test('engine: a question in the middle of a long segment is answered by itself, 
   const c = ctx.asks[0].messages[0].content
   assert.match(c, /对方的问题：How would you reduce the payment timeout without changing the payment provider\? Please think about retries, caching, and the user interface\./)
   assert.doesNotMatch(c, /hiring|铺垫/)
-  assert.match(c, /最近的对话：\n对方：The budget is forty thousand/, '前一段只作为上文，不进问题')
+  assert.match(c, /这一场的字幕[^\n]*：\n\[00:\d\d\] 对方：The budget is forty thousand/, '前一段只作为上文，不进问题')
   assert.equal(ctx.assistant.list()[0].question, 'How would you reduce the payment timeout without changing the payment provider? Please think about retries, caching, and the user interface.')
   assert.equal(ctx.session().answers[0].segId, 'system:b')
 })

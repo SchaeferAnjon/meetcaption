@@ -316,7 +316,7 @@ export class LiveNotes extends EventEmitter {
     if (st && !st.ready) {
       if (!this.warned) {
         this.warned = true
-        this.emit('update', { notes: this.notes, updatedAt: this.updatedAt, error: t(`实时笔记暂停了：{0}`, st.reason) })
+        this.emit('update', { notes: this.notes, updatedAt: this.updatedAt, error: t(`实时笔记已暂停：{0}`, st.reason) })
       }
       this.retryAt = this.now() + this.opts.retryMs
       return null
@@ -347,7 +347,7 @@ export class LiveNotes extends EventEmitter {
   halt(e) {
     if (this.halted) return
     this.halted = true
-    this.emit('update', { notes: this.notes, updatedAt: this.updatedAt, error: t(`实时笔记暂停了：{0}`, reason(e)) })
+    this.emit('update', { notes: this.notes, updatedAt: this.updatedAt, error: t(`实时笔记已暂停：{0}`, reason(e)) })
   }
 
   /** 会中买了场次、AI 又能用了：接着整理（停着时攒下的内容下一次一起整理）。 */

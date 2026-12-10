@@ -165,7 +165,7 @@
     const detailPane = el('section.pane', {},
       el('div.pane-header.drag.titlebar-safe-end', {},
         el('span.text-2.truncate', { text: '会议详情', style: 'flex:1' }),
-        el('button.btn.btn-sm', { type: 'button', onClick: () => ui.toast({ title: '纪要已复制', type: 'success' }) }, icon('copy', 14), '复制纪要'),
+        el('button.btn.btn-sm', { type: 'button', onClick: () => ui.toast({ title: '纪要已拷贝', type: 'success' }) }, icon('copy', 14), '拷贝纪要'),
         el('button.btn.btn-ghost.btn-icon', { type: 'button', 'aria-label': '更多', onClick: (e) => meetingMenu(e.currentTarget) }, icon('ellipsis'))),
       el('div.pane-body', {}, detail),
       el('div.action-bar', {},
@@ -243,7 +243,7 @@
 
   function meetingMenu(anchor, placement) {
     ui.menu(anchor, [
-      { label: '复制纪要', icon: 'copy', kbd: 'CommandOrControl+Shift+C' },
+      { label: '拷贝纪要', icon: 'copy', kbd: 'CommandOrControl+Shift+C' },
       { label: '移到其他项目', icon: 'folder', kbd: 'CommandOrControl+M' },
       { label: '在文件夹里显示', icon: 'external-link' },
       'sep',
@@ -316,7 +316,7 @@
             id: 'm-' + m.id, title: m.title, subtitle: '硕士论文', icon: 'message-square-text', tint: 'indigo', accessory: m.time,
             actions: [
               { label: '打开', icon: 'arrow-right', kbd: 'Enter' },
-              { label: '复制纪要', icon: 'copy', kbd: 'CommandOrControl+Shift+C' },
+              { label: '拷贝纪要', icon: 'copy', kbd: 'CommandOrControl+Shift+C' },
               { label: '移到其他项目', icon: 'folder' },
               'sep',
               { label: '删除会议', icon: 'trash', danger: true },
@@ -385,7 +385,7 @@
       row('种类',
         el('button.btn.btn-primary', { type: 'button' }, icon('mic'), '开始会议'),
         el('button.btn', { type: 'button' }, '默认'),
-        el('button.btn', { type: 'button' }, icon('copy'), '复制'),
+        el('button.btn', { type: 'button' }, icon('copy'), '拷贝'),
         el('button.btn.btn-ghost', { type: 'button' }, '幽灵按钮'),
         el('button.btn.btn-danger', { type: 'button' }, icon('trash'), '删除'),
         el('button.btn.btn-danger-solid', { type: 'button' }, '删除项目')),
@@ -462,7 +462,7 @@
           formRow('保存位置', el('div.form-inline', { style: 'width:100%' }, el('input.input', { value: '~/Documents/会议字幕', readOnly: true, style: 'flex:1;max-width:320px' }), el('button.btn', { type: 'button' }, '更改…'))),
           formRow('屏幕共享时', ui.toggle({ label: '隐藏字幕和答题框', checked: true }), '别人看你的共享屏幕时看不到这两个窗口。')),
         el('div.form-section', {},
-          el('h3.form-section-title', { text: '账号与 AI' }),
+          el('h3.form-section-title', { text: '账户与 AI' }),
           formRow('ChatGPT', el('div.form-inline', {}, el('span.avatar', { text: 'Z' }), el('span', { text: 'zonghan@example.com' }), el('span.tag.tag-accent', { text: 'Plus' }), el('button.btn.btn-sm', { type: 'button' }, '退出登录'))),
           formRow('答题模型', ui.select({ placeholder: '自动选择', options: ['gpt-5.6-luna', 'gpt-5.6-terra'], width: 220 }), '留空时 ChatGPT 通道用 terra。')))));
 
@@ -528,13 +528,13 @@
     popBtn.addEventListener('click', () => ui.popover(popBtn, el('div', { style: 'display:flex;flex-direction:column;gap:6px;width:260px' },
       el('div', { style: 'font-weight:600', text: '为什么要录声纹' }),
       el('div.text-2', { text: '外放时麦克风会串进对方的声音。录一次你的声纹，就能把串音滤掉，分清哪句是你说的。' }),
-      el('div', {}, el('button.btn.btn-sm.btn-primary', { type: 'button' }, '去录声纹')))));
+      el('div', {}, el('button.btn.btn-sm.btn-primary', { type: 'button' }, '录制声纹')))));
     page.appendChild(section('菜单、弹层、悬停解释', '菜单是锚定弹出的：上下键、回车、Esc，也能打字筛选（选项多时自动出现搜索框）。',
       row('',
         el('button.btn', { type: 'button', onClick: (e) => projectMenu(e.currentTarget) }, icon('ellipsis'), '项目操作'),
         el('button.btn', { type: 'button', onClick: (e) => projectPicker(e.currentTarget) }, icon('folder'), '选项目'),
         popBtn,
-        el('button.btn', { type: 'button', onClick: (e) => ui.menu({ x: e.clientX, y: e.clientY }, [{ label: '复制', icon: 'copy' }, { label: '删除', icon: 'trash', danger: true }]) }, '在鼠标位置弹出')),
+        el('button.btn', { type: 'button', onClick: (e) => ui.menu({ x: e.clientX, y: e.clientY }, [{ label: '拷贝', icon: 'copy' }, { label: '删除', icon: 'trash', danger: true }]) }, '在鼠标位置弹出')),
       el('div.sg-grid', {},
         el('div.sg-box', {}, el('div.sg-label', { text: '菜单（静态展示）' }), staticMenu),
         el('div.sg-box', {}, el('div.sg-label', { text: '术语悬停（鼠标停 250ms）' }), termText,
@@ -542,22 +542,22 @@
 
     page.appendChild(section('提示条、引导块', 'toast 从底部中间弹出，出错的停留更久并可关闭；引导块用在「没配置好的项」和权限说明。',
       row('',
-        el('button.btn', { type: 'button', onClick: () => ui.toast({ title: '纪要已复制', type: 'success' }) }, '成功'),
+        el('button.btn', { type: 'button', onClick: () => ui.toast({ title: '纪要已拷贝', type: 'success' }) }, '成功'),
         el('button.btn', { type: 'button', onClick: () => ui.toast({ title: '识别连不上', message: '豆包返回 401，检查 Access Token。', type: 'error' }) }, '出错'),
         el('button.btn', {
           type: 'button', onClick: () => {
             const tt = ui.toast({ title: '正在生成纪要…', type: 'loading' });
-            setTimeout(() => tt.update({ title: '纪要生成好了', type: 'success', duration: 2600 }), 1400);
+            setTimeout(() => tt.update({ title: '纪要已生成', type: 'success', duration: 2600 }), 1400);
           },
         }, '加载后成功'),
         el('button.btn', { type: 'button', onClick: () => ui.toast({ title: '会议已移到「实习面试」', action: { label: '撤销', onClick: () => ui.toast('已撤销') } }) }, '带撤销')),
       el('div.sg-grid', {},
         el('div.sg-box', {},
-          staticToast('success', 'circle-check', '纪要已复制'),
+          staticToast('success', 'circle-check', '纪要已拷贝'),
           staticToast('error', 'circle-alert', '识别连不上', '豆包返回 401，检查 Access Token。'),
           staticToast('loading', null, '正在生成纪要…')),
         el('div.sg-box', {},
-          el('div.callout.callout-accent', {}, icon('fingerprint-pattern'), el('div.callout-body', {}, el('div.callout-title', { text: '还没录声纹' }), el('div.callout-desc', { text: '录 30 秒，就能分清你和对方。' })), el('button.btn.btn-sm.btn-primary', { type: 'button' }, '去录')),
+          el('div.callout.callout-accent', {}, icon('fingerprint-pattern'), el('div.callout-body', {}, el('div.callout-title', { text: '未录制声纹' }), el('div.callout-desc', { text: '录 30 秒，就能分清你和对方。' })), el('button.btn.btn-sm.btn-primary', { type: 'button' }, '去录')),
           el('div.callout.callout-warn', {}, icon('triangle-alert'), el('div.callout-body', {}, el('div.callout-title', { text: '需要屏幕录制权限' }), el('div.callout-desc', { text: 'AI 答题要看屏幕截图，在系统设置里允许「会议字幕」。' })), el('button.btn.btn-sm', { type: 'button' }, '打开系统设置')),
           el('div.callout.callout-error', {}, icon('circle-alert'), el('div.callout-body', {}, el('div.callout-title', { text: '答题失败' }), el('div.callout-desc', { text: 'ChatGPT 额度用完了，稍后再试。' })))))));
 
@@ -599,7 +599,7 @@
             el('div', { text: 'The larger drop is on the WebVision subset, which has about 30 percent real label noise. Removing the denoising module costs 7.5 points there.' })),
           el('div.sg-answer-foot', {}, el('span', { text: '等首字 1.1 秒 · 生成 1.8 秒' }), el('span.spacer'),
             el('button.btn.btn-ghost.btn-sm', { type: 'button' }, icon('refresh-cw', 14), '重新回答'),
-            el('button.btn.btn-ghost.btn-sm', { type: 'button' }, icon('copy', 14), '复制'))))));
+            el('button.btn.btn-ghost.btn-sm', { type: 'button' }, icon('copy', 14), '拷贝'))))));
 
     return page;
   }

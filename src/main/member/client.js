@@ -110,7 +110,7 @@ export class Member extends EventEmitter {
     } catch (e) {
       const detail = e.cause?.code ?? e.message
       debug('member', method, p, detail)
-      throw new MemberError('network', t('连不上会员服务器，稍后再试'), undefined, detail)
+      throw new MemberError('network', t('无法连接会员服务器，请稍后重试'), undefined, detail)
     }
     const data = await res.json().catch(() => ({}))
     if (res.ok) return data
@@ -438,9 +438,9 @@ export class Member extends EventEmitter {
 
   /** AI 用不了时给用户看的原因（会员没有 Key 可填，不能说「没填 Key」）。 */
   noAiReason(at = null) {
-    if (this.#live(at) && this.session.exhausted) return t('这一场的会员时间用完了，翻译和答题先暂停')
-    if (this.info?.kind === 'paid') return t('场次用完了，买了场次 AI 才能用')
-    return this.info?.trialGranted === false ? t('AI 要买了场次才能用，也可以在设置里换成自带 Key') : t('试用场次用完了，买了场次 AI 才能用')
+    if (this.#live(at) && this.session.exhausted) return t('本场的会员时间已用完，翻译和答题已暂停')
+    if (this.info?.kind === 'paid') return t('场次已用完，购买场次后才可使用 AI')
+    return this.info?.trialGranted === false ? t('购买场次后才可使用 AI，也可在设置中改用自带 Key') : t('试用场次已用完，购买场次后才可使用 AI')
   }
 
   /**

@@ -56,3 +56,57 @@ test('整个画面都在动（真人讲课）：没有翻页可找，隔几分�
   assert.deepEqual(picks, [0, 100, 200, 300])
   assert.deepEqual(findChanges([], { w: W, h: H }).picks, [])
 })
+
+/* ---------------- 录屏时我们自己的主窗口（不再挡，用户要能截图）---------------- */
+
+const frontMasks = (...a) => win.videoChanges.frontMasks(...a)
+const findWith = (sigs, front, opts = {}) => {
+  const own = frontMasks(front, { w: W, h: H, stepSec: 3 })
+  const r = win.videoChanges.findChanges(sigs, { w: W, h: H, stepSec: 3, own, ...opts })
+  return [...r.picks]
+}
+// 主窗口：盖住右边 [x0, W) 这一块，里面的字幕每 9 秒（3 个取样点）滚一行（亮度条纹换位置），中间稳着
+function withMain(s, k, x0 = 44) {
+  const out = Uint8Array.from(s)
+  for (let y = 0; y < H; y++) for (let x = x0; x < W; x++) out[y * W + x] = (y + Math.floor(k / 3)) % 5 === 0 ? 40 : 250
+  return out
+}
+
+test('frontMasks：每个取样点挡掉主窗口那时占的一块（前后 1.5 秒内在最前面过的都算），不在最前面的时候不挡', () => {
+  const own = frontMasks([[0, null], [10_000, [0.5, 0, 0.5, 1]], [40_000, null]], { w: W, h: H, stepSec: 3 })
+  assert.equal(own(2), null, '6 秒：还没到前面')
+  assert.ok(own(3), '9 秒：离 10 秒不到 1.5 秒，算上')
+  const m = own(5)
+  assert.equal(m[10 * W + 20], 0, '左半边不挡')
+  assert.equal(m[10 * W + 60], 1, '右半边挡')
+  assert.equal(m[10 * W + 39], 1, '边上多挡一圈')
+  assert.equal(own(5), own(10), '同一块只算一次')
+  assert.ok(own(13), '39 秒还在')
+  assert.equal(own(14), null, '42 秒：40 秒就不在最前面了')
+  assert.equal(frontMasks(undefined, { w: W, h: H })(3), null)
+  assert.equal(frontMasks([[0, null]], { w: W, h: H })(0), null)
+})
+
+test('录屏 10 分钟、每分钟翻一页，其中 3 分钟主窗口在最前面、字幕一直在滚：截图和没开主窗口时一样，不多截', () => {
+  const plain = []
+  for (let t = 0; t < 600; t += 3) plain.push(slide(Math.floor(t / 60), { cam: false }))
+  const base = findChanges(plain, { w: W, h: H, stepSec: 3 }).picks
+  assert.equal(base.length, 10, '每页一张')
+  const inFront = (k) => k * 3 >= 120 && k * 3 < 300
+  const sigs = plain.map((s, k) => (inFront(k) ? withMain(s, k) : s))
+  const front = [[0, null], [120_000, [0.55, 0, 0.45, 1]], [300_000, null]]
+  assert.deepEqual(findWith(sigs, front), base, '和没开主窗口时截的一样')
+  const without = findChanges(sigs, { w: W, h: H, stepSec: 3 }).picks
+  assert.ok(without.length >= base.length + 10, `不跳过主窗口那块，字幕每滚一行就多截一张：${without.length} 张对 ${base.length} 张`)
+})
+
+test('主窗口占满整个屏幕的那一段一张不截；回到课件后，那段时间里翻过的页照截', () => {
+  const sigs = []
+  for (let t = 0; t < 90; t += 3) {
+    const k = sigs.length
+    const s = slide(t < 45 ? 1 : 2, { cam: false })
+    sigs.push(t >= 30 && t < 60 ? withMain(s, k, 0) : s)
+  }
+  const picks = findWith(sigs, [[0, null], [30_000, [0, 0, 1, 1]], [60_000, null]])
+  assert.deepEqual(picks.map((k) => k * 3), [0, 63], '开头一张；主窗口挪开后（60 秒，前后 1.5 秒还算它在）翻过的第 2 页截一张')
+})

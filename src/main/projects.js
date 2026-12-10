@@ -253,7 +253,7 @@ export class ProjectStore extends EventEmitter {
         try {
           fs.renameSync(path.join(root, p.folder), path.join(root, folder))
         } catch (e) {
-          throw new Error(t(`项目文件夹改名失败（可能有文件正被别的程序打开）：{0}`, e.message))
+          throw new Error(t(`项目文件夹重命名失败（可能有文件正被其他程序打开）：{0}`, e.message))
         }
         next.folder = folder
       }

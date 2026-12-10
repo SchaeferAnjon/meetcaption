@@ -76,7 +76,7 @@ VIEWS.live = {
     const autoToggle = ui.toggle({
       size: 'sm',
       label: t('自动回答'),
-      description: t('对方问完马上回答；关掉后点「让 AI 回答」或按快捷键才答'),
+      description: t('对方问完立即回答；关闭后点「让 AI 回答」或按快捷键才回答'),
       onChange: async (on, input) => {
         const r = await call('updateSettings', { assist: { [autoKeyOf()]: on } })
         if (failed(r)) input.checked = !on
@@ -102,6 +102,7 @@ VIEWS.live = {
       sessionId: () => live()?.sessionId ?? null,
       base: () => live()?.startedAt ?? 0,
       seg: askAt,
+      segs: () => [...(live()?.segs.values() ?? [])],
       jump: (segId, sen) => jumpToLine(segId, sen),
       openNote: (n) => openNoteSection(n),
       openSlide: (file, at) => openSlide(slideSrc(live()?.slides.find((x) => x.file === file) ?? { file }, live()?.dir), t(`截图 {0}`, fmtTime(at))),
@@ -235,7 +236,7 @@ VIEWS.live = {
       if (recording) {
         recTime.textContent = fmtOffset(Date.now() - (rec.startAt ?? Date.now()))
         fill(recBtn, el('span.live-rec-dot'), t('录屏'), recTime, key)
-        recBtn.title = t('点一下停止录屏，这一段存进这场的文件夹')
+        recBtn.title = t('点击停止录屏，这一段保存到这场的文件夹')
       } else if (paused) {
         fill(recBtn, icon('pause', 14), t('录屏已暂停'), key)
         recBtn.title = t('记录暂停时录屏也停着，继续记录后接着录（另存一段）')
@@ -284,7 +285,7 @@ VIEWS.live = {
           icon: cls ? 'graduation-cap' : 'captions',
           title: cls ? t('等老师开讲') : t('等对方开口'),
           description: cls
-            ? t('识别出来的字幕会出现在这里，每句原文下面紧跟译文，同一种颜色是对应的意思。网课的课件可以点「截取画面」存下来。')
+            ? t('识别出的字幕会显示在这里，每句原文下方紧跟译文，同一种颜色表示对应的意思。网课的课件可点「截取画面」保存。')
             : t('识别出来的字幕会出现在这里。每句原文下面紧跟译文，同一种颜色是对应的意思；提问句标黄，专业术语悬停看解释。'),
         }),
       )
@@ -476,7 +477,7 @@ VIEWS.live = {
       answerEmpty.hidden = cards.size > 0
       if (llm && !llm.ready) {
         answerEmpty.append(
-          el('div.callout.callout-warn', {}, icon('triangle-alert', 16), el('div.callout-body', {}, el('div.callout-title', { text: t('AI 答题用不了') }), el('div.callout-desc', { text: llm.reason || t('AI 服务还没设置好') })), el('button.btn.btn-sm', { type: 'button', onClick: aiSettings }, t('去设置'))),
+          el('div.callout.callout-warn', {}, icon('triangle-alert', 16), el('div.callout-body', {}, el('div.callout-title', { text: t('AI 答题不可用') }), el('div.callout-desc', { text: llm.reason || t('AI 服务尚未设置') })), el('button.btn.btn-sm', { type: 'button', onClick: aiSettings }, t('打开设置'))),
         )
         return
       }
@@ -642,7 +643,7 @@ function renderLiveHeader(ctx) {
     crumbs: [el('span.crumb.crumb-title', {}, paused ? icon('pause', 14) : st === 'running' ? el('span.dot.dot-live') : ui.spinner(12), label), projectWithMode],
     actions: [
       live.startedAt ? el('span.live-elapsed.num', { dataset: { elapsed: '' }, text: fmtOffset(Date.now() - live.startedAt) }) : null,
-      el('button.btn', { type: 'button', disabled: st !== 'running', title: paused ? t('接着记录，还在这一场里') : t('先停一下：麦克风和识别都关掉，会议不结束'), onClick: togglePause }, icon(paused ? 'play' : 'pause', 14), paused ? t('继续') : t('暂停')),
+      el('button.btn', { type: 'button', disabled: st !== 'running', title: paused ? t('接着记录，还在这一场里') : t('暂停：关闭麦克风和识别，会议不结束'), onClick: togglePause }, icon(paused ? 'play' : 'pause', 14), paused ? t('继续') : t('暂停')),
       el('button.btn.btn-danger', { type: 'button', disabled: st !== 'running', class: st === 'stopping' ? 'is-loading' : '', onClick: stopMeeting }, icon('square', 14), t('停止'), recordKbd()),
     ],
   })

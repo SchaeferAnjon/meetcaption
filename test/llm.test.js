@@ -306,7 +306,7 @@ test('chatgpt: stream cut before completed is an error; abort and idle timeout',
 })
 
 test('chatgpt: network failure is translated', async () => {
-  await assert.rejects(chatgptComplete(fakeAuth(), { url: 'http://127.0.0.1:9/responses', model: 'm', messages: [] }), (e) => e.code === 'network' && /连不上/.test(e.message))
+  await assert.rejects(chatgptComplete(fakeAuth(), { url: 'http://127.0.0.1:9/responses', model: 'm', messages: [] }), (e) => e.code === 'network' && /无法连接/.test(e.message))
 })
 
 /* ---------------- OpenAI 兼容 ---------------- */
@@ -407,7 +407,7 @@ test('models: list from /models for the settings dropdown', async () => {
     const bad = await listModels({ llmProvider: 'custom', llmBaseUrl: srv.url, llmKey: 'x' })
     assert.equal(bad.ok, false)
     assert.match(bad.error, /401/)
-    assert.deepEqual(await listModels({ llmProvider: 'custom', llmBaseUrl: srv.url, llmKey: '' }), { ok: false, error: '还没填 API Key' })
+    assert.deepEqual(await listModels({ llmProvider: 'custom', llmBaseUrl: srv.url, llmKey: '' }), { ok: false, error: '未填写 API Key' })
     assert.equal((await listModels({ llmProvider: 'chatgpt' })).models.includes('gpt-5.6-terra'), true)
   } finally {
     await srv.close()
@@ -460,18 +460,18 @@ test('index: model aliases and provider routing config', () => {
 
 test('index: llmStatus for each provider', () => {
   assert.deepEqual(llmStatus(S, null), { provider: 'openai', ready: true, label: 'OpenAI API', reason: null })
-  assert.equal(llmStatus({ ...S, openaiKey: '' }, null).reason, '没填 OpenAI Key')
-  assert.equal(llmStatus({ ...S, llmProvider: 'custom' }, null).reason, '没填 AI 服务的 Key')
+  assert.equal(llmStatus({ ...S, openaiKey: '' }, null).reason, '未填写 OpenAI Key')
+  assert.equal(llmStatus({ ...S, llmProvider: 'custom' }, null).reason, '未填写 AI 服务的 Key')
   assert.equal(llmStatus({ ...S, llmProvider: 'custom', llmKey: 'k' }, null).label, 'api.deepseek.com')
   // 内置服务：内置地址、各自的 Key
   const dsk = { ...S, llmProvider: 'deepseek', llmKeys: { deepseek: 'sk-ds' } }
   assert.deepEqual(compatConfig(dsk), { baseUrl: 'https://api.deepseek.com', key: 'sk-ds', openai: false })
   assert.deepEqual(llmStatus(dsk, null), { provider: 'deepseek', ready: true, label: 'DeepSeek', reason: null })
-  assert.equal(llmStatus({ ...dsk, llmKeys: {} }, null).reason, '没填 DeepSeek 的 Key')
+  assert.equal(llmStatus({ ...dsk, llmKeys: {} }, null).reason, '未填写 DeepSeek 的 Key')
   const cg = { ...S, llmProvider: 'chatgpt' }
   assert.equal(llmStatus(cg, null).ready, false)
   const out = { status: () => ({ loggedIn: false, loggingIn: false, error: null }) }
-  assert.equal(llmStatus(cg, out).reason, '还没用 ChatGPT 账号登录')
+  assert.equal(llmStatus(cg, out).reason, '未用 ChatGPT 账户登录')
   const busy = { status: () => ({ loggedIn: false, loggingIn: true }) }
   assert.match(llmStatus(cg, busy).reason, /浏览器/)
   const inn = { status: () => ({ loggedIn: true, email: 'a@b.c', plan: 'plus', planLabel: 'Plus', source: 'app' }) }

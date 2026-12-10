@@ -65,7 +65,7 @@ export class VideoService {
     // 自带 Key：翻译和笔记要 AI，没连上就先说清楚（会员的 AI 不够场次由下面的场次检查说）
     if (plan === 'own' && (translate || q.notes) && this.deps.aiStatus) {
       const st = this.deps.aiStatus()
-      if (!st.ready) out.errors.push({ code: 'no-ai', message: st.reason || t('AI 服务还没连上') })
+      if (!st.ready) out.errors.push({ code: 'no-ai', message: st.reason || t('AI 服务未连接') })
     }
     if (charge.sessions) {
       const e = enough(charge.sessions, balance)
@@ -105,7 +105,7 @@ export class VideoService {
       this.job = null
       d.emit('video:done', { sessionId: r.sessionId, durationMs: r.durationMs, kind: r.kind, translate: r.translate, notes: r.notes, slides: r.slides, name: job.name, partial: r.partial, notesError: r.notesError, translateFailed: r.translateFailed, usage: r.usage, timings: r.timings, sessions: r.sessions })
       d.emit('video:state', this.snapshot())
-      d.notify?.({ title: t('视频处理好了'), body: job.name, sessionId: r.sessionId })
+      d.notify?.({ title: t('视频已处理'), body: job.name, sessionId: r.sessionId })
     } catch (e) {
       this.job = null
       const cancelled = e.name === 'AbortError' || job.ctl.signal.aborted

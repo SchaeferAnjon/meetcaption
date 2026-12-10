@@ -28,7 +28,7 @@ test('importMaterial copies the PDF, writes one JPEG and the text per page; a ba
   assert.deepEqual(progress, [1, 2, 3])
   const mdir = path.join(dir, 'materials', m.id)
   assert.deepEqual(fs.readdirSync(mdir).sort(), ['layout.json', 'p001.jpg', 'p002.jpg', 'p003.jpg', 'source.pdf', 'text.json'])
-  await assert.rejects(importMaterial({ sessionDir: dir, file: src, renderPdf: async () => {} }), /一页都没读出来/)
+  await assert.rejects(importMaterial({ sessionDir: dir, file: src, renderPdf: async () => {} }), /无法读取任何一页/)
   await assert.rejects(importMaterial({ sessionDir: dir, file: path.join(dir, 'notes.docx') }), /PDF 或图片/)
   assert.equal(fs.readdirSync(path.join(dir, 'materials')).length, 1, '失败的不留文件夹')
   fs.writeFileSync(src.replace('.pdf', '.png'), 'png')

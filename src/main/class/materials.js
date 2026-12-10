@@ -28,7 +28,7 @@ export function materialKind(file) {
  */
 export async function importMaterial({ sessionDir, file, renderPdf, toJpeg, onProgress = () => {} }) {
   const kind = materialKind(file)
-  if (!kind) throw new Error(t(`不认识这种文件：{0}（课件要 PDF 或图片）`, path.basename(file)))
+  if (!kind) throw new Error(t(`无法识别此文件：{0}（课件需为 PDF 或图片）`, path.basename(file)))
   const id = `m${crypto.randomBytes(3).toString('hex')}`
   const dir = path.join(sessionDir, 'materials', id)
   fs.mkdirSync(dir, { recursive: true })
@@ -45,7 +45,7 @@ export async function importMaterial({ sessionDir, file, renderPdf, toJpeg, onPr
         onProgress({ page: n, total: Math.min(total, MAX_PAGES) })
         return true
       })
-      if (!texts.length) throw new Error(t('这份 PDF 一页都没读出来'))
+      if (!texts.length) throw new Error(t('这份 PDF 无法读取任何一页'))
     } else {
       const jpeg = toJpeg(file)
       fs.writeFileSync(path.join(dir, pageFile(1)), jpeg)
@@ -124,7 +124,7 @@ export function jpegSize(buf) {
     if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return { w: buf.readUInt16BE(i + 7), h: buf.readUInt16BE(i + 5) }
     i += 2 + buf.readUInt16BE(i + 2)
   }
-  throw new Error(t('读不出图片大小'))
+  throw new Error(t('无法读取图片大小'))
 }
 
 /** 一份课件每页的大小和文字行：[{ w, h, lines }]。 */

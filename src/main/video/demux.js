@@ -184,7 +184,7 @@ function parseStsd(stsd, handler) {
 async function openMp4(src) {
   const top = await boxes(src, 0, src.size)
   const moovBox = child(top, 'moov')
-  if (!moovBox) throw new MediaError('no-index', t('这个文件的头部读不出来（可能没下载完，或者不是普通的 mp4）'))
+  if (!moovBox) throw new MediaError('no-index', t('无法读取此文件的头部（可能未下载完成，或不是普通的 mp4）'))
   const moovBuf = await src.read(moovBox.start + moovBox.hdr, moovBox.end - moovBox.start - moovBox.hdr)
   // moov 在文件里可能很大：整块读进来再在内存里拆
   const parse = (buf, start = 0, end = buf.length) => {
@@ -237,14 +237,14 @@ async function openMp4(src) {
   if (!atrack?.stsd) throw new MediaError('no-audio', t('这个文件里没有声音'), { hasVideo: Boolean(video) })
   const { codec, inner, channels, sampleRate } = atrack.stsd
   const label = UNSUPPORTED[codec]
-  if (label) throw new MediaError('audio-unsupported', t(`这个文件的声音是 {0} 格式，读不出来`, label), { codecLabel: label, hasVideo: Boolean(video), durationMs })
+  if (label) throw new MediaError('audio-unsupported', t(`此文件的声音为 {0} 格式，无法读取`, label), { codecLabel: label, hasVideo: Boolean(video), durationMs })
   let audio
   if (codec === 'mp4a') {
     const esds = findDeep(inner, 'esds')
     const es = esds ? parseEsds(esds) : { objectType: null, config: null }
     if (es.objectType === 0x6b || es.objectType === 0x69) audio = { codec: 'mp3', sampleRate, channels }
     else if (es.objectType != null && es.objectType !== 0x40 && es.objectType !== 0x66 && es.objectType !== 0x67 && es.objectType !== 0x68)
-      throw new MediaError('audio-unsupported', t(`这个文件的声音是 {0} 格式，读不出来`, `MPEG-4 (0x${es.objectType.toString(16)})`), { codecLabel: 'MPEG-4', hasVideo: Boolean(video), durationMs })
+      throw new MediaError('audio-unsupported', t(`此文件的声音为 {0} 格式，无法读取`, `MPEG-4 (0x${es.objectType.toString(16)})`), { codecLabel: 'MPEG-4', hasVideo: Boolean(video), durationMs })
     else audio = { codec: `mp4a.40.${aacObjectType(es.config)}`, sampleRate, channels, description: es.config }
   } else if (codec === 'Opus') {
     const dops = findDeep(inner, 'dOps')
@@ -265,8 +265,8 @@ async function openMp4(src) {
     const dfla = findDeep(inner, 'dfLa')
     audio = { codec: 'flac', sampleRate, channels, description: dfla ? Uint8Array.from(dfla.subarray(4)) : null }
   } else if (codec === '.mp3') audio = { codec: 'mp3', sampleRate, channels }
-  else if (['sowt', 'twos', 'lpcm', 'ipcm'].includes(codec)) throw new MediaError('audio-unsupported', t(`这个文件的声音是 {0} 格式，读不出来`, 'PCM'), { codecLabel: 'PCM', hasVideo: Boolean(video), durationMs })
-  else throw new MediaError('audio-unsupported', t(`这个文件的声音是 {0} 格式，读不出来`, codec.trim()), { codecLabel: codec.trim(), hasVideo: Boolean(video), durationMs })
+  else if (['sowt', 'twos', 'lpcm', 'ipcm'].includes(codec)) throw new MediaError('audio-unsupported', t(`此文件的声音为 {0} 格式，无法读取`, 'PCM'), { codecLabel: 'PCM', hasVideo: Boolean(video), durationMs })
+  else throw new MediaError('audio-unsupported', t(`此文件的声音为 {0} 格式，无法读取`, codec.trim()), { codecLabel: codec.trim(), hasVideo: Boolean(video), durationMs })
 
   // 样本表：stsz（每帧大小）、stsc（每个块里几帧）、stco / co64（块的位置）、stts（每帧时长）
   const stsz = atrack.get('stsz')
@@ -274,7 +274,7 @@ async function openMp4(src) {
   const co64 = atrack.get('co64')
   const stsc = atrack.get('stsc')
   const stts = atrack.get('stts')
-  if (!stsz || !(stco || co64) || !stsc || !stts) throw new MediaError('no-index', t('这个文件的声音索引读不出来'))
+  if (!stsz || !(stco || co64) || !stsc || !stts) throw new MediaError('no-index', t('无法读取此文件的声音索引'))
   const fixed = stsz.readUInt32BE(4)
   const n = stsz.readUInt32BE(8)
   const tab = table(n)
@@ -369,12 +369,12 @@ async function openMkv(src) {
   let o = 0
   const head = await src.read(0, 64)
   const ebml = ebmlHead(head, 0)
-  if (!ebml || ebml.id !== ID.EBML) throw new MediaError('no-index', t('这个文件的头部读不出来'))
+  if (!ebml || ebml.id !== ID.EBML) throw new MediaError('no-index', t('无法读取此文件的头部'))
   o = ebml.hdr + ebml.size
   let seg = null
   for (;;) {
     const h = ebmlHead(await src.read(o, 16), 0)
-    if (!h) throw new MediaError('no-index', t('这个文件的头部读不出来'))
+    if (!h) throw new MediaError('no-index', t('无法读取此文件的头部'))
     if (h.id === ID.Segment) {
       seg = { start: o + h.hdr, end: h.size < 0 ? src.size : Math.min(src.size, o + h.hdr + h.size) }
       break
@@ -417,7 +417,7 @@ async function openMkv(src) {
   const hasVideo = Boolean(video)
   if (!a) throw new MediaError('no-audio', t('这个文件里没有声音'), { hasVideo })
   const label = UNSUPPORTED[a.codecId]
-  if (label) throw new MediaError('audio-unsupported', t(`这个文件的声音是 {0} 格式，读不出来`, label), { codecLabel: label, hasVideo, durationMs: Math.round(durationMs) })
+  if (label) throw new MediaError('audio-unsupported', t(`此文件的声音为 {0} 格式，无法读取`, label), { codecLabel: label, hasVideo, durationMs: Math.round(durationMs) })
   const map = {
     A_AAC: () => ({ codec: `mp4a.40.${aacObjectType(a.priv)}`, description: a.priv }),
     A_OPUS: () => ({ codec: 'opus', description: a.priv }),
@@ -426,7 +426,7 @@ async function openMkv(src) {
     'A_MPEG/L3': () => ({ codec: 'mp3' }),
   }
   const mk = map[a.codecId]
-  if (!mk) throw new MediaError('audio-unsupported', t(`这个文件的声音是 {0} 格式，读不出来`, a.codecId), { codecLabel: a.codecId, hasVideo, durationMs: Math.round(durationMs) })
+  if (!mk) throw new MediaError('audio-unsupported', t(`此文件的声音为 {0} 格式，无法读取`, a.codecId), { codecLabel: a.codecId, hasVideo, durationMs: Math.round(durationMs) })
   const audio = { sampleRate: a.codecId === 'A_OPUS' ? 48000 : (a.sampleRate || 48000), channels: a.channels || 2, ...mk() }
 
   // 扫所有簇里的声音块：只读块头（轨道号、时间），其余不读
@@ -573,7 +573,7 @@ export async function openMedia(file) {
   try {
     fh = await fs.open(file, 'r')
   } catch (e) {
-    throw new MediaError('open', t(`打不开这个文件：{0}`, e.code === 'ENOENT' ? t('文件找不到了') : e.message))
+    throw new MediaError('open', t(`无法打开此文件：{0}`, e.code === 'ENOENT' ? t('找不到文件') : e.message))
   }
   try {
     const { size } = await fh.stat()

@@ -346,9 +346,9 @@ test('ClassAsk live: uses the running session (no start time, so it is the runni
 })
 
 test('ClassAsk: when AI is not available it says why and does not call the model; one question at a time; empty is refused', async () => {
-  const t = ask({ aiStatus: () => ({ ready: false, reason: '今天会后整理的 AI 额度用完了：明天再试，或者开始一场记录' }) })
+  const t = ask({ aiStatus: () => ({ ready: false, reason: '今天会后整理的 AI 额度已用完：请明天重试，或开始一场记录' }) })
   const r = await t.a.ask({ sessionId: t.id, question: '问一下' })
-  assert.deepEqual(r, { ok: false, error: '今天会后整理的 AI 额度用完了：明天再试，或者开始一场记录', code: 'no-ai' })
+  assert.deepEqual(r, { ok: false, error: '今天会后整理的 AI 额度已用完：请明天重试，或开始一场记录', code: 'no-ai' })
   assert.equal(t.calls.length, 0)
   assert.deepEqual(await t.a.ask({ sessionId: t.id, question: '   ' }), { ok: false, error: '问题是空的' })
   fs.rmSync(t.root, { recursive: true, force: true })
@@ -413,7 +413,7 @@ test('ClassAsk error: the reason is in Chinese; partial text is kept and saved, 
   fin = e.done()
   await e.a.ask({ sessionId: e.id, question: '问' })
   u = await fin
-  assert.match(u.error, /连不上 AI 服务/)
+  assert.match(u.error, /无法连接 AI 服务/)
   assert.equal(e.store.load(e.id).asks, undefined)
   fs.rmSync(t.root, { recursive: true, force: true })
   fs.rmSync(e.root, { recursive: true, force: true })

@@ -12,7 +12,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { PRIVATE } from './public-export.mjs'
+import { PRIVATE, SHARED } from './public-export.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const TEAM = '3H5S5NXPXS' // Developer ID Application: zonghan jia，装着的正式版就是它签的
@@ -67,7 +67,8 @@ const tagCommit = remoteTag.split('\n').find((l) => l.endsWith('^{}'))?.split(/\
 const synced = /同步到 ([0-9a-f]{7,40})/.exec(run('gh', ['api', `repos/${REPO}/commits/${tagCommit}`, '--jq', '.commit.message']))?.[1]
 if (!synced) fail(`${tag} 指的 ${tagCommit.slice(0, 7)} 不是导出同步的提交（提交说明里没有「同步到 <私有仓库的提交号>」）`)
 if (spawnSync('git', ['cat-file', '-e', `${synced}^{commit}`], { cwd: ROOT }).status !== 0) fail(`本机仓库里没有 ${tag} 同步的 ${synced}`)
-const sameAsHead = spawnSync('git', ['diff', '--quiet', synced, head, '--', '.', ...PRIVATE.map((p) => `:!${p}`), ':!scripts/release.mjs'], { cwd: ROOT }).status === 0
+// 导出的除了 MeetCaption 还有问 AI 的对话框引的共用包（public-export.mjs 的 SHARED），也要一样
+const sameAsHead = spawnSync('git', ['diff', '--quiet', synced, head, '--', '.', ...SHARED.map((p) => `../../${p}`), ...PRIVATE.map((p) => `:!${p}`), ':!scripts/release.mjs'], { cwd: ROOT }).status === 0
 if (!sameAsHead) fail(`${tag} 同步的是 ${synced.slice(0, 7)}，和 HEAD ${head.slice(0, 7)} 的 MeetCaption 不一样：重新导出同步、重打 tag`)
 if (spawnSync('gh', ['release', 'view', tag, '--repo', REPO], { cwd: ROOT }).status === 0) fail(`${REPO} 上已经有 ${tag} 的 Release`)
 

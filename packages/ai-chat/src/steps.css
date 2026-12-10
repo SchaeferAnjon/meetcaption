@@ -1,0 +1,58 @@
+/* AI 动手的每一步那一行（steps.tsx StepRow）：从画布笔记 ai.css 搬来（ParaRead 联动） */
+/* 工具步骤行（DESIGN.v3 2.3）：每步一行 24 高、12px、图标 12；在做 --acc 转圈、字 --t1；做完绿勾、字 --t2；出错红叉、后面跟原因 */
+.am .read.tstep {
+  /* 一行 24 高；放不下折行（不撑宽对话区），图标对着第一行 */
+  min-height: 24px;
+  padding: 3px 0;
+  align-items: flex-start;
+  /* 图标和字之间 4（图标自己的右边距），动作和命令之间 3（.sc 的左边距），不再叠上 flex 的间距 */
+  gap: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--t2, var(--text-2));
+}
+.am .tstep .ci {
+  flex: none;
+  margin: 3px 4px 0 0;
+}
+/* 动作、命令、原因在一段字里接着排：放不下折到下一行。优先在空格和 / 后面（<wbr>）断，中文也不在字中间随便断（keep-all）；
+   一段比一整行还长才任意处断 */
+.am .tstep .st {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.am .tstep.run {
+  color: var(--t1, var(--text));
+}
+.am .tstep.run .ci {
+  color: var(--acc, var(--accent));
+}
+.am .tstep.ok .ci {
+  color: var(--green);
+}
+.am .tstep.err .ci {
+  color: var(--red);
+}
+/* 等用户点头（网页上提交、登录、付款、上传先问）：黄色问号、字 --t1，这一下没做，不能像做完的绿勾 */
+.am .tstep.ask {
+  color: var(--t1, var(--text));
+}
+.am .tstep.ask .ci {
+  color: var(--yellow, #c69026);
+}
+/* 命令、库外的路径：等宽一段，和前面的字之间 3px（不手打空格），放不下照样折行 */
+.am .tstep .sc {
+  margin-left: 3px;
+  font: 12px/18px var(--mono, var(--font-mono));
+  color: inherit;
+  background: none;
+  padding: 0;
+}
+.am .tstep + .txt,
+.am .tstep + .thinking {
+  margin-top: 6px;
+}

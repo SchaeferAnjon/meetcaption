@@ -1,0 +1,37 @@
+{"t":0,"who":"other","speaker":"说话人 1","text":"Hi everyone, can you hear me? Okay, let's get started, we have a lot today."}
+{"t":14,"who":"other","speaker":"说话人 1","text":"So the main thing is we need to agree on the rollout plan for the payment service migration, and then the timeline for the billing dashboard."}
+{"t":38,"who":"me","text":"Sure. So for the migration my plan is a staged rollout behind a feature flag. Five percent of merchants on Monday, then twenty five percent on Wednesday, and a hundred percent the week after, if the error rate stays under zero point one percent."}
+{"t":72,"who":"me","text":"And the stop condition is simple, if the error rate goes above zero point one percent or the p99 latency goes over eight hundred milliseconds for more than ten minutes, we flip the flag back and stop."}
+{"t":95,"who":"other","speaker":"说话人 1","text":"Okay. And what's the rollback story?"}
+{"t":101,"who":"me","text":"Rollback is just flipping the flag back. The old service keeps running in parallel for two weeks, and we dual write the ledger entries so nothing is lost."}
+{"t":125,"who":"other","speaker":"说话人 2","text":"I'm a bit worried about the dual write, we had duplicate ledger rows last time with the refund service."}
+{"t":143,"who":"me","text":"Yeah, that's why I added an idempotency key on every write, keyed by the payment intent id, so a retry can't create a second row."}
+{"t":178,"who":"other","speaker":"说话人 1","text":"Good. Tom, where are we on the billing dashboard?"}
+{"t":188,"who":"other","speaker":"说话人 2","text":"The dashboard is mostly done, the charts work, but the export to CSV is still slow for big merchants, like forty seconds for a year of data."}
+{"t":214,"who":"other","speaker":"说话人 1","text":"Can we ship without the export?"}
+{"t":222,"who":"other","speaker":"说话人 2","text":"I'd rather not, the finance team asked for it specifically. I can move the export to a background job and email the file, that's maybe two days of work."}
+{"t":262,"who":"other","speaker":"说话人 1","text":"Okay, let's do that. So the deadline for the dashboard is next Friday then, with the background export."}
+{"t":290,"who":"other","speaker":"说话人 1","text":"Next topic, the on call rotation. Starting next month we go to one week shifts instead of two week shifts."}
+{"t":318,"who":"me","text":"That works for me, but I'm out the week of the twelfth, so I can't take that week."}
+{"t":334,"who":"other","speaker":"说话人 1","text":"Noted, I'll swap you with Tom for that week. Tom, is that okay?"}
+{"t":342,"who":"other","speaker":"说话人 2","text":"Yeah, fine by me."}
+{"t":420,"who":"other","speaker":"说话人 1","text":"The vendor contract for the fraud detection API renews in March. Legal wants us to compare at least two other vendors before then."}
+{"t":452,"who":"other","speaker":"说话人 2","text":"I can collect quotes, but I need the current usage numbers, like how many calls per month we make."}
+{"t":470,"who":"me","text":"It's around two million calls a month, I can send you the exact dashboard link after the call."}
+{"t":600,"who":"other","speaker":"说话人 1","text":"Let's talk about last Thursday's incident. Checkout requests were timing out for about twenty minutes in the afternoon."}
+{"t":628,"who":"other","speaker":"说话人 2","text":"Root cause was the connection pool on the gateway. It was capped at fifty connections and the client retries exhausted it."}
+{"t":655,"who":"other","speaker":"说话人 1","text":"Did we add an alert for that?"}
+{"t":662,"who":"other","speaker":"说话人 2","text":"Not yet. I'll add an alert on pool saturation above eighty percent, and raise the cap to two hundred."}
+{"t":720,"who":"other","speaker":"说话人 1","text":"Also the postmortem doc needs an owner. Who wants it?"}
+{"t":734,"who":"me","text":"I'll write the postmortem, I can have a draft by Tuesday."}
+{"t":780,"who":"other","speaker":"说话人 1","text":"Great. Any updates on the mobile SDK release?"}
+{"t":792,"who":"other","speaker":"说话人 2","text":"Still waiting on the App Store review, it should go through this week."}
+{"t":900,"who":"other","speaker":"说话人 1","text":"Quick note on hiring, we have two backend candidates in the final round next week, so please keep Thursday afternoon free for the debrief."}
+{"t":960,"who":"other","speaker":"说话人 1","text":"And the team offsite is confirmed for the twenty third, in the Lisbon office."}
+{"t":1050,"who":"other","speaker":"说话人 2","text":"Should we book the flights through the company portal this time?"}
+{"t":1058,"who":"other","speaker":"说话人 1","text":"Yes, please use the portal, finance can't reimburse it otherwise."}
+{"t":1140,"who":"other","speaker":"说话人 1","text":"Okay, back to the migration for a second, because I have to sign off on it with the VP tomorrow."}
+{"t":1158,"who":"other","speaker":"说话人 1","text":"Can you walk us through the rollout plan again, step by step, and what would make us stop?"}
+{"t":1230,"who":"other","speaker":"说话人 2","text":"Did you check the gateway logs for the timeouts in the staging run yesterday?"}
+{"t":1290,"who":"other","speaker":"说话人 1","text":"Okay and the deadline for the uh the, um, the Friday one, is that"}
+{"t":1320,"who":"other","speaker":"说话人 1","text":"Alright, I think that's everything, thanks everyone."}

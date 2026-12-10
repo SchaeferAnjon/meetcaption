@@ -56,7 +56,7 @@ function emit(name, payload) {
 
 /** 调主进程：方法不存在或出错时返回 { ok: false, error }，不抛。 */
 async function call(name, ...args) {
-  if (typeof api?.[name] !== 'function') return { ok: false, missing: true, error: t('这个功能在当前版本里还没接好') }
+  if (typeof api?.[name] !== 'function') return { ok: false, missing: true, error: t('此功能在当前版本中尚未完成') }
   try {
     return await api[name](...args)
   } catch (e) {
@@ -235,11 +235,11 @@ const modeInfo = (m) => MODES[modeOf(m)]
 function modeCopy(m) {
   switch (modeOf(m)) {
     case 'class':
-      return { count: (n) => t(`{0} 场课`, n), empty: t('这个项目里还没有课') }
+      return { count: (n) => t(`{0} 场课`, n), empty: t('此项目中尚无课') }
     case 'interview':
-      return { count: (n) => t(`{0} 场面试`, n), empty: t('这个项目里还没有面试') }
+      return { count: (n) => t(`{0} 场面试`, n), empty: t('此项目中尚无面试') }
     default:
-      return { count: (n) => t(`{0} 场会议`, n), empty: t('这个项目里还没有会议') }
+      return { count: (n) => t(`{0} 场会议`, n), empty: t('此项目中尚无会议') }
   }
 }
 
@@ -299,12 +299,12 @@ function fill(node, ...kids) {
   return node
 }
 
-async function copyText(text, label = t('已复制')) {
+async function copyText(text, label = t('已拷贝')) {
   try {
     await navigator.clipboard.writeText(text)
     ui.toast({ title: label, type: 'success' })
   } catch {
-    ui.toast({ title: t('没能复制，请手动选中文字复制'), type: 'error' })
+    ui.toast({ title: t('拷贝失败，请手动选中文字拷贝'), type: 'error' })
   }
 }
 
@@ -354,11 +354,12 @@ function iconButton(name, label, onClick, props = {}) {
 
 if (window.marked) window.marked.use({ renderer: { html: () => '' }, gfm: true, breaks: false })
 
-function renderMarkdown(node, md) {
+function renderMarkdown(node, md, opts = {}) {
   // marked 的结果只含 Markdown 生成的标签（原始 HTML 已去掉），页面 CSP 也不许脚本。
   // 公式（$$…$$、$…$、\[…\]、\(…\)）先换成占位符，marked 渲染完再用 KaTeX 画回去，免得 marked 把 _ 和 * 当成强调
   const { text, math } = extractMath(md || '')
-  node.innerHTML = window.marked ? window.marked.parse(text) : ''
+  // breaks：单个换行也换行（问 AI 的回答，照画布笔记）；实时笔记、纪要照旧
+  node.innerHTML = window.marked ? window.marked.parse(text, opts.breaks ? { breaks: true } : undefined) : ''
   if (!window.marked) node.textContent = md || ''
   else fillMath(node, math)
 }
@@ -563,22 +564,22 @@ function onEngineNotice(n) {
     case 'mac-no-audio':
       return addNotice('warn', t(`{0}如果对方明明在说话却没有字幕：打开「系统设置 → 隐私与安全性 → 录屏与系统录音」，在「仅系统录音」里打开「会议字幕」，然后重新开始。`, n.text), { code: n.code, actions: [privacy] })
     case 'no-audio':
-      return addNotice('warn', t(`{0}检查一下会议声音是不是从这台电脑的默认扬声器或耳机里放出来的。`, n.text), { code: n.code, actions: [{ label: t('声音设置'), run: () => call('openPrivacy', 'screen') }] })
+      return addNotice('warn', t(`{0}请检查会议声音是否从本机的默认扬声器或耳机播放。`, n.text), { code: n.code, actions: [{ label: t('声音设置'), run: () => call('openPrivacy', 'screen') }] })
     case 'screen-permission':
       return addNotice('warn', n.text, { code: n.code, actions: [privacy, { label: t('重启'), run: relaunchApp }] })
     case 'mic-permission':
       return addNotice('warn', n.text, { code: n.code, actions: [{ label: t('打开系统设置'), run: () => call('openPrivacy', 'microphone') }] })
     case 'assist-llm':
-      return addNotice('warn', n.text, { code: n.code, actions: [{ label: t('去设置'), run: aiSettings }] })
+      return addNotice('warn', n.text, { code: n.code, actions: [{ label: t('打开设置'), run: aiSettings }] })
     case 'asr-language':
-      return addNotice('warn', n.text, { code: n.code, actions: [{ label: t('去换识别服务'), run: () => openSettings('asr') }] })
+      return addNotice('warn', n.text, { code: n.code, actions: [{ label: t('更换识别服务'), run: () => openSettings('asr') }] })
     // 本地识别效果不好：换云识别（设置 → 语音识别）或买会员（设置 → 会员）
     case 'local-weak':
       return addNotice('warn', n.text, { code: n.code, actions: [{ label: t('换云识别'), run: () => openSettings('asr') }, { label: t('买会员'), run: () => openSettings('member') }] })
     case 'voiceprint':
       return addNotice('warn', n.text, { code: n.code, actions: [{ label: t('声纹设置'), run: () => openSettings('voiceprint') }] })
     case 'save-dir':
-      return addNotice(n.level, n.text, { code: n.code, actions: [{ label: t('去设置'), run: () => openSettings('general') }] })
+      return addNotice(n.level, n.text, { code: n.code, actions: [{ label: t('打开设置'), run: () => openSettings('general') }] })
     case 'update-ready':
       return addNotice('info', n.text, { code: n.code, actions: [{ label: t('重启更新'), run: installUpdate }] })
     // 会员余额：最后一场、只剩 10 分钟、用完了。收费页只在点「去买场次」时打开（用完了先选好单买 1 场）
@@ -586,7 +587,7 @@ function onEngineNotice(n) {
     case 'member-low':
     case 'member-exhausted':
       // 最后一场只是先说一声（蓝色），只剩 10 分钟、用完了才是黄色
-      return addNotice(n.code === 'member-last' ? 'info' : 'warn', n.text, { code: n.code, actions: [{ label: t('去买场次'), run: () => openPricing(n.code === 'member-exhausted' ? { pack: 'p1' } : {}) }] })
+      return addNotice(n.code === 'member-last' ? 'info' : 'warn', n.text, { code: n.code, actions: [{ label: t('购买场次'), run: () => openPricing(n.code === 'member-exhausted' ? { pack: 'p1' } : {}) }] })
     case 'member-resumed':
       return addNotice('info', n.text, { code: n.code, timeout: 8000 })
     default:
@@ -598,7 +599,7 @@ function onEngineNotice(n) {
 
 // 新版本下好了：主窗口的提示条（主窗口后打开的，启动时按 init.update 补一条）
 function onUpdateState(st) {
-  if (st?.phase === 'ready') onEngineNotice({ level: 'info', text: t('新版本 {0} 已下载好，重启就能用。', st.version), code: 'update-ready' })
+  if (st?.phase === 'ready') onEngineNotice({ level: 'info', text: t('新版本 {0} 已下载，重启后即可使用。', st.version), code: 'update-ready' })
 }
 
 async function installUpdate() {
@@ -649,7 +650,7 @@ async function captureSlide() {
     ui.toast({ title: t('没能截取画面'), message: r?.error, type: 'error' })
     return null
   }
-  ui.toast({ title: t('已截取画面'), message: liveMode() === 'class' ? t('存进这节课的文件夹，课堂笔记会用上') : t('存进这场会议的文件夹，会议详情的「截图」里能看'), type: 'success' })
+  ui.toast({ title: t('已截取画面'), message: liveMode() === 'class' ? t('保存到这节课的文件夹，课堂笔记会引用') : t('保存到这场会议的文件夹，可在会议详情的「截图」中查看'), type: 'success' })
   return r
 }
 
@@ -831,12 +832,14 @@ const otherTint = (sp) => OTHER_TINTS[sp] ?? 'gray'
 function speakerTag(seg, mode, rename = null) {
   const who = segWho(seg)
   const named = who !== 'me' && (seg.sp != null || seg.diar) && seg.speaker
-  const text = named ? seg.speaker : whoLabel(who, mode)
+  // 课上没分出说话人、按内容判成同学问的那句：写「同学」，不写「老师」（行尾已经标了「同学提问」）
+  const student = !named && who !== 'me' && mode === 'class' && seg.asker === 'student'
+  const text = named ? seg.speaker : student ? t('同学') : whoLabel(who, mode)
   if (who === 'me' || seg.sp == null) return el('span.tag', { class: who === 'me' ? 'tag-me' : 'tag-other', text })
   const lead = text === whoLabel('other', mode)
   const look = lead ? { class: 'tag-other' } : { dataset: { tint: otherTint(seg.sp) } }
   if (!rename?.sessionId) return el('span.tag', { ...look, text })
-  const btn = el('button.tag.tline-spk', { type: 'button', ...look, 'aria-label': t('{0}，点一下改名字', text), text })
+  const btn = el('button.tag.tline-spk', { type: 'button', ...look, 'aria-label': t('{0}，点击重命名', text), text })
   btn.addEventListener('click', (e) => {
     e.stopPropagation()
     renameSpeakerInline(btn, seg.sp, rename)
@@ -846,7 +849,7 @@ function speakerTag(seg, mode, rename = null) {
 
 /** 字幕列表上分了人的标签：悬停显示全名（长名字会被截断）和「点一下改名字」。列表常重画，挂在列表上委托。 */
 function speakerTips(list) {
-  ui.tipDelegate(list, '.tline-spk', (b) => ({ title: b.textContent, text: t('点一下改名字') }))
+  ui.tipDelegate(list, '.tline-spk', (b) => ({ title: b.textContent, text: t('点击重命名') }))
 }
 
 function renameSpeakerInline(btn, sp, { sessionId, onDone }) {
@@ -862,7 +865,7 @@ function renameSpeakerInline(btn, sp, { sessionId, onDone }) {
     const name = input.value.trim()
     if (save && name && name !== old) {
       const r = await call('renameSpeaker', sessionId, sp, name)
-      if (failed(r)) ui.toast({ title: t('没能改名'), message: r?.error, type: 'error' })
+      if (failed(r)) ui.toast({ title: t('无法重命名'), message: r?.error, type: 'error' })
       else {
         btn.textContent = name
         onDone?.(r.speakers, sp, name)
@@ -896,7 +899,7 @@ function lineNode(seg, base, { mode = 'meeting', rename = null } = {}) {
     return el(
       'div.tline-pair',
       { dataset: { bi: '' } },
-      el('div.tline-text.selectable', {}, r.en, last && seg.question ? el('span.tag.tag-question.tline-q', { text: t('提问') }) : null),
+      el('div.tline-text.selectable', {}, r.en, last && seg.question ? el('span.tag.tag-question.tline-q', { text: seg.asker === 'student' ? t('同学提问') : t('提问') }) : null),
       r.zh && sen.tr ? el('div.tline-tr.selectable', { class: sen.prov ? 'is-prov' : '' }, r.zh) : null,
     )
   })
@@ -950,7 +953,7 @@ function slideNode(slide, { base, dir, startedAt } = {}) {
   const label = t(`截图 {0}`, base ? fmtOffset(tv - base) : fmtTime(tv))
   const thumb = src
     ? el('button.slide-thumb', { type: 'button', 'aria-label': t(`放大{0}`, label), onClick: () => openSlide(src, label) }, el('img', { src, alt: label, loading: 'lazy' }))
-    : el('div.slide-thumb.is-missing', {}, icon('image', 18), el('span', { text: t('截图已存进会议文件夹') }))
+    : el('div.slide-thumb.is-missing', {}, icon('image', 18), el('span', { text: t('截图已保存到会议文件夹') }))
   return el(
     'div.tline.tline-slide',
     { dataset: { t: String(tv), slide: String(slide.file ?? slide.at ?? '') } },
@@ -1009,14 +1012,18 @@ function answerCard(a0, { live = false } = {}) {
   const reason = el('span.tag')
   const q = el('span.answer-q-text')
   const qBi = el('div.answer-q-bi.selectable', { hidden: true })
+  // 没听清时 AI 先写的「老师 / 对方可能在问：……」，一眼看出是不是听岔了
+  const guessHead = el('span.answer-guess-head')
+  const guessText = el('span.answer-guess-text')
+  const guess = el('div.answer-guess.selectable', { hidden: true }, guessHead, guessText)
   const gist = el('div.answer-gist.selectable')
   const body = el('div.answer-body.selectable')
   const warn = el('div.answer-note.is-warn')
   const err = el('div.answer-note.is-error')
   const timing = el('span.answer-timing.num')
-  const copyBtn = iconButton('copy', t('复制回答'), () => {
+  const copyBtn = iconButton('copy', t('拷贝回答'), () => {
     const { gist: g, body: b } = splitAnswer(a.text)
-    if (b || g) copyText(b || g, t('回答已复制'))
+    if (b || g) copyText(b || g, t('回答已拷贝'))
   })
   copyBtn.classList.add('btn-sm')
   const regen =
@@ -1032,6 +1039,7 @@ function answerCard(a0, { live = false } = {}) {
     { dataset: { id: a.id } },
     el('div.answer-q', {}, reason, q),
     qBi,
+    guess,
     gist,
     body,
     warn,
@@ -1050,6 +1058,9 @@ function answerCard(a0, { live = false } = {}) {
     q.title = a.question ?? ''
     gist.textContent = g
     gist.hidden = !g
+    guessHead.textContent = a.mode === 'class' ? t('老师可能在问：') : t('对方可能在问：')
+    guessText.textContent = a.guess ?? ''
+    guess.hidden = !a.guess
     const tr = a.trans
     q.hidden = Boolean(tr?.question?.length)
     qBi.hidden = !q.hidden
@@ -1125,7 +1136,7 @@ function todoContextMenu(anchor, tv, check, opts, row) {
     { label: tv.done ? t('标记为没完成') : t('标记为完成'), icon: tv.done ? 'circle' : 'circle-check', onSelect: () => ((check.checked = !tv.done), toggleTodo(tv, !tv.done, check)) },
     tv.sessionId && { label: t('打开来源会议'), icon: 'arrow-right', onSelect: () => go('meeting', { id: tv.sessionId, tab: 'todos' }) },
     opts.onProject && { label: t('换归属项目…'), icon: 'folder', onSelect: () => opts.onProject(row, tv) },
-    { label: t('复制'), icon: 'copy', onSelect: () => copyText(tv.text, t('待办已复制')) },
+    { label: t('拷贝'), icon: 'copy', onSelect: () => copyText(tv.text, t('待办已拷贝')) },
     'sep',
     {
       label: t('删除'),
@@ -1204,7 +1215,7 @@ function startMenu(anchor, { projectId = state.currentProjectId, showProjects = 
   if (!modes) {
     // 首页的模式在五张卡里选，这里只剩项目
     items.pop() // 项目列表后面多出来的那条分隔线
-    return ui.menu(anchor, items, { searchable: items.length > 12, placeholder: t('找项目'), minWidth: 260 })
+    return ui.menu(anchor, items, { searchable: items.length > 12, placeholder: t('查找项目'), minWidth: 260 })
   }
   items.push({ section: t('模式') })
   items.push({ label: t('会议'), icon: MODES.meeting.icon, description: MODES.meeting.desc, checked: c.mode === 'meeting', onSelect: () => pick('meeting') })
@@ -1230,7 +1241,7 @@ function startMenu(anchor, { projectId = state.currentProjectId, showProjects = 
       },
     })
   }
-  return ui.menu(anchor, items, { searchable: showProjects && items.length > 16, placeholder: t('找项目或模式'), minWidth: 280 })
+  return ui.menu(anchor, items, { searchable: showProjects && items.length > 16, placeholder: t('查找项目或模式'), minWidth: 280 })
 }
 
 /** 项目选择菜单（开会、移动会议、改待办归属）。 */
@@ -1242,5 +1253,5 @@ function projectMenu(anchor, { current, onPick, title, includeNew = false, exclu
     items.push({ label: p.name, icon: projectIconName(p), tint: projectTint(p), checked: p.id === current, onSelect: () => onPick(p.id) })
   }
   if (includeNew) items.push('sep', { label: t('新建项目…'), icon: 'plus', onSelect: () => newProjectModal() })
-  return ui.menu(anchor, items, { searchable: items.length > 9, placeholder: t('找项目'), minWidth: 220 })
+  return ui.menu(anchor, items, { searchable: items.length > 9, placeholder: t('查找项目'), minWidth: 220 })
 }

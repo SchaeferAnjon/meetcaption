@@ -76,10 +76,10 @@ export function handshakeError(status, body = '', { resourceId = '', apiMessage 
   detail = String(detail).replace(/^\[resource_id=[^\]]*\]\s*/, '').slice(0, 160)
   const tail = `（HTTP ${status}${detail ? `：${detail}` : ''}）`
   if (status === 403 && /not granted|resource/i.test(raw))
-    return `火山引擎账号的流式识别资源没开通或用完了，去火山引擎控制台看看${resourceId ? `（资源 ${resourceId}）` : ''}。${tail}`
+    return `火山引擎账户的流式识别资源未开通或已用完，请在火山引擎控制台查看${resourceId ? `（资源 ${resourceId}）` : ''}。${tail}`
   if (status === 401 || (status === 403 && /auth|token|key|appid|app id|invalid/i.test(raw))) return `豆包的 App ID 或 Access Token 不对，去「设置 > 语音识别」核对一下。${tail}`
   if (status === 429) return `豆包识别的并发或频率超限了，过一会儿再试。${tail}`
-  if (status >= 400 && status < 500) return `豆包识别连不上，检查 App ID、Access Token 和资源 ID。${tail}`
+  if (status >= 400 && status < 500) return `无法连接豆包识别，请检查 App ID、Access Token 和资源 ID。${tail}`
   return `豆包识别服务暂时不可用，过一会儿再试。${tail}`
 }
 

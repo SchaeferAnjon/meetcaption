@@ -1,0 +1,237 @@
+/* AI 对话顶上「看得到」那一行（seen.tsx，设计 design/seen-strip 方案 2）：12px 一行 22 高，下面 8、一道 1px 线；
+   左边眼睛 22 见方（图标 14 --t3），那一句类型图标强调色 + 名字 --t2 + 尾巴 --t3；右边小图标 22 见方、圆角 6、11px 数字；
+   悬停和开着 --fill 底；展开后的单子在线上面，一行一样，图标 12 --t3、字 12/18 --t1 */
+.seen {
+  flex: none;
+  padding: 0 var(--seen-pad-r, 8px) 8px var(--seen-pad-l, 12px);
+  border-bottom: 1px solid var(--line, var(--stroke-soft));
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--t2, var(--text-2));
+}
+.seen-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  min-width: 0;
+  position: relative;
+}
+.seen button {
+  font: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.seen-eye,
+.seen-chev {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--t3, var(--text-3));
+}
+.seen-eye {
+  width: 22px;
+  /* 图标和下面对话那一行的图标左边对齐 */
+  margin-left: -4px;
+}
+.seen-chev {
+  width: 20px;
+}
+.seen-chev svg {
+  transition: transform 0.15s;
+}
+.seen.open .seen-chev svg {
+  transform: rotate(180deg);
+}
+.seen-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--t2, var(--text-2));
+  text-align: left;
+}
+.seen-main .seen-ic {
+  flex: none;
+  color: var(--acc, var(--accent));
+}
+.seen-nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seen-tl {
+  flex: none;
+  margin-left: -6px;
+  white-space: pre;
+  color: var(--t3, var(--text-3));
+}
+.seen-st {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 6px;
+  color: var(--t3, var(--text-3));
+  font-size: 11px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 收进「+N」的那几颗：不占位、看不见，宽度照样量得到 */
+.seen-st.fold {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+.seen-st.ok .seen-ic {
+  color: var(--green);
+}
+.seen-st.acc .seen-ic {
+  color: var(--acc, var(--accent));
+}
+.seen-st.rec {
+  color: var(--acc-t, var(--accent-text));
+}
+.seen-more {
+  color: var(--t2, var(--text-2));
+}
+.seen-eye:hover,
+.seen-chev:hover,
+.seen-main:hover,
+.seen-st:hover,
+.seen.open .seen-eye,
+.seen.open .seen-chev {
+  background: var(--fill, var(--fill-2));
+}
+.seen-st:hover,
+.seen-eye:hover {
+  color: var(--t2, var(--text-2));
+}
+.seen button:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--acc-ring, var(--accent-ring));
+}
+.seen-extra {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  /* 宿主自己的按钮（ParaRead「加文献」）和前面看得到的几样隔一道竖线：「+4」后面紧跟一个「+」时分得开 */
+  padding-left: 5px;
+  box-shadow: inset 1px 0 0 var(--line, var(--stroke-soft));
+}
+/* 记入：12 的淡强调色圆里一个 6 的强调色呼吸点；不记入是空心的。
+   宿主能换颜色（--seen-rec、--seen-rec-soft）：ParaRead 强调色是墨黑，「正在记」照它自己的状态色用绿（ParaRead DESIGN.md「状态只进小圆点」） */
+.seen-ring {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--seen-rec-soft, var(--acc-soft, var(--accent-soft)));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.seen-ring i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--seen-rec, var(--acc, var(--accent)));
+  animation: seen-breathe 2.4s ease-in-out infinite;
+}
+.seen-ring.off {
+  background: none;
+}
+.seen-ring.off i {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--t3, var(--text-3));
+  animation: none;
+}
+@keyframes seen-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seen-ring i {
+    animation: none;
+  }
+}
+.seen-sw {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.seen .spin {
+  animation: seen-spin 1s linear infinite;
+}
+@keyframes seen-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* 展开后的整张单子 */
+.seen-det {
+  display: none;
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px dashed var(--line, var(--stroke-soft));
+}
+.seen.open .seen-det {
+  display: block;
+}
+.seen-det li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 6px 3px 0;
+  color: var(--t1, var(--text));
+}
+.seen-det li > .seen-ic,
+.seen-det li > .seen-sw,
+.seen-det li > .seen-ring {
+  margin-top: 3px;
+  color: var(--t3, var(--text-3));
+}
+.seen-det li:first-child > .seen-ic {
+  color: var(--acc, var(--accent));
+}
+.seen-lt {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.seen-lt .nw {
+  white-space: nowrap;
+}
+.seen-lt i {
+  font-style: normal;
+  color: var(--t3, var(--text-3));
+}
+.seen-go {
+  flex: none;
+  padding: 0 2px;
+  color: var(--acc-t, var(--accent-text));
+}
+.seen-go:hover {
+  text-decoration: underline;
+}

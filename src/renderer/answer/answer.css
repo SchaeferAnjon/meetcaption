@@ -296,6 +296,22 @@ button {
   background: rgba(113, 118, 255, 0.24);
 }
 
+/* 没听清时 AI 先写的「可能在问」：提问下面一行，比提问亮一点 */
+.guess {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.guess[hidden] {
+  display: none;
+}
+
+.guess-head {
+  color: var(--text-3);
+}
+
 .gist {
   margin-top: 6px;
   font-size: calc(var(--font-size) * 0.88);

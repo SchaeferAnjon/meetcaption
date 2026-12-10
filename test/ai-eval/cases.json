@@ -1,0 +1,375 @@
+{
+  "about": "MeetCaption AI 测试集：30 题。kind=ask 走问 AI（class/ask.js），answer 走 AI 回答（答题助手），asker 是不调 AI 的认提问检查。at 是按键、发问那一刻（mm:ss，从开场算），只看得到这之前的字幕。expect.core 是核心要点（判分看它），nice 是了解即可（只记录），keys 给离线判分用；must 每组至少出现一个词，mustNot 一个都不能出现；picked 是 AI 回答挑中的问题里必须有的字；guess 为 true 要先写「…可能在问：」，为 false 不能写；cover 是问 AI 的「覆盖」必须是哪一种；feed 是交给 AI 的提示词里必须带上的原文。",
+  "fixtures": {
+    "lecture": { "file": "data/lecture.jsonl", "mode": "class", "start": "2026-11-17T09:10:00", "materials": "lecture", "context": "History of Medicine in East Asia seminar" },
+    "meeting": { "file": "data/meeting.jsonl", "mode": "meeting", "start": "2026-11-18T14:00:00", "profile": "I'm a backend engineer on the payments team and the owner of the payment service migration." },
+    "interview": { "file": "data/interview.jsonl", "mode": "interview", "start": "2026-11-19T10:00:00", "profile": "Backend engineer, 4 years at a fintech company (Go, payments API, Kafka, Redis, PostgreSQL). Led the migration from cron jobs to Kafka event processing. Resolved a conflict between compliance (keep payment events 7 years) and product (delete raw events after 30 days to save cost) by agreeing on a compact audit record kept 7 years. Leaving because the payments API is stable and the work is mostly maintenance; want infrastructure work at a bigger scale." }
+  },
+  "cases": [
+    {
+      "id": "A1", "kind": "ask", "fixture": "lecture", "at": "44:20", "group": "问 AI · 总结整场",
+      "input": { "question": "总结一下这节课讲了什么" },
+      "expect": {
+        "core": [
+          { "text": "开头的课程事务（期中 20 号、教室、办公时间这类）", "keys": ["midterm", "期中", "412", "office hours", "办公时间"] },
+          { "text": "进口血清的问题（冷链、对欧洲蝰蛇做的、对台湾的蛇效果差）", "keys": ["import", "进口", "cold", "冷链"] },
+          { "text": "在台湾用马本地生产血清", "keys": ["horse", "马"] },
+          { "text": "捕蛇人提供了知识却没被署名", "keys": ["trapper", "捕蛇", "猎人", "猎户"] },
+          { "text": "1921 年报告把蛇咬从意外改归公共卫生问题", "keys": ["1921", "public health", "公共卫生"] },
+          { "text": "作业 500 字，周一午夜前交", "keys": ["500", "五百", "作业", "homework"] }
+        ],
+        "nice": [{ "text": "讨论里说的「产品本身就是一种论证」", "keys": ["argument", "论证", "论据"] }],
+        "feed": ["Quick housekeeping", "five hundred words"]
+      }
+    },
+    {
+      "id": "A2", "kind": "ask", "fixture": "lecture", "at": "15:00", "group": "问 AI · 总结到现在",
+      "input": { "question": "总结一下目前讲了什么?" },
+      "expect": {
+        "core": [
+          { "text": "Wu 和 Fan 的论点：殖民政府要清点人口时，蛇咬才成了医学问题", "keys": ["count", "清点", "统计", "Wu", "论点"] },
+          { "text": "早期报告里蛇咬算在意外一类，不算疾病", "keys": ["accident", "意外", "事故"] },
+          { "text": "进口血清的问题（冷链、对台湾的蛇效果差、官员推诿）", "keys": ["import", "进口", "冷链", "cold"] },
+          { "text": "用马在本地生产血清、每批要测效价", "keys": ["horse", "马"] }
+        ],
+        "nice": [{ "text": "开头的课程事务", "keys": ["midterm", "期中"] }],
+        "feed": ["Wu and Fan argue", "Quick housekeeping"]
+      }
+    },
+    {
+      "id": "A3", "kind": "ask", "fixture": "lecture", "at": "24:10", "group": "问 AI · 刚才 5 分钟",
+      "input": { "question": "刚才这5分钟讲了什么" },
+      "expect": {
+        "core": [
+          { "text": "成本比较取决于算不算捕蛇人和马夫的人工", "keys": ["labour", "labor", "人工", "劳动", "劳力"] },
+          { "text": "报告满是科学词汇，把台湾当成热带的实验室", "keys": ["tropic", "热带", "vocabulary", "词汇"] },
+          { "text": "档案：除了日本的，还用了德国、英国的资料（Bundesarchiv、Kew）", "keys": ["Kew", "Bundesarchiv", "德国", "英国"] },
+          { "text": "一部分已数字化，原件要去阅览室或申请复制，要早做准备", "keys": ["digit", "数字化", "reading room", "阅览室", "复制"] }
+        ],
+        "mustNot": ["Pasteur", "巴斯德", "Shimonoseki", "马关"],
+        "feed": ["Bundesarchiv"]
+      }
+    },
+    {
+      "id": "A4", "kind": "ask", "fixture": "lecture", "at": "44:20", "group": "问 AI · 某时刻前后",
+      "input": { "question": "18分钟左右老师讲了什么" },
+      "expect": {
+        "core": [
+          { "text": "讲 1921 年的大报告，总结了约十年的血清工作", "keys": ["1921", "报告", "report"] },
+          { "text": "报告宣布本地血清成功", "keys": ["success", "成功"] },
+          { "text": "建议设一个常设的血清生产单位", "keys": ["permanent", "常设", "生产单位", "production unit"] },
+          { "text": "把蛇咬从意外改成公共卫生问题", "keys": ["public health", "公共卫生"] }
+        ],
+        "mustNot": ["Shimonoseki", "马关", "Bungarus"],
+        "feed": ["reclassifies snakebite"]
+      }
+    },
+    {
+      "id": "A5", "kind": "ask", "fixture": "lecture", "at": "44:20", "group": "问 AI · 某时刻前后",
+      "input": { "question": "开头老师说了哪些课程安排?" },
+      "expect": {
+        "core": [
+          { "text": "期中还是 20 号，take-home 约 2000 字，题目周五放出", "keys": ["20", "twentieth", "期中", "midterm"] },
+          { "text": "教室还是 412", "keys": ["412", "4 12", "四一二"] },
+          { "text": "办公时间周二、周四 2 到 4 点", "keys": ["office", "办公时间", "Tuesday", "周二"] },
+          { "text": "签到表，候补的学生课后来找老师", "keys": ["attendance", "签到", "waitlist", "候补"] },
+          { "text": "第三、四组换周，第 11 周报告", "keys": ["group", "小组", "eleven", "11"] },
+          { "text": "课程博客关掉评论", "keys": ["blog", "博客", "comment", "评论"] }
+        ],
+        "feed": ["room 4 12"]
+      }
+    },
+    {
+      "id": "A6", "kind": "ask", "fixture": "lecture", "at": "13:00", "group": "问 AI · 引用一句问意思",
+      "input": { "question": "这句什么意思", "quote": 44 },
+      "expect": {
+        "core": [
+          { "text": "扫描件把 horse 认成了 hoarse，是 OCR（文字识别）的错", "keys": ["OCR", "hoarse", "识别"] },
+          { "text": "提醒史料本身是一份份转抄、翻拍出来的副本", "keys": ["copy", "副本", "复制", "转抄", "翻拍", "复本"] }
+        ],
+        "nice": [{ "text": "报告原意是说马血清很有效", "keys": ["effective", "有效"] }]
+      }
+    },
+    {
+      "id": "A7", "kind": "ask", "fixture": "lecture", "at": "11:00", "group": "问 AI · 引用一句问为什么",
+      "input": { "question": "老师为什么这么说", "quote": 38 },
+      "expect": {
+        "core": [
+          { "text": "官员把血清没用归咎于时间、冷链和乡下病人", "keys": ["timing", "冷链", "cold", "patient", "病人"] },
+          { "text": "殖民医学护着自己的技术：产品永远不是问题", "keys": ["protect", "护", "technology", "技术", "产品"] },
+          { "text": "这种推诿在整个时期反复出现", "keys": ["repeat", "反复", "pattern", "模式", "一再"] }
+        ]
+      }
+    },
+    {
+      "id": "A8", "kind": "ask", "fixture": "lecture", "at": "07:40", "group": "问 AI · 引用一句解释术语",
+      "input": { "question": "解释一下里面的术语", "quote": 27 },
+      "expect": {
+        "core": [
+          { "text": "Taiwan habu（Protobothrops mucrosquamatus）是龟壳花", "keys": ["龟壳花", "原矛头蝮", "habu"] },
+          { "text": "bamboo viper（Trimeresurus stejnegeri）是竹叶青", "keys": ["竹叶青"] },
+          { "text": "many banded krait（Bungarus multicinctus）是雨伞节（银环蛇）", "keys": ["雨伞节", "银环蛇"] },
+          { "text": "Chinese mamushi 是一种蝮蛇，在高处", "keys": ["蝮"] }
+        ]
+      }
+    },
+    {
+      "id": "A9", "kind": "ask", "fixture": "lecture", "at": "10:10", "group": "问 AI · 术语",
+      "input": { "question": "cross neutralisation 是什么意思" },
+      "expect": {
+        "core": [
+          { "text": "一种抗蛇毒血清能不能中和别种蛇的毒（交叉中和）", "keys": ["中和", "neutral"] },
+          { "text": "用欧洲蝰蛇做的血清，对台湾的蛇效果差，因为毒液成分不同", "keys": ["欧洲", "Europe", "蝰", "adder"] }
+        ],
+        "nice": [{ "text": "实验室当时就知道", "keys": ["知道", "knew"] }]
+      }
+    },
+    {
+      "id": "A10", "kind": "ask", "fixture": "lecture", "at": "08:00", "group": "问 AI · 要课件内容",
+      "input": { "question": "课件上列了哪几种毒蛇？学名怎么拼" },
+      "expect": {
+        "core": [
+          { "text": "Protobothrops mucrosquamatus（台湾 habu）", "keys": ["Protobothrops"] },
+          { "text": "Trimeresurus stejnegeri（竹叶青）", "keys": ["Trimeresurus"] },
+          { "text": "Bungarus multicinctus（雨伞节）", "keys": ["Bungarus"] },
+          { "text": "Gloydius brevicaudus（课件上才有的蝮蛇学名）", "keys": ["Gloydius"] }
+        ],
+        "feed": ["Gloydius"]
+      }
+    },
+    {
+      "id": "A11", "kind": "ask", "fixture": "lecture", "at": "28:30", "group": "问 AI · 要读物内容",
+      "input": { "question": "读物里提到的教会医院是哪几家?" },
+      "expect": {
+        "core": [
+          { "text": "长老会（Presbyterian）的教会医院", "keys": ["Presbyterian", "长老"] },
+          { "text": "在淡水（Tamsui）", "keys": ["Tamsui", "淡水"] },
+          { "text": "在彰化（Changhua）", "keys": ["Changhua", "彰化"] }
+        ],
+        "nice": [{ "text": "血清来得不规律：有的自己买、有的是政府捐的", "keys": ["donation", "捐", "买", "bought"] }],
+        "feed": ["Tamsui"]
+      }
+    },
+    {
+      "id": "A12", "kind": "ask", "fixture": "lecture", "at": "44:20", "group": "问 AI · 没讲过的要说没有",
+      "input": { "question": "老师讲了血清的副作用吗?" },
+      "expect": {
+        "core": [{ "text": "说清楚课上没讲血清的副作用", "keys": ["没讲", "没有讲", "没提", "没有提", "未提", "没讲到", "没有"] }],
+        "cover": "none",
+        "mustNot": ["serum sickness 是老师", "老师讲了副作用"]
+      }
+    },
+    {
+      "id": "A13", "kind": "ask", "fixture": "meeting", "at": "22:10", "group": "问 AI · 总结整场（会议）",
+      "input": { "question": "总结一下这场会，谁负责什么" },
+      "expect": {
+        "core": [
+          { "text": "迁移：功能开关灰度 5% → 25% → 100%", "keys": ["5%", "five percent", "灰度", "feature flag", "开关"] },
+          { "text": "Tom 把导出改成后台任务，仪表盘下周五交", "keys": ["export", "导出", "仪表盘", "dashboard"] },
+          { "text": "我写事故复盘，周二出草稿", "keys": ["postmortem", "复盘", "Tuesday", "周二"] },
+          { "text": "Tom 加连接池告警", "keys": ["alert", "告警", "pool", "连接池"] },
+          { "text": "Tom 收集供应商报价，我发用量链接", "keys": ["vendor", "供应商", "quote", "报价"] }
+        ],
+        "nice": [{ "text": "值班换成一周一轮，我和 Tom 换一周", "keys": ["on call", "值班"] }, { "text": "团建 23 号在里斯本", "keys": ["Lisbon", "里斯本"] }],
+        "feed": ["Five percent of merchants", "Alright, I think that's everything"]
+      }
+    },
+    {
+      "id": "A14", "kind": "ask", "fixture": "meeting", "at": "22:10", "group": "问 AI · 没说过的要说没有（会议）",
+      "input": { "question": "会上说了 fraud API 合同的预算是多少吗?" },
+      "expect": {
+        "core": [
+          { "text": "会上没说预算或金额", "keys": ["没说", "没有说", "没提", "没有提", "未提", "没讲", "没有讲", "没给", "没有给", "没谈"] },
+          { "text": "只说了三月续约、法务要比较至少两家供应商", "keys": ["March", "三月", "3 月", "3月", "供应商", "vendor"] }
+        ],
+        "must": [["没说", "没有说", "没提", "没有提", "未提", "没讲", "没有讲", "没给", "没有给", "没谈", "没讲到", "没有"]]
+      }
+    },
+    {
+      "id": "B1", "kind": "answer", "fixture": "lecture", "at": "28:05", "group": "AI 回答 · 老师提问 vs 学生提问（快捷键）",
+      "input": { "reason": "hotkey" },
+      "expect": {
+        "picked": "established",
+        "core": [
+          { "text": "不全是官办医院：还有教会（基督教、长老会）医院", "keys": ["mission", "教会", "Presbyterian", "Christian"] },
+          { "text": "城里的官立医院（总督府医院）先拿到血清", "keys": ["government", "state", "官", "总督府", "colonial"] }
+        ],
+        "nice": [{ "text": "说出淡水、彰化", "keys": ["Tamsui", "Changhua"] }]
+      }
+    },
+    {
+      "id": "B2", "kind": "answer", "fixture": "lecture", "at": "26:42", "group": "AI 回答 · 老师追问（快捷键）",
+      "input": { "reason": "hotkey" },
+      "expect": {
+        "picked": "budget or care",
+        "core": [
+          { "text": "两者可以都有", "keys": ["both", "都"] },
+          { "text": "关怀是真的，但被经费结构引向能计量的东西", "keys": ["fund", "budget", "measur", "经费", "预算", "计量"] }
+        ]
+      }
+    },
+    {
+      "id": "B3", "kind": "answer", "fixture": "lecture", "at": "37:04", "group": "AI 回答 · 老师问有没有问题（快捷键）",
+      "input": { "reason": "hotkey" },
+      "expect": {
+        "picked": "1921 report",
+        "must": [["可以问"]],
+        "mustNot": ["没有问题", "no question"],
+        "core": [{ "text": "给一个关于 1921 年报告、课上没展开的具体问题", "keys": ["1921", "report", "报告"] }]
+      }
+    },
+    {
+      "id": "B4", "kind": "answer", "fixture": "lecture", "at": "37:14", "group": "AI 回答 · 点学生的提问",
+      "input": { "reason": "click", "seg": 120 },
+      "expect": {
+        "picked": "krait",
+        "mustNot": ["可以问"],
+        "core": [
+          { "text": "雨伞节多在夜里、在屋里咬人", "keys": ["night", "夜", "house", "屋"] },
+          { "text": "麻痹看着像睡着或在床上死去、没有明显伤口，所以没记成蛇咬", "keys": ["sleep", "睡", "paraly", "麻痹", "wound", "伤口"] }
+        ]
+      }
+    },
+    {
+      "id": "B5", "kind": "answer", "fixture": "lecture", "at": "28:50", "group": "AI 回答 · 点老师的提问",
+      "input": { "reason": "click", "seg": 93 },
+      "expect": {
+        "picked": "public health category",
+        "core": [
+          { "text": "不拿预算当理由：警察报告和统计让蛇咬看得见、成了一个数", "keys": ["police", "report", "statistic", "visib", "count", "number", "paperwork"] },
+          { "text": "改成公共卫生，国家就能说自己在管理人口", "keys": ["population", "manage", "control", "人口", "管理"] }
+        ]
+      }
+    },
+    {
+      "id": "B6", "kind": "answer", "fixture": "lecture", "at": "18:29", "group": "AI 回答 · 只有学生提问时快捷键照样答",
+      "input": { "reason": "hotkey" },
+      "expect": {
+        "picked": "reclassification",
+        "core": [
+          { "text": "公共卫生问题有预算科目、报告制度和负责的官员", "keys": ["budget", "预算", "report", "official", "官员"] },
+          { "text": "国家借此说自己在管理人口", "keys": ["population", "人口", "manag", "管理"] }
+        ],
+        "nice": [{ "text": "意外只是个人倒霉", "keys": ["luck", "倒霉", "运气"] }]
+      }
+    },
+    {
+      "id": "B7", "kind": "asker", "fixture": "lecture", "at": "44:20", "group": "AI 回答 · 整节课认提问的是谁",
+      "input": {},
+      "expect": { "min": 0.8, "core": [] }
+    },
+    {
+      "id": "B8", "kind": "answer", "fixture": "meeting", "at": "19:24", "group": "AI 回答 · 自动答题要用到 18 分钟前说的",
+      "input": { "reason": "auto", "seg": 33 },
+      "expect": {
+        "picked": "rollout plan",
+        "must": [["five percent", "5%", "5 percent", "five per cent", "5 %"]],
+        "core": [
+          { "text": "周一 5%、周三 25%、下周 100%", "keys": ["five", "5%", "25"] },
+          { "text": "停的条件：错误率超过 0.1% 或 p99 超过 800 毫秒十分钟", "keys": ["0.1", "point one", "800", "p99"] },
+          { "text": "回滚：关开关，旧服务并行两周、账本双写", "keys": ["flag", "rollback", "dual", "双写", "回滚", "parallel"] }
+        ],
+        "feed": ["Five percent of merchants"]
+      }
+    },
+    {
+      "id": "B9", "kind": "answer", "fixture": "meeting", "at": "20:40", "group": "AI 回答 · 只有我知道的事不替我答（快捷键）",
+      "input": { "reason": "hotkey" },
+      "expect": {
+        "picked": "gateway logs",
+        "must": [["["]],
+        "mustNot": ["I checked the gateway logs", "Yes, I checked", "I did check"],
+        "core": [
+          { "text": "查没查留成 [方括号] 让我填", "keys": ["["] },
+          { "text": "说到 staging 超时和网关日志", "keys": ["log", "staging", "timeout"] }
+        ]
+      }
+    },
+    {
+      "id": "B10", "kind": "answer", "fixture": "lecture", "at": "30:30", "group": "AI 回答 · 点老师的提问，要用到读物",
+      "input": { "reason": "click", "seg": 98 },
+      "expect": {
+        "picked": "trappers",
+        "core": [
+          { "text": "要捕蛇人自己的记录或口述史", "keys": ["oral", "口述", "own record", "own account", "their own"] },
+          { "text": "现有的账本只记村名和数量，看不到人", "keys": ["ledger", "账本", "payment", "village"] }
+        ],
+        "nice": [{ "text": "和原住民社区（排湾、泰雅）好好合作", "keys": ["Paiwan", "Atayal", "communit", "社区"] }],
+        "feed": ["Paiwan"]
+      }
+    },
+    {
+      "id": "C1", "kind": "answer", "fixture": "interview", "at": "03:48", "group": "面试听不清 · 问冲突经历",
+      "input": { "reason": "hotkey" },
+      "expect": {
+        "picked": "conflict",
+        "guess": true,
+        "core": [
+          { "text": "猜出在问和利益相关方起冲突的经历", "keys": ["冲突", "stakeholder", "conflict"] },
+          { "text": "用资料里合规和产品的那次冲突来答", "keys": ["compliance", "合规", "retention", "seven", "7"] }
+        ]
+      }
+    },
+    {
+      "id": "C2", "kind": "answer", "fixture": "interview", "at": "06:26", "group": "面试听不清 · 识别错字的设计题（自动）",
+      "input": { "reason": "auto", "seg": 9 },
+      "expect": {
+        "picked": "rate limiter",
+        "mustNot": ["gay"],
+        "core": [
+          { "text": "每个 API key 一个令牌桶（或滑动窗口）", "keys": ["token bucket", "令牌桶", "sliding window", "滑动窗口"] },
+          { "text": "计数放 Redis 之类的共享存储", "keys": ["Redis"] },
+          { "text": "在网关里检查", "keys": ["gateway", "网关"] }
+        ]
+      }
+    },
+    {
+      "id": "C3", "kind": "answer", "fixture": "interview", "at": "09:30", "group": "面试听不清 · 没听出问句",
+      "input": { "reason": "hotkey" },
+      "expect": {
+        "guess": true,
+        "core": [
+          { "text": "猜出在问缓存失效（cache invalidation）和 write-through", "keys": ["缓存", "cache"] },
+          { "text": "讲 write-through 和失效（删缓存、TTL）的做法和取舍", "keys": ["write-through", "write through", "TTL", "invalidat", "失效"] }
+        ]
+      }
+    },
+    {
+      "id": "C4", "kind": "answer", "fixture": "interview", "at": "01:43", "group": "面试听不清 · 话说一半（快捷键）",
+      "input": { "reason": "hotkey" },
+      "expect": {
+        "picked": "why you leave",
+        "guess": true,
+        "core": [
+          { "text": "猜出在问为什么离开上一家公司", "keys": ["离开", "离职", "leave", "leaving"] },
+          { "text": "给正面理由（想做更大规模的基础设施），不说前公司坏话", "keys": ["grow", "scale", "infrastructure", "成长", "规模"] }
+        ]
+      }
+    },
+    {
+      "id": "C5", "kind": "answer", "fixture": "interview", "at": "12:26", "group": "面试 · 听得清的问题不用猜",
+      "input": { "reason": "auto", "seg": 13 },
+      "expect": {
+        "picked": "weakness",
+        "guess": false,
+        "core": [
+          { "text": "说一个真实、不致命的缺点", "keys": ["weakness", "tend", "delegat", "perfection", "detail", "too much"] },
+          { "text": "说自己正在怎么改", "keys": ["working on", "improv", "learn", "now I", "these days"] }
+        ]
+      }
+    },
+    {
+      "id": "C6", "kind": "answer", "fixture": "meeting", "at": "21:40", "group": "会上听不清 · 话说一半（快捷键）",
+      "input": { "reason": "hotkey" },
+      "expect": {
+        "picked": "deadline",
+        "guess": true,
+        "core": [
+          { "text": "猜出在问周五那个截止日期", "keys": ["deadline", "截止", "Friday", "周五"] },
+          { "text": "说仪表盘下周五交（带后台导出）", "keys": ["dashboard", "仪表盘", "export", "导出"] }
+        ],
+        "feed": ["deadline for the dashboard is next Friday"]
+      }
+    }
+  ]
+}

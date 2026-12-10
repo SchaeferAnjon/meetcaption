@@ -126,7 +126,7 @@ function videoJobCard() {
       ),
       bar,
       steps,
-      el('div.vm-job-sub', { text: t('可以关掉窗口，处理完会发通知。') }),
+      el('div.vm-job-sub', { text: t('可以关闭窗口，处理完成后会发送通知。') }),
     )
   }
   if (v.done) {
@@ -140,7 +140,7 @@ function videoJobCard() {
         'div.vm-job-top',
         {},
         v.poster ? el('div.vm-thumb', {}, el('img', { src: v.poster, alt: '' })) : el('div.vm-thumb.is-icon.is-ok', {}, icon('circle-check', 20)),
-        el('div.vm-grow', {}, el('div.vm-job-title.truncate', { text: t(`「{0}」处理好了`, d.name) }), el('div.vm-job-sub', { text: [d.durationMs ? t(`{0}的{1}`, fmtLen(d.durationMs), parts.join(t('，'))) : parts.join(t('，')), ...extra].join(' · ') })),
+        el('div.vm-grow', {}, el('div.vm-job-title.truncate', { text: t(`「{0}」已处理`, d.name) }), el('div.vm-job-sub', { text: [d.durationMs ? t(`{0}的{1}`, fmtLen(d.durationMs), parts.join(t('，'))) : parts.join(t('，')), ...extra].join(' · ') })),
         el('button.btn', { type: 'button', onClick: () => (dismissVideoJob(), go('meeting', { id: d.sessionId })) }, t('打开'), icon('arrow-right', 14)),
         el('button.btn.btn-ghost.btn-icon', { type: 'button', 'aria-label': t('关闭'), onClick: dismissVideoJob }, icon('x', 14)),
       ),
@@ -169,7 +169,7 @@ function dismissVideoJob() {
 }
 
 async function cancelVideo() {
-  const ok = await ui.confirm({ title: t('取消处理这个视频？'), message: t('已经开始的部分按场次规则算，还没开始的不扣。做到一半的字幕不会留下。'), okLabel: t('取消处理'), cancelLabel: t('继续处理') })
+  const ok = await ui.confirm({ title: t('取消处理这个视频？'), message: t('已开始的部分按场次规则计费，尚未开始的不扣。未完成的字幕不会保留。'), okLabel: t('取消处理'), cancelLabel: t('继续处理') })
   if (ok) await call('videoCancel')
 }
 
@@ -271,7 +271,7 @@ async function openVideoSheet(file) {
     const aiErr = cur?.errors?.find((x) => x.code === 'no-ai')
     const blocked = !cur || !cur.ok || cur.errors.length > 0
     const project = projectOf(sh.projectId)
-    const kindNote = t(`按项目「{0}」的默认先选好了`, project?.name ?? t('未归类'))
+    const kindNote = t(`已按项目「{0}」的默认值选好`, project?.name ?? t('未归类'))
     const noun = sh.kind === 'class' ? t('整理成图文课堂笔记') : t('整理成会议纪要和待办')
 
     const fileRow = el(
@@ -299,7 +299,7 @@ async function openVideoSheet(file) {
     const fileCallout = fileErr
       ? callout(
           'is-bad',
-          fileErr.code === 'audio-unsupported' ? t('这个文件的声音读不出来') : fileErr.code === 'no-audio' ? t('这个文件里没有声音') : t('这个文件读不了'),
+          fileErr.code === 'audio-unsupported' ? t('无法读取此文件的声音') : fileErr.code === 'no-audio' ? t('这个文件里没有声音') : t('这个文件读不了'),
           fileErr.code === 'audio-unsupported'
             ? t(`它的声音是 {0} 格式，常见于 mkv。先用 HandBrake 或 IINA 转成 mp4，再拖进来。`, fileErr.codecLabel ?? '')
             : fileErr.code === 'format'
@@ -325,8 +325,8 @@ async function openVideoSheet(file) {
     const tgtBtn = el('button.vm-select', { type: 'button', onClick: (e) => pickLang(e.currentTarget, 'tgt') }, el('span.vm-sel-t', { text: sh.target ? t(`翻成 {0}`, L(sh.target)) : t('不翻译') }), icon('chevron-down', 14))
     const lang = el('div.vm-field', {}, el('div.vm-label', {}, t('语言')), el('div.vm-pair', {}, srcBtn, icon('arrow-right', 15), tgtBtn))
 
-    const projBtn = el('button.vm-select', { type: 'button', onClick: (e) => projectMenu(e.currentTarget, { current: sh.projectId, title: t('放进哪个项目'), onPick: (id) => ((sh.projectId = id), render()) }) }, projectBox(project, 'sm'), el('span.vm-sel-t', { text: project?.name ?? t('未归类') }), icon('chevron-down', 14))
-    const proj2 = el('div.vm-field', {}, el('div.vm-label', {}, t('放进项目')), projBtn)
+    const projBtn = el('button.vm-select', { type: 'button', onClick: (e) => projectMenu(e.currentTarget, { current: sh.projectId, title: t('添加到项目'), onPick: (id) => ((sh.projectId = id), render()) }) }, projectBox(project, 'sm'), el('span.vm-sel-t', { text: project?.name ?? t('未归类') }), icon('chevron-down', 14))
+    const proj2 = el('div.vm-field', {}, el('div.vm-label', {}, t('添加到项目')), projBtn)
 
     const notes = el(
       'label.vm-check',
@@ -356,20 +356,20 @@ async function openVideoSheet(file) {
       : null
     const balCallout = balErr
       ? callout('is-bad', t('场次不够'), t(`这个视频 {0}，要用 {1} 场；你还剩 {2} 场。`, fmtLen(probe?.durationMs ?? 0), balErr.need, balErr.have), [
-          el('button.btn.btn-sm.btn-primary', { type: 'button', onClick: () => (close(), call('showPricing')) }, t('买场次')),
+          el('button.btn.btn-sm.btn-primary', { type: 'button', onClick: () => (close(), call('showPricing')) }, t('购买场次')),
           el('button.btn.btn-sm', { type: 'button', onClick: () => ((sh.recognition = 'local'), (sh.target = ''), (sh.notes = false), (sh.touchedRecognition = true), refresh(), render()) }, t('只要原文字幕（本地识别，不用场次）')),
         ])
       : null
     const keyCallout = keyErr
-      ? callout('is-warn', t('云识别要先填 Soniox 的 Key'), t('自带 Key 的话，云识别用你的 Soniox 账号。填好 Key 再来，或者先用本地识别。'), [
-          el('button.btn.btn-sm', { type: 'button', onClick: () => (close(), openSettings('asr')) }, t('去设置')),
+      ? callout('is-warn', t('云识别要先填 Soniox 的 Key'), t('使用自带 Key 时，云识别使用你的 Soniox 账户。请先填写 Key，或先使用本地识别。'), [
+          el('button.btn.btn-sm', { type: 'button', onClick: () => (close(), openSettings('asr')) }, t('打开设置')),
           el('button.btn.btn-sm', { type: 'button', onClick: () => ((sh.recognition = 'local'), (sh.touchedRecognition = true), render()) }, t('换本地识别')),
         ])
       : null
 
     const aiCallout = aiErr
-      ? callout('is-warn', t('AI 服务还没连上'), t(`{0}。翻译和笔记要用 AI。`, aiErr.message), [
-          el('button.btn.btn-sm', { type: 'button', onClick: () => (close(), aiSettings()) }, t('去设置')),
+      ? callout('is-warn', t('AI 服务未连接'), t(`{0}。翻译和笔记要用 AI。`, aiErr.message), [
+          el('button.btn.btn-sm', { type: 'button', onClick: () => (close(), aiSettings()) }, t('打开设置')),
           el('button.btn.btn-sm', { type: 'button', onClick: () => ((sh.target = ''), (sh.notes = false), refresh(), render()) }, t('只要原文字幕')),
         ])
       : null
@@ -377,14 +377,14 @@ async function openVideoSheet(file) {
     const foot = el(
       'div.vm-foot',
       {},
-      el('div.vm-foot-note', {}, blocked ? t('先解决上面的问题才能开始。') : [el('div', { text: (est ?? 60) < (probe?.durationMs ?? 0) / 2000 ? t(`大约 {0} 分钟处理完，比视频本身快得多。`, Math.max(1, Math.round((est ?? 60) / 60))) : t(`大约 {0} 分钟处理完。`, Math.max(1, Math.round((est ?? 60) / 60))) }), el('div', { text: t('可以关掉窗口，好了会发通知。') })]),
+      el('div.vm-foot-note', {}, blocked ? t('先解决上面的问题才能开始。') : [el('div', { text: (est ?? 60) < (probe?.durationMs ?? 0) / 2000 ? t(`大约 {0} 分钟处理完，比视频本身快得多。`, Math.max(1, Math.round((est ?? 60) / 60))) : t(`大约 {0} 分钟处理完。`, Math.max(1, Math.round((est ?? 60) / 60))) }), el('div', { text: t('可以关闭窗口，完成后会发送通知。') })]),
       el('button.btn', { type: 'button', onClick: close }, t('取消')),
       el('button.btn.btn-primary', { type: 'button', disabled: blocked || sh.starting, onClick: start }, t('开始处理'), icon('arrow-right', 15)),
     )
 
     fill(
       root,
-      el('div.vm-sheet-h', { text: t('加一个视频') }),
+      el('div.vm-sheet-h', { text: t('添加视频') }),
       el('div.vm-sheet-b', {}, fileRow, fileCallout, kind, lang, proj2, notes, rec, langCallout, balCallout, keyCallout, aiCallout),
       foot,
     )
@@ -579,7 +579,7 @@ function videoView(ctx, s0, opts = {}) {
     sync()
     if (hasPicture && (recorded || s.video?.hasVideo) && !video.videoWidth) failMsg(t('这个视频的画面放不出来（编码不支持），声音和字幕照常。'))
   })
-  video.addEventListener('error', () => failMsg(recorded ? t('录屏读不出来：文件可能被挪走或删掉了。字幕和笔记还在。') : t('视频读不出来：文件可能被挪走或删掉了。字幕和笔记还在。')))
+  video.addEventListener('error', () => failMsg(recorded ? t('无法读取录屏：文件可能已被移走或删除。字幕和笔记仍保留。') : t('无法读取视频：文件可能已被移走或删除。字幕和笔记仍保留。')))
   // 一段放完接着放下一段
   video.addEventListener('ended', () => {
     if (recorded && ci + 1 < clips.length) seek(clips[ci + 1].start, true)
@@ -627,7 +627,7 @@ function videoView(ctx, s0, opts = {}) {
   document.addEventListener('keydown', onKey)
   setPlaying(false)
   if (clips.length) useClip(0)
-  else failMsg(recorded ? t('录屏读不出来：文件可能被挪走或删掉了。字幕和笔记还在。') : t('视频读不出来：文件可能被挪走或删掉了。字幕和笔记还在。'))
+  else failMsg(recorded ? t('无法读取录屏：文件可能已被移走或删除。字幕和笔记仍保留。') : t('无法读取视频：文件可能已被移走或删除。字幕和笔记仍保留。'))
   video.addEventListener('loadeddata', () => (video.currentTime = Math.min(video.currentTime, 0)), { once: true })
 
   /* 自动截的画面：一排缩略图，点一下跳过去 */
@@ -671,7 +671,7 @@ function videoView(ctx, s0, opts = {}) {
       const sp = ln.seg.sp
       const tint = names ? SPEAKER_TINTS[(sp ?? 0) % SPEAKER_TINTS.length] : null
       const who = names
-        ? el('button.vm-who', { type: 'button', dataset: { tint }, title: t('点一下改名字') }, ln.seg.speaker || names[0])
+        ? el('button.vm-who', { type: 'button', dataset: { tint }, title: t('点击重命名') }, ln.seg.speaker || names[0])
         : null
       const tr = (ln.seg.sentences ?? []).map((y) => y.tr).filter(Boolean).join(' ')
       const row = el(
@@ -701,7 +701,7 @@ function videoView(ctx, s0, opts = {}) {
         {},
         el('span.text-2.text-sm', { text: [t(`{0} 句`, lines.length), s.slides?.length ? t(`{0} 张截图`, s.slides.length) : null, s.video?.translateFailed ? t(`有 {0} 句没翻出来`, s.video.translateFailed) : null].filter(Boolean).join(' · ') }),
         el('span.header-spacer'),
-        el('button.btn.btn-sm', { type: 'button', onClick: () => copyText(transcriptText(s), t('字幕记录已复制')) }, icon('copy', 14), t('复制全文')),
+        el('button.btn.btn-sm', { type: 'button', onClick: () => copyText(transcriptText(s), t('字幕记录已拷贝')) }, icon('copy', 14), t('拷贝全文')),
       ),
       lines.length ? wrap : ui.emptyState({ icon: 'captions', title: t('没有字幕'), description: t('这个视频没有识别到内容。') }),
     )
@@ -750,7 +750,7 @@ function videoView(ctx, s0, opts = {}) {
       const name = input.value.trim()
       if (save && name && name !== names[sp]) {
         const r = await call('videoRenameSpeaker', s.id, sp, name)
-        if (failed(r)) ui.toast({ title: t('没能改名'), message: r?.error, type: 'error' })
+        if (failed(r)) ui.toast({ title: t('无法重命名'), message: r?.error, type: 'error' })
         else {
           s.video.speakers = r.speakers
           for (const seg of s.segments) if (seg.sp === sp) seg.speaker = name

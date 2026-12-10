@@ -26,7 +26,7 @@ function chineseError(e) {
   const msg = String(e?.message ?? e ?? '')
   if (/[一-鿿]/.test(msg)) return msg
   if (e?.name === 'TimeoutError' || /timed? ?out/i.test(msg)) return t('AI 回答超时，再试一次')
-  if (/fetch failed|ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|network|socket/i.test(msg)) return t(`连不上 AI 服务，检查一下网络：{0}`, msg)
+  if (/fetch failed|ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|network|socket/i.test(msg)) return t(`无法连接 AI 服务，请检查网络：{0}`, msg)
   return t(`回答失败：{0}`, msg || t('未知错误'))
 }
 
@@ -275,7 +275,7 @@ export class ClassAsk extends EventEmitter {
       try {
         this.#save(sessionId, out, replaceId)
       } catch (e) {
-        out.error = mode === 'class' ? t(`没能存进这节课：{0}`, e.message) : t(`没能存进这场记录：{0}`, e.message)
+        out.error = mode === 'class' ? t(`无法保存到这节课：{0}`, e.message) : t(`无法保存到这场记录：{0}`, e.message)
       }
     } else if (replaceId) {
       try {

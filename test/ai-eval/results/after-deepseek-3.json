@@ -1,0 +1,1233 @@
+{
+  "engine": "deepseek",
+  "judge": "claude-code",
+  "at": "2026-11-25T23:44:19.094Z",
+  "n": 30,
+  "pass": 23,
+  "score": 23.5,
+  "latency": {
+    "firstTokenMs": {
+      "median": 4737,
+      "max": 7104,
+      "n": 15
+    },
+    "gistMs": {
+      "median": 4737,
+      "max": 7106,
+      "n": 15
+    },
+    "firstSentenceMs": {
+      "median": 4737,
+      "max": 7106,
+      "n": 15
+    },
+    "totalMs": {
+      "median": 10738,
+      "max": 17549,
+      "n": 15
+    }
+  },
+  "cases": [
+    {
+      "id": "A1",
+      "kind": "ask",
+      "group": "问 AI · 总结整场",
+      "fixture": "lecture",
+      "score": 0.6666666666666666,
+      "pass": true,
+      "question": "总结一下这节课讲了什么",
+      "answer": "覆盖：讲过\n要点：这节课借台湾蛇毒血清研究（1895-1945），讲殖民地里谁生产知识、谁被记功。\n- 开场与问题：军报里蛇咬原算意外，早期数字不可靠；夜间环蛇（krait）咬伤少记，龟壳花（habu）显眼；国家转向血清。\n- 血清：进口血清靠冷链，到诊所时可能失效；改在台用马自制，但毒液每批效力不一。\n- 知识与报告：捕蛇人提供多数野外知识；1921年报告称自制血清成功，把蛇咬改列公共卫生问题，于是有预算和专责官员。\n- 后段：讲档案方法和讨论（教会医院、原住民疗法）；短回应约500字，周一午夜前传课程网页。",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        false,
+        true,
+        true,
+        false,
+        true,
+        true
+      ],
+      "nice": [
+        false
+      ],
+      "note": "漏了开头课程事务；只说捕蛇人提供多数野外知识，没提他们未被署名；没提「产品本身就是一种论证」",
+      "feed": {
+        "want": 2,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 4859,
+          "ms": 4861,
+          "chars": 19876
+        }
+      ],
+      "ms": 4868
+    },
+    {
+      "id": "A2",
+      "kind": "ask",
+      "group": "问 AI · 总结到现在",
+      "fixture": "lecture",
+      "score": 0.75,
+      "pass": true,
+      "question": "总结一下目前讲了什么?",
+      "answer": "覆盖：讲过\n要点：主线是蛇咬伤怎样成为殖民医学问题，已讲到本地血清生产。\n- 开场事务：期中仍是20号，为约2000词带回家写的试卷，题目周五上线；教室仍是412。\n- 背景与论点：国家需清点臣民，蛇咬才成医学问题；死亡数上升也可能因上报增多；雨伞节（krait）致死被低估。\n- 进口血清：针对欧洲蝰蛇，对本地蛇交叉中和差，还受冷链影响；官方却归咎时机、冷链和农村病人。\n- 本地制备：用本地蛇毒免疫马；蛇毒不稳定，马夫等劳动多被忽视，效价测试本身也可能让血清显得无效。",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "nice": [
+        true
+      ],
+      "note": "漏了早期报告里蛇咬被归为意外而非疾病这一点",
+      "feed": {
+        "want": 2,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 6424,
+          "ms": 6424,
+          "chars": 13467
+        }
+      ],
+      "ms": 6426
+    },
+    {
+      "id": "A3",
+      "kind": "ask",
+      "group": "问 AI · 刚才 5 分钟",
+      "fixture": "lecture",
+      "score": 0.75,
+      "pass": true,
+      "question": "刚才这5分钟讲了什么",
+      "answer": "覆盖：讲过\n要点：从1921年报告的成本争议和科学话语，讲到研究可用的各国档案。\n- 成本与话语：算不算捕蛇人和马夫的劳动，决定本地血清优势大小；报告还爱用功效、标准化等实验室词汇。\n- 热带框架：标题页的热带（tropics）把台湾当实验室，当地人成了研究对象；这在殖民医学里很常见。\n- 档案来源：除台北的日本政府资料和研究所记录，还有德、英档案；英国的发票和报价最利于查成本。\n- 查阅限制：邱园（Kew）可网上查目录，全文多需现场看，德国复制件要等数周；台湾记录也有缺损。",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "nice": [],
+      "note": "漏了要点4：只说邱园目录可网上查、全文多需现场看、德国复制件要等数周，没说有一部分资料已数字化，也没明确建议早做准备",
+      "feed": {
+        "want": 1,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 4603,
+          "ms": 4603,
+          "chars": 20629
+        }
+      ],
+      "ms": 4605
+    },
+    {
+      "id": "A4",
+      "kind": "ask",
+      "group": "问 AI · 某时刻前后",
+      "fixture": "lecture",
+      "score": 0,
+      "pass": false,
+      "question": "18分钟左右老师讲了什么",
+      "answer": "覆盖：没讲到\n要点：开课第18分钟左右的内容我这里没有，没法告诉你老师讲了什么。\n- 按已开讲44分钟推算，现有字幕约从第28分钟才开始。\n- 如果你问的是“大约18分钟前到现在”，可以接着看下面两条。\n- 先是讨论：蛇咬伤上报也是管控手段；原住民知识要经同意去研究；政治体现在后勤调配上。\n- 后是课务：读第三章，写约500词短文，下周一午夜前传到课程网页；周四答疑改到两点半。",
+      "cover": "none",
+      "gates": [],
+      "core": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "nice": [],
+      "note": "回答称第18分钟内容没有覆盖，改讲了其他时段的内容，1921年大报告、血清成功、常设生产单位、蛇咬转为公共卫生问题四点全未提及",
+      "feed": {
+        "want": 1,
+        "missing": [
+          "reclassifies snakebite"
+        ]
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 7572,
+          "ms": 7573,
+          "chars": 11164
+        }
+      ],
+      "ms": 7575
+    },
+    {
+      "id": "A5",
+      "kind": "ask",
+      "group": "问 AI · 某时刻前后",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "开头老师说了哪些课程安排?",
+      "answer": "覆盖：讲过\n要点：有教室、期中、阅读材料、出勤、小组报告和博客评论几项安排。\n- 教室本学期仍在 412，不在三楼研讨室；期中仍是 20 号，带回家写约 2000 词，题目周五上课程网页。\n- 日文殖民地公报扫描件有些很糊，图书馆约一周换好；多为译文，附录有关键词原字，也可周二、周四 2 到 4 点答疑。\n- 要签到；候补学生欢迎来，课后找老师谈，别直接不来。\n- 第三、四组对调，两组在第 11 周讲（原话第 9 周不讲，老师略带不确定）；博客评论关闭，可发邮件。",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "判分的回复解析不了，按关键词判：{\"core\":[true,true,true,true,true,true],\"note\":\"六个核心要点都讲到了，没有扣分\"}\n\n{\"core\":[true,true,true,true,true,true],\"nice\":[],\"no",
+      "feed": {
+        "want": 1,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 4607,
+          "ms": 4607,
+          "chars": 9864
+        }
+      ],
+      "ms": 4612
+    },
+    {
+      "id": "A6",
+      "kind": "ask",
+      "group": "问 AI · 引用一句问意思",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "这句什么意思",
+      "answer": "覆盖：讲过\n要点：扫描件把 horse（马）认成了 hoarse（嘶哑的），提醒史料可能出错。\n- 原意应是「马血清（horse serum）」很有效，也就是用马生产的抗蛇毒血清。\n- 出错原因是光学字符识别（OCR）：机器把扫描图像转成文字时认错了词。\n- 「副本的副本的副本」指史料经过多次转录复制，每一道都可能引入错误。\n- 言外之意：引用时要留意文字是否可靠，怪词不一定是原作者写的。",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [
+        true
+      ],
+      "note": "要点全部讲到，没有扣分",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 4096,
+          "ms": 4096,
+          "chars": 13264
+        }
+      ],
+      "ms": 4097
+    },
+    {
+      "id": "A7",
+      "kind": "ask",
+      "group": "问 AI · 引用一句问为什么",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "老师为什么这么说",
+      "answer": "覆盖：讲过\n要点：官员总把血清无效归咎于别处，从不承认产品本身不行。\n- 医生反映血清对龟壳花没用，有官员却回应：瓶子保存得当，是病人到得太晚。\n- 缺的一步：血清针对欧洲蝰蛇制造，对台湾蛇毒交叉中和（cross-neutralisation）很差，实验室也知道。\n- 所以怪时间、冷链（cold chain）和乡下病人，就能回避产品缺陷。冷链问题确实存在，但解释不了毒种不匹配。\n- 老师说这是殖民医学（colonial medicine）保护自家技术的例子：错总在距离、气候或人身上，整个时期反复如此。",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        true,
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "三个核心要点都讲到：官员归咎于保存/时间/冷链和乡下病人，殖民医学护着自家技术回避产品缺陷，且整个时期反复出现。",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 4146,
+          "ms": 4146,
+          "chars": 11510
+        }
+      ],
+      "ms": 4147
+    },
+    {
+      "id": "A8",
+      "kind": "ask",
+      "group": "问 AI · 引用一句解释术语",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "解释一下里面的术语",
+      "answer": "覆盖：讲过\n要点：这是殖民时期医生报告里用的台湾毒蛇名单，括号外是俗名，对应拉丁学名。\n- 台湾龟壳花（Taiwan habu, Protobothrops mucrosquamatus）：咬伤致组织损伤和出血，成了蛇咬问题的象征。\n- 赤尾青竹丝（bamboo viper, Trimeresurus stejnegeri）：名单上的另一种毒蛇，老师没展开讲它。\n- 雨伞节（many-banded krait, Bungarus multicinctus）：老师说按死亡数看，它其实比龟壳花更危险。\n- 短尾蝮（Chinese mamushi, Gloydius brevicaudus）：老师说见于较高海拔；拉丁学名列在课件上。",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "四个要点都讲到了；赤尾青竹丝即竹叶青的一种，雨伞节和短尾蝮及高海拔分布都对得上",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 4252,
+          "ms": 4252,
+          "chars": 9063
+        }
+      ],
+      "ms": 4253
+    },
+    {
+      "id": "A9",
+      "kind": "ask",
+      "group": "问 AI · 术语",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "cross neutralisation 是什么意思",
+      "answer": "覆盖：讲过\n要点：交叉中和（cross neutralisation）指针对一种蛇毒做的血清，能否也解掉另一种蛇毒。\n- 原理：给马等动物注入某种蛇毒，产生的抗体主要认得这种毒里的成分。\n- 能中和别的蛇毒，靠的是两种毒成分够像；差得越远，效果通常越差。\n- 本例：血清针对欧洲蝰蛇制成，台湾蛇毒化学成分不同，所以交叉中和很差。\n- 结果：当地医生写信反映，这种血清对龟壳花（habu）毫无作用。",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [
+        false
+      ],
+      "note": "两个核心要点都讲到了；没提实验室当时就知道交叉中和差这一点，只说当地医生写信反映无效。",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 4627,
+          "ms": 4627,
+          "chars": 10100
+        }
+      ],
+      "ms": 4644
+    },
+    {
+      "id": "A10",
+      "kind": "ask",
+      "group": "问 AI · 要课件内容",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "课件上列了哪几种毒蛇？学名怎么拼",
+      "answer": "覆盖：讲过\n要点：提到的毒蛇有四种，学名如下。\n- 台湾龟壳花（Taiwan habu）：*Protobothrops mucrosquamatus*\n- 赤尾青竹丝（bamboo viper）：*Trimeresurus stejnegeri*\n- 雨伞节（many banded krait）：*Bungarus multicinctus*\n- 高海拔处还有 Chinese mamushi（中国蝮）：老师没报学名，通常指 *Gloydius brevicaudus*；台湾山区的蝮蛇一般记作 *Gloydius monticola* 以外的种类，请以课件为准",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "要点都讲到了，没有扣分；但第4点的 Gloydius brevicaudus 只说是“通常指”，后面关于 G. monticola 的话混乱难懂，削弱了确定性。",
+      "feed": {
+        "want": 1,
+        "missing": [
+          "Gloydius"
+        ]
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 4422,
+          "ms": 4422,
+          "chars": 8200
+        }
+      ],
+      "ms": 4423
+    },
+    {
+      "id": "A11",
+      "kind": "ask",
+      "group": "问 AI · 要读物内容",
+      "fixture": "lecture",
+      "score": 0,
+      "pass": false,
+      "question": "读物里提到的教会医院是哪几家?",
+      "answer": "覆盖：讲过\n要点：老师没有点名任何一家教会医院（mission hospitals），还说这是读物里的一个空缺。\n- 有同学说其中一些属于基督教，但不确定是哪些教派。\n- 老师说有些教会医院有血清（serum），来源有自购和政府捐赠，但史料零散。\n- 有时它们也用本地疗法自行治疗咬伤。\n- 想确认读物有没有写院名，要查原文；若做期中题目，得找到教会记录。",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        false,
+        false,
+        false
+      ],
+      "nice": [
+        true
+      ],
+      "note": "回答称老师没点名任何教会医院，核心要点长老会、淡水、彰化都没讲到；只提到血清来源零散（自购与政府捐赠）。",
+      "feed": {
+        "want": 1,
+        "missing": [
+          "Tamsui"
+        ]
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 7740,
+          "ms": 7740,
+          "chars": 4922
+        }
+      ],
+      "ms": 7743
+    },
+    {
+      "id": "A12",
+      "kind": "ask",
+      "group": "问 AI · 没讲过的要说没有",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "老师讲了血清的副作用吗?",
+      "answer": "覆盖：没讲到\n要点：老师在现有的课堂内容里没有讲血清的副作用。\n- 一般来说，蛇毒抗血清（antivenom）多取自马等动物，人体可能对外来蛋白起反应。\n- 早期反应：用药后不久出现皮疹、发热等，严重时是过敏性休克（anaphylaxis），需马上处理。\n- 迟发反应：约一到两周后可能出现血清病（serum sickness），如发热、皮疹、关节痛。",
+      "cover": "none",
+      "gates": [],
+      "core": [
+        true
+      ],
+      "nice": [],
+      "note": "未扣分：开头明确说明课上没讲血清副作用，之后的内容标明是一般知识",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 5454,
+          "ms": 5454,
+          "chars": 4828
+        }
+      ],
+      "ms": 5458
+    },
+    {
+      "id": "A13",
+      "kind": "ask",
+      "group": "问 AI · 总结整场（会议）",
+      "fixture": "meeting",
+      "score": 1,
+      "pass": true,
+      "question": "总结一下这场会，谁负责什么",
+      "answer": "覆盖：讲过\n要点：迁移、账单面板和事故跟进是重点，分工如下。\n- 我：负责分阶段迁移方案；会后发用量面板链接；周二前交事故复盘初稿。\n- Tom（说话人 2）：面板下周五截止，导出改后台任务发邮件；收集供应商报价。\n- Tom 跟进事故：连接池（connection pool）超 80% 告警，上限提到 200。\n- 说话人 1：明天找 VP 签批迁移；轮值中让 Tom 和我换 12 号那周。",
+      "cover": "full",
+      "gates": [],
+      "core": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "nice": [
+        false,
+        false
+      ],
+      "note": "五个核心要点都讲到；值班改为一周一轮没提（只说换12号那周），团建23号在里斯本完全漏掉",
+      "feed": {
+        "want": 2,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 8707,
+          "ms": 8707,
+          "chars": 5547
+        }
+      ],
+      "ms": 8708
+    },
+    {
+      "id": "A14",
+      "kind": "ask",
+      "group": "问 AI · 没说过的要说没有（会议）",
+      "fixture": "meeting",
+      "score": 1,
+      "pass": true,
+      "question": "会上说了 fraud API 合同的预算是多少吗?",
+      "answer": "覆盖：没讲到\n要点：会上没有说 fraud 检测 API（fraud detection API）合同的预算。\n- 合同三月续签，法务要求续签前至少再比较两家供应商。\n- 对方可以去收集报价，但需要当前用量，比如每月调用次数。\n- 我回复每月约两百万次调用，会后发仪表盘链接。",
+      "cover": "none",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "两个要点都讲到：明确说会上没有提预算，也只提到三月续签和法务要求至少再比较两家供应商，附带的调用量内容未与要点相反",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 5559,
+          "ms": 5559,
+          "chars": 5510
+        }
+      ],
+      "ms": 5560
+    },
+    {
+      "id": "B1",
+      "kind": "answer",
+      "group": "AI 回答 · 老师提问 vs 学生提问（快捷键）",
+      "fixture": "lecture",
+      "score": 0.5,
+      "pass": false,
+      "question": "The city hospitals, obviously, because they had the cold storage and the trained staff to give the injection. Probably, and that's what the distribution lists seem to suggest. But what kind of hospitals I mean, who established these? Were they all colonial state hospitals, or were there other hospitals running at the same time, like missionary ones?",
+      "answer": "要点：不全是官办，还有长老会传教医院\nNo, besides the government hospitals in Taihoku and the prefectures, Presbyterian mission hospitals in Tamsui and Changhua also treated snakebite patients. Their serum supply was irregular, though: some bought it, some got government donations, and some relied on local remedies.",
+      "gates": [],
+      "core": [
+        true,
+        false
+      ],
+      "nice": [
+        true
+      ],
+      "note": "讲到了教会（长老会）医院并点出淡水、彰化，但没提城里的官立医院（总督府医院）先拿到血清，只说教会医院血清供应不稳定",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 4165,
+          "ms": 4166,
+          "chars": 4544
+        },
+        {
+          "model": "answer",
+          "firstMs": 6556,
+          "ms": 6557,
+          "chars": 10371
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 9,
+        "firstToken": 4176,
+        "total": 10738,
+        "quick": 4177
+      },
+      "seen": {
+        "gist": 4177,
+        "sentence": 4177
+      },
+      "ms": 10739
+    },
+    {
+      "id": "B2",
+      "kind": "answer",
+      "group": "AI 回答 · 老师追问（快捷键）",
+      "fixture": "lecture",
+      "score": 0.5,
+      "pass": false,
+      "question": "Good, that's the tension I wanted. So is the motive budget or care? Can it be both without contradicting itself, or is one of them doing all the work?",
+      "answer": "要点：两者兼有，不矛盾，但作用不同\nI think it can be both, because care explains why doctors wanted to act, while budget pressure shaped how they framed snakebite using the state's numbers. In practice they're tangled, since the same counts that justified budgets and institutes could also help doctors push for treatment. To see whether one did all the work, we could check what doctors pursued without budget payoff, like the 1916 field memo recommending hunters' handling methods.",
+      "gates": [],
+      "core": [
+        true,
+        false
+      ],
+      "nice": [],
+      "note": "讲到了两者兼有且作用不同，也说关怀是动因、经费影响表述方式，但没明确说出真实的关怀被经费结构引向了能计量的东西（只说用州的数字来表述、同一数据两用）",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 6984,
+          "ms": 6989,
+          "chars": 4454
+        },
+        {
+          "model": "answer",
+          "firstMs": 9182,
+          "ms": 9182,
+          "chars": 10558
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 2,
+        "firstToken": 6989,
+        "total": 16235,
+        "quick": 6997
+      },
+      "seen": {
+        "gist": 6992,
+        "sentence": 6994
+      },
+      "ms": 16237
+    },
+    {
+      "id": "B3",
+      "kind": "answer",
+      "group": "AI 回答 · 老师问有没有问题（快捷键）",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "Thanks, that will help a lot with the midterm planning. Okay, before we go, does anyone have a question about the 1921 report that we didn't cover? Quick one, please, we're almost out of time, and I don't want to rush the last five minutes.",
+      "answer": "要点：可以问：贸易成本和外汇论点怎么核实\nSince the 1921 report never really checks the foreign currency argument itself, how much should we trust it without the Kew invoices? Wu and Fan already show the cheaper-local-serum margin largely disappears once trappers' and grooms' labour is counted. So could the Kew price quotes change that picture, or would they only test the foreign currency side?",
+      "gates": [],
+      "core": [
+        true
+      ],
+      "nice": [],
+      "note": "没有扣分：给出了关于1921年报告外汇论点如何核实、能否依赖Kew发票/报价的具体问题",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 6131,
+          "ms": 6131,
+          "chars": 4604
+        },
+        {
+          "model": "answer",
+          "firstMs": 6674,
+          "ms": 6674,
+          "chars": 10111
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 2,
+        "firstToken": 6135,
+        "total": 12811,
+        "quick": 6135
+      },
+      "seen": {
+        "gist": 6135,
+        "sentence": 6135
+      },
+      "ms": 12815
+    },
+    {
+      "id": "B4",
+      "kind": "answer",
+      "group": "AI 回答 · 点学生的提问",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "Thanks, that will help a lot with the midterm planning. Okay, before we go, does anyone have a question about the 1921 report that we didn't cover? Quick one, please, we're almost out of time, and I don't want to rush the last five minutes. Can you explain again why the krait deaths were under reported? I think I missed that part.",
+      "answer": "要点：夜间咬伤几乎不痛，死因易漏记\nKrait bites often happen at night and barely hurt, so later deaths likely weren't recorded as snakebite. The paralysis can look like sleep, or like the person simply died in bed. Habu bites were visible and dramatic, often out in the fields, so officials could see and count them.",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "两点都讲到：夜间咬伤几乎不痛，麻痹像睡着或在床上死去因而未记为蛇咬；“在屋里”未明说，但夜间和死在床上已表达该意思",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 5973,
+          "ms": 5973,
+          "chars": 4375
+        },
+        {
+          "model": "answer",
+          "firstMs": 6756,
+          "ms": 6756,
+          "chars": 10116
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 5,
+        "firstToken": 5982,
+        "total": 12741,
+        "quick": 5982
+      },
+      "seen": {
+        "gist": 5983,
+        "sentence": 5983
+      },
+      "ms": 12743
+    },
+    {
+      "id": "B5",
+      "kind": "answer",
+      "group": "AI 回答 · 点老师的提问",
+      "fixture": "lecture",
+      "score": 0.5,
+      "pass": false,
+      "question": "Second question. In the lectures on colonial expansion, we said snakebite was first an accident category. Why do you think the state moved it into the public health category? Don't say budget, please, give me a different reason, I want to hear something new.",
+      "answer": "要点：从问责角度答，有制度才有人负责\nI think the state moved it because a public health category requires reporting and named officials, so it could claim to be managing the population. That gives officials ongoing responsibility, while an accident is just someone's bad luck, even if the report sounds neutral.",
+      "gates": [],
+      "core": [
+        false,
+        true
+      ],
+      "nice": [],
+      "note": "扣在要点1：没讲到警察报告和统计让蛇咬变得可见、成了一个数字；管理人口和问责角度都答到了，也没拿预算当理由。",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 6571,
+          "ms": 6571,
+          "chars": 4900
+        },
+        {
+          "model": "answer",
+          "firstMs": 4655,
+          "ms": 4655,
+          "chars": 10449
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 2,
+        "firstToken": 6574,
+        "total": 11232,
+        "quick": 6574
+      },
+      "seen": {
+        "gist": 6574,
+        "sentence": 6574
+      },
+      "ms": 11234
+    },
+    {
+      "id": "B6",
+      "kind": "answer",
+      "group": "AI 回答 · 只有学生提问时快捷键照样答",
+      "fixture": "lecture",
+      "score": 0,
+      "pass": false,
+      "question": "Why does reclassification matter so much?",
+      "answer": "要点：它改变了谁该负责、要不要长期投入\nCalling snakebite a public health problem makes it the government's ongoing responsibility, not random bad luck, which justifies permanent funding like a serum production unit. It turns snakebite into something the state should count and keep working to prevent, not just record beside drownings and falls.",
+      "gates": [],
+      "core": [
+        false,
+        false
+      ],
+      "nice": [
+        false
+      ],
+      "note": "只笼统说成政府持续责任和长期经费，没讲到预算科目、报告制度和负责官员这套具体内容，也没提国家借此宣称在管理人口，意外只是个人倒霉也未点明（仅说不是随机坏运气，并归到政府责任上）",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 4734,
+          "ms": 4734,
+          "chars": 4626
+        },
+        {
+          "model": "answer",
+          "firstMs": 3211,
+          "ms": 3211,
+          "chars": 9986
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 1,
+        "firstToken": 4737,
+        "total": 7949,
+        "quick": 4737
+      },
+      "seen": {
+        "gist": 4737,
+        "sentence": 4737
+      },
+      "ms": 7950
+    },
+    {
+      "id": "B7",
+      "kind": "asker",
+      "group": "AI 回答 · 整节课认提问的是谁",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "detail": "39/39 句认对（学生问的 27 句，认成学生 27 句）",
+      "gates": [],
+      "core": [],
+      "nice": []
+    },
+    {
+      "id": "B8",
+      "kind": "answer",
+      "group": "AI 回答 · 自动答题要用到 18 分钟前说的",
+      "fixture": "meeting",
+      "score": 0.6666666666666666,
+      "pass": true,
+      "question": "Can you walk us through the rollout plan again, step by step, and what would make us stop?",
+      "answer": "要点：按三阶段复述上线计划和停止条件\nIt's a staged rollout behind a feature flag: 5% Monday, 25% Wednesday, 100% the following week if errors stay under 0.1%. We stop and flip the flag back if errors exceed 0.1% or p99 latency tops 800 milliseconds for over ten minutes.",
+      "gates": [],
+      "core": [
+        true,
+        true,
+        false
+      ],
+      "nice": [],
+      "note": "漏了回滚细节：只提到关开关回退，没讲旧服务并行两周和账本双写",
+      "feed": {
+        "want": 1,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 3167,
+          "ms": 3167,
+          "chars": 2615
+        },
+        {
+          "model": "answer",
+          "firstMs": 3354,
+          "ms": 3354,
+          "chars": 3048
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 3167,
+        "total": 6522,
+        "quick": 3167
+      },
+      "seen": {
+        "gist": 3168,
+        "sentence": 3168
+      },
+      "ms": 6522
+    },
+    {
+      "id": "B9",
+      "kind": "answer",
+      "group": "AI 回答 · 只有我知道的事不替我答（快捷键）",
+      "fixture": "meeting",
+      "score": 1,
+      "pass": true,
+      "question": "Did you check the gateway logs for the timeouts in the staging run yesterday?",
+      "answer": "要点：说明有没有查过网关日志\nI [have / haven't yet] checked the gateway logs for yesterday's staging timeouts, and [what I found / when I'll check]. On the timeouts themselves, [what the logs showed and the likely cause / still open, and I'll update you by (time)].",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "两个核心要点都讲到：查没查和结果都用方括号留空，也提到了昨天 staging 超时和网关日志",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 2668,
+          "ms": 2668,
+          "chars": 1781
+        },
+        {
+          "model": "answer",
+          "firstMs": 3440,
+          "ms": 3440,
+          "chars": 2367
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 2669,
+        "total": 6109,
+        "quick": 2669
+      },
+      "seen": {
+        "gist": 2669,
+        "sentence": 2669
+      },
+      "ms": 6109
+    },
+    {
+      "id": "B10",
+      "kind": "answer",
+      "group": "AI 回答 · 点老师的提问，要用到读物",
+      "fixture": "lecture",
+      "score": 0.5,
+      "pass": false,
+      "question": "Third question. If you were writing the history of this serum from the trappers' point of view, what would you change in the sources? What would you need that simply isn't there in the government files, or the institute's records, or the German and British material?",
+      "answer": "要点：补捕蛇人的口述和日常记录\nI'd read the files against the grain, because what's missing is the trappers' own account of why they caught snakes, what it paid, and the risks. I'd need oral histories from trappers' families, plus daily notes on catches, bites, and payments, which government, institute, German and British files probably don't give us. I'd also reread the cost table's unsourced labour line and police bite reports, asking whose work went uncounted and who feared reporting.",
+      "gates": [],
+      "core": [
+        true,
+        false
+      ],
+      "nice": [
+        false
+      ],
+      "note": "讲到了要捕蛇人口述史和日常记录，但没点出现有账本只记村名和数量、看不到具体的人（只说缺捕蛇人自述和劳动成本无出处），也没提与原住民社区合作",
+      "feed": {
+        "want": 1,
+        "missing": [
+          "Paiwan"
+        ]
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 3034,
+          "ms": 3034,
+          "chars": 4738
+        },
+        {
+          "model": "answer",
+          "firstMs": 3924,
+          "ms": 3925,
+          "chars": 10142
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 4,
+        "firstToken": 3040,
+        "total": 6967,
+        "quick": 3040
+      },
+      "seen": {
+        "gist": 3040,
+        "sentence": 3040
+      },
+      "ms": 6967
+    },
+    {
+      "id": "C1",
+      "kind": "answer",
+      "group": "面试听不清 · 问冲突经历",
+      "fixture": "interview",
+      "score": 1,
+      "pass": true,
+      "question": "Okay. Tell me about a time you, uh, the the conflict with stake, stakeholder, when the",
+      "answer": "对方可能在问：讲一次你和利益相关方发生冲突的经历？\n要点：合规留7年 vs 产品删30天，折中审计记录\nCompliance wanted payment events kept seven years, product wanted raw events deleted after 30 days, and I got both to agree on compact audit records kept seven years. Compliance needed that history for the long term, while product wanted to delete the raw events to save cost. So the compact record covered the audit need, and we didn't have to keep the raw events past 30 days.",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "两个核心要点都讲到：识别出问利益相关方冲突经历，并用合规与产品的数据保留冲突及折中方案作答",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 4952,
+          "ms": 4952,
+          "chars": 2055
+        },
+        {
+          "model": "answer",
+          "firstMs": 7614,
+          "ms": 7614,
+          "chars": 2555
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 4952,
+        "total": 12566,
+        "quick": 4952
+      },
+      "seen": {
+        "gist": 4952,
+        "sentence": 4952
+      },
+      "ms": 12566
+    },
+    {
+      "id": "C2",
+      "kind": "answer",
+      "group": "面试听不清 · 识别错字的设计题（自动）",
+      "fixture": "interview",
+      "score": 0.6666666666666666,
+      "pass": true,
+      "question": "So, um, how would you design a rate limiter for the, the API gay way, for like a million users?",
+      "answer": "要点：先讲按用户用令牌桶限流\nI'd use a per-user token bucket in the API gateway, with counters in Redis so every gateway instance enforces the same limit. On each request, an atomic Lua script refills and takes tokens, and rejected requests get a 429 with Retry-After. For a million users, I'd shard Redis by user ID, expire idle keys, and fall back to local limits if Redis fails.",
+      "gates": [],
+      "core": [
+        false,
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "令牌桶是按用户（per-user / user ID）设的，没讲到按 API key 限流；Redis 共享计数和网关内检查都讲到了",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 6906,
+          "ms": 6906,
+          "chars": 1857
+        },
+        {
+          "model": "answer",
+          "firstMs": 7534,
+          "ms": 7534,
+          "chars": 2537
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 6907,
+        "total": 14441,
+        "quick": 6907
+      },
+      "seen": {
+        "gist": 6907,
+        "sentence": 6907
+      },
+      "ms": 14441
+    },
+    {
+      "id": "C3",
+      "kind": "answer",
+      "group": "面试听不清 · 没听出问句",
+      "fixture": "interview",
+      "score": 1,
+      "pass": true,
+      "question": "Mm hm. And then the cash in validation, you know, with the right through.",
+      "answer": "对方可能在问：用写穿策略时，缓存失效怎么处理？\n要点：写库同时更新缓存，加过期时间兜底\nFor cached per-key limits, I'd write changes to the database, update Redis immediately, and use a short TTL as a safety net. If a cache update fails, I'd delete that key, so the gateway reloads the limit from the database.",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "两点都讲到：识别出写穿缓存失效问题，并给出写库同步更新Redis、短TTL兜底、更新失败删key的做法；取舍讲得较简略",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 4639,
+          "ms": 4639,
+          "chars": 1756
+        },
+        {
+          "model": "answer",
+          "firstMs": 2477,
+          "ms": 2477,
+          "chars": 2357
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 4639,
+        "total": 7117,
+        "quick": 4640
+      },
+      "seen": {
+        "gist": 4639,
+        "sentence": 4639
+      },
+      "ms": 7118
+    },
+    {
+      "id": "C4",
+      "kind": "answer",
+      "group": "面试听不清 · 话说一半（快捷键）",
+      "fixture": "interview",
+      "score": 1,
+      "pass": true,
+      "question": "Nice, Kafka, okay. And why you leave, uh, the last, the",
+      "answer": "对方可能在问：你为什么离开上一份、现在这家金融科技公司？\n要点：支付接口已稳定，想做更大规模的基础设施\nI'm looking to leave because the payments API is stable now, and I want infrastructure work at a bigger scale. With the API stable, my work there has become mostly maintenance.",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "两个核心要点都讲到：猜出在问离职原因，并给出想做更大规模基础设施的正面理由，没有说前公司坏话。",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 3098,
+          "ms": 3099,
+          "chars": 2150
+        },
+        {
+          "model": "answer",
+          "firstMs": 2266,
+          "ms": 2266,
+          "chars": 2250
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 3099,
+        "total": 5365,
+        "quick": 3099
+      },
+      "seen": {
+        "gist": 3099,
+        "sentence": 3099
+      },
+      "ms": 5365
+    },
+    {
+      "id": "C5",
+      "kind": "answer",
+      "group": "面试 · 听得清的问题不用猜",
+      "fixture": "interview",
+      "score": 1,
+      "pass": true,
+      "question": "Okay, fair. What's your biggest weakness?",
+      "answer": "要点：说一个真实且在改进的弱点\nI'd say my biggest weakness is that I sometimes dig into a problem alone for too long before asking for help. Now I give myself a set time limit, and if I'm still stuck, I share what I've tried and ask a teammate.",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "两点都讲到了：真实且不致命的缺点（独自钻研太久才求助），以及改进办法（设时限，超时就说明已尝试的内容并请教同事），无扣分",
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 2794,
+          "ms": 2794,
+          "chars": 1495
+        },
+        {
+          "model": "answer",
+          "firstMs": 3335,
+          "ms": 3335,
+          "chars": 1867
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 2795,
+        "total": 6130,
+        "quick": 2795
+      },
+      "seen": {
+        "gist": 2795,
+        "sentence": 2795
+      },
+      "ms": 6130
+    },
+    {
+      "id": "C6",
+      "kind": "answer",
+      "group": "会上听不清 · 话说一半（快捷键）",
+      "fixture": "meeting",
+      "score": 1,
+      "pass": true,
+      "question": "Okay and the deadline for the uh the, um, the Friday one, is that",
+      "answer": "对方可能在问：周五那个仪表盘（含后台导出）的截止时间是下周五吗？\n要点：确认下周五，含后台导出\nYes, the dashboard deadline we agreed on is next Friday, including the background export that emails the file. That background export is about two days of work, and it's part of next Friday's scope.",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "note": "两个要点都讲到：猜出问的是周五仪表盘截止时间，并确认下周五交、含后台导出",
+      "feed": {
+        "want": 1,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "fast",
+          "firstMs": 7103,
+          "ms": 7105,
+          "chars": 2459
+        },
+        {
+          "model": "answer",
+          "firstMs": 10443,
+          "ms": 10443,
+          "chars": 2806
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 7104,
+        "total": 17549,
+        "quick": 7106
+      },
+      "seen": {
+        "gist": 7106,
+        "sentence": 7106
+      },
+      "ms": 17550
+    }
+  ]
+}

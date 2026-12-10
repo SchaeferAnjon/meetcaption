@@ -21,7 +21,7 @@ VIEWS.project = {
     let p = projectOf(id)
     if (!p) {
       ctx.header({ crumbs: [t('项目')] })
-      ctx.body.append(ui.emptyState({ icon: 'folder', title: t('找不到这个项目'), description: t('可能已经删掉了。'), action: { label: t('回首页'), onClick: () => go('home') } }))
+      ctx.body.append(ui.emptyState({ icon: 'folder', title: t('找不到这个项目'), description: t('可能已删除。'), action: { label: t('回首页'), onClick: () => go('home') } }))
       return {}
     }
     const inbox = id === INBOX
@@ -86,7 +86,7 @@ VIEWS.project = {
       const liveHere = st !== 'idle' && state.live?.projectId === id
       ui.clear(startBtn)
       const choice = startChoice(id)
-      if (liveHere) startBtn.append(el('span.dot.dot-live'), liveMode() === 'class' ? t('正在这里上课，回到课堂') : t('正在这里开会，回到会议'))
+      if (liveHere) startBtn.append(el('span.dot.dot-live'), liveMode() === 'class' ? t('正在这里上课，回到课堂') : t('正在此处开会，返回会议'))
       else startBtn.append(icon(choice.mode === 'meeting' ? 'mic' : modeInfo(choice.mode).icon, 14), t(`在这个项目里{0}`, startLabel(choice)), kbd('CommandOrControl+Shift+R', { size: 'sm' }))
       startBtn.disabled = p.archived || (st !== 'idle' && !liveHere) || state.starting
       modeBtn.hidden = liveHere
@@ -129,7 +129,7 @@ VIEWS.project = {
     nameInput.addEventListener('change', async () => {
       const name = nameInput.value.replace(/\s+/g, ' ').trim()
       if (!name || name === p.name) return (nameInput.value = p.name)
-      if (await saveField({ name })) ui.toast({ title: t('已改名'), message: t('项目文件夹也跟着改了'), type: 'success' })
+      if (await saveField({ name })) ui.toast({ title: t('已重命名'), message: t('项目文件夹已同步重命名'), type: 'success' })
       else nameInput.value = p.name
     })
     descInput.addEventListener('keydown', (e) => {
@@ -144,7 +144,7 @@ VIEWS.project = {
 
     function projectActions(anchor) {
       const items = [
-        !inbox && { label: t('改名'), icon: 'pencil', onSelect: () => (nameInput.focus(), nameInput.select()) },
+        !inbox && { label: t('重命名'), icon: 'pencil', onSelect: () => (nameInput.focus(), nameInput.select()) },
         { label: t('换颜色和图标…'), icon: 'star', onSelect: () => appearanceModal(projectOf(id)) },
         { label: t('打开文件夹'), icon: 'folder', onSelect: () => call('openProjectFolder', id) },
         { label: t('新建项目并复制这里的资料…'), icon: 'folder-plus', onSelect: () => newProjectModal({ copyFrom: id }) },
@@ -176,7 +176,7 @@ VIEWS.project = {
           ui.emptyState({
             icon: 'message-square-text',
             title: modeCopy(projectMode(id)).empty,
-            description: p.archived ? t('取消归档后就能在这里开会。') : t('点上面的「{0}」，记录就存在这个项目里。', t(`在这个项目里{0}`, startLabel(startChoice(id)))),
+            description: p.archived ? t('取消归档后即可在此开会。') : t('点上面的「{0}」，记录就存在这个项目里。', t(`在这个项目里{0}`, startLabel(startChoice(id)))),
           }),
         )
         return
@@ -219,7 +219,7 @@ VIEWS.project = {
       })
       fill(panel, el('div.panel-toolbar', {}, el('span.text-2.text-sm', { text: t('归到这个项目的全部待办，包括别的项目的会议里提到的。空格键勾选。') }), el('span.header-spacer'), toggle), list)
       if (!Array.isArray(items) || !items.length) {
-        list.replaceWith(ui.emptyState({ icon: 'list-todo', title: includeDone ? t('还没有待办') : t('没有要做的事'), description: t('会后生成纪要时，AI 会把待办和 DDL 提取出来，归到对应的项目。') }))
+        list.replaceWith(ui.emptyState({ icon: 'list-todo', title: includeDone ? t('尚无待办') : t('没有要做的事'), description: t('会后生成纪要时，AI 会把待办和 DDL 提取出来，归到对应的项目。') }))
         return
       }
       renderTodoGroups(list, items, { showSource: true, showProject: false })
@@ -264,7 +264,7 @@ VIEWS.project = {
         return el('label.info-field', {}, el('span.info-label', { text: label }), el('span.info-hint', { text: hint }), tv)
       }
       // 对方语言和翻译成什么：德语课可以译成英语。本地识别和豆包只认中英文，选了别的语言提示换 Soniox 或 OpenAI（会员的云识别是 Soniox，不提示）
-      const langWarn = el('div.info-hint.lang-warn', {}, icon('triangle-alert', 13), el('span', { text: t('本地识别和豆包只认中文和英文，这个语言要用 Soniox 或 OpenAI 识别。') }), el('button.btn.btn-sm.btn-ghost', { type: 'button', onClick: () => openSettings('asr') }, t('去换')))
+      const langWarn = el('div.info-hint.lang-warn', {}, icon('triangle-alert', 13), el('span', { text: t('本地识别和豆包只认中文和英文，这个语言要用 Soniox 或 OpenAI 识别。') }), el('button.btn.btn-sm.btn-ghost', { type: 'button', onClick: () => openSettings('asr') }, t('更换')))
       const multiAsr = () => {
         const s = state.settings ?? {}
         return s.plan === 'member' ? s.memberAsr !== 'local' : s.engine === 'openai' || s.engine === 'soniox'
@@ -317,7 +317,7 @@ VIEWS.project = {
           flush.flush()
         },
       })
-      srcWrap.append(el('span.info-hint', { text: t('上课的声音来源：老师在教室里讲选「教室现场」，看网课选「网课」。') }), srcSeg)
+      srcWrap.append(el('span.info-hint', { text: t('上课的声音来源：老师在教室讲课选「教室现场」，看网课选「网课」。') }), srcSeg)
       srcWrap.hidden = modeOf(full.mode ?? projectMode(id)) !== 'class'
       const modeField = el(
         'div.info-field',
@@ -331,11 +331,11 @@ VIEWS.project = {
         el(
           'div.info-form',
           {},
-          el('div.panel-toolbar', {}, el('span.text-2.text-sm', { text: t('在这个项目里开会时，识别、翻译、AI 答题和纪要都用这里的资料。改了自动保存。') }), el('span.header-spacer'), saved),
+          el('div.panel-toolbar', {}, el('span.text-2.text-sm', { text: t('在此项目中开会时，识别、翻译、AI 答题和纪要都使用这里的资料。修改后自动保存。') }), el('span.header-spacer'), saved),
           modeField,
           area('context', t('会议背景'), t('这个项目是做什么的、和谁开会。翻译、答题、纪要都会参考。'), t('比如：和导师讨论硕士论文，方向是带噪声标签的学习，导师说话语速快。'), 4),
           area('keywords', t('术语'), t('一行一个。识别会优先认出这些词，比如人名、模型名、缩写。'), 'ablation\nBonferroni correction\nWebVision', 4),
-          area('profile', t('我的资料'), t('AI 答题时用来代入你的背景：简历要点、项目介绍、常被问到的问题和你想怎么答。'), t('比如：\n我在做带噪声标签的图像分类，模型是 ResNet-50 加一个去噪模块。\n在 WebVision 子集上去掉去噪模块掉 7.5 个点。'), 7),
+          area('profile', t('我的资料'), t('AI 答题时用来代入你的背景：简历要点、项目介绍、常被问到的问题和你想怎么答。'), t('如：\n我在做带噪声标签的图像分类，模型是 ResNet-50 加一个去噪模块。\n在 WebVision 子集上去掉去噪模块后下降 7.5 个点。'), 7),
           el('div.info-field', {}, el('span.info-label', { text: t('对方语言') }), el('span.info-hint', { text: t('识别按这个语言来；中英混着说就选自动识别。') }), lang, langWarn),
           el('div.info-field', {}, el('span.info-label', { text: t('翻译成') }), el('span.info-hint', { text: t('字幕下面的译文用什么语言。比如德语课想看英文就选英语；不选就跟设置里的一样。') }), target),
         ),
@@ -563,7 +563,7 @@ function newProjectModal({ copyFrom = null } = {}) {
           // projects:changed 可能还没到，先放进列表，项目页才找得到
           if (!projectOf(r.id)) state.projects.push({ ...r, meetings: 0, openTodos: 0 })
           state.projectModes.set(r.id, { mode: r.mode ?? mode, classSource: r.classSource })
-          ui.toast({ title: t(`建好了「{0}」`, r.name), type: 'success' })
+          ui.toast({ title: t(`已创建「{0}」`, r.name), type: 'success' })
           // 刚建的项目多半接着就要用：设成当前项目（只是打开项目页不会改）
           setCurrentProject(r.id)
           go('project', { id: r.id, tab: 'info' }, { root: true })
@@ -608,7 +608,7 @@ async function deleteProjectFlow(p) {
   if (!p || p.id === INBOX) return
   const ok = await ui.confirm({
     title: t(`删除「{0}」？`, p.name),
-    message: t(`{0}项目文件夹移到废纸篓，还能找回。`, p.meetings ? t(`这个项目里的 {0} 场会议会移到「未归类」，`, p.meetings) : ''),
+    message: t(`{0}项目文件夹将移到废纸篓，可以恢复。`, p.meetings ? t(`这个项目里的 {0} 场会议会移到「未归类」，`, p.meetings) : ''),
     okLabel: t('删除'),
     danger: true,
   })
@@ -617,6 +617,6 @@ async function deleteProjectFlow(p) {
   const r = await call('deleteProject', p.id)
   setTimeout(() => deletingProjects.delete(p.id), 3000)
   if (failed(r)) return ui.toast({ title: t('没能删除'), message: r?.error, type: 'error' })
-  ui.toast({ title: t(`已删除「{0}」`, p.name), message: r?.moved ? t(`{0} 场会议移到了「未归类」`, r.moved) : undefined, type: 'success' })
+  ui.toast({ title: t(`已删除「{0}」`, p.name), message: r?.moved ? t(`已将 {0} 场会议移到「未归类」`, r.moved) : undefined, type: 'success' })
   if (router.current?.name === 'project' && router.current.id === p.id) go('home', {}, { push: false })
 }

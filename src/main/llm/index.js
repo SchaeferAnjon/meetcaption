@@ -59,11 +59,11 @@ export async function complete(settings, auth, o) {
   const provider = settings.llmProvider ?? 'openai'
   const model = resolveModel(settings, o.model)
   if (provider === 'chatgpt') {
-    if (!auth) throw new LlmError('not-logged-in', t('还没用 ChatGPT 账号登录（设置 → 账号与 AI）'))
+    if (!auth) throw new LlmError('not-logged-in', t('未用 ChatGPT 账户登录（设置 → 账户与 AI）'))
     return chatgptComplete(auth, { ...o, model })
   }
   const cfg = compatConfig(settings)
-  if (!cfg.baseUrl) throw new LlmError('bad-request', t('还没填 AI 服务地址（设置 → 账号与 AI）'))
+  if (!cfg.baseUrl) throw new LlmError('bad-request', t('未填写 AI 服务地址（设置 → 账户与 AI）'))
   return compatComplete(cfg, { ...o, model })
 }
 
@@ -72,8 +72,8 @@ export async function listModels(settings) {
   const provider = settings.llmProvider ?? 'openai'
   if (provider === 'chatgpt') return { ok: true, models: [...new Set(Object.values(CHATGPT_MODELS))].sort(), label: 'ChatGPT' }
   const cfg = compatConfig(settings)
-  if (!cfg.baseUrl) return { ok: false, error: t('还没填接口地址') }
-  if (!cfg.key) return { ok: false, error: t('还没填 API Key') }
+  if (!cfg.baseUrl) return { ok: false, error: t('未填写接口地址') }
+  if (!cfg.key) return { ok: false, error: t('未填写 API Key') }
   try {
     return { ok: true, models: await compatModels(cfg), label: provider === 'custom' ? hostOf(cfg.baseUrl) || cfg.baseUrl : t(providerOf(provider).name) }
   } catch (e) {
@@ -94,11 +94,11 @@ export function llmStatus(settings, auth) {
   if (claudeCodeOn()) return { provider: 'claude-code', ready: true, label: 'Claude Code（本机）', reason: null }
   const provider = settings.llmProvider ?? 'openai'
   if (provider === 'chatgpt') {
-    const label = 'ChatGPT 账号'
-    if (!auth) return { provider, ready: false, label, reason: t('主进程还没创建 ChatGPT 登录模块') }
+    const label = 'ChatGPT 账户'
+    if (!auth) return { provider, ready: false, label, reason: t('主进程尚未创建 ChatGPT 登录模块') }
     const st = auth.status()
     if (st.loggingIn) return { provider, ready: false, label, reason: t('正在等浏览器里完成登录') }
-    if (!st.loggedIn) return { provider, ready: false, label, reason: st.error ?? t('还没用 ChatGPT 账号登录') }
+    if (!st.loggedIn) return { provider, ready: false, label, reason: st.error ?? t('未用 ChatGPT 账户登录') }
     const who = [st.email, st.planLabel].filter(Boolean).join('，')
     return {
       provider,
@@ -110,8 +110,8 @@ export function llmStatus(settings, auth) {
   }
   const cfg = compatConfig(settings)
   const label = provider === 'custom' ? hostOf(cfg.baseUrl) || t('自定义 AI 服务') : t(providerOf(provider).name)
-  if (!cfg.baseUrl) return { provider, ready: false, label, reason: t('没填 AI 服务地址') }
+  if (!cfg.baseUrl) return { provider, ready: false, label, reason: t('未填写 AI 服务地址') }
   if (!cfg.key && provider === 'member') return { provider, ready: false, label, reason: memberOffline() }
-  if (!cfg.key) return { provider, ready: false, label, reason: provider === 'openai' ? t('没填 OpenAI Key') : provider === 'custom' ? t('没填 AI 服务的 Key') : t(`没填 {0} 的 Key`, label) }
+  if (!cfg.key) return { provider, ready: false, label, reason: provider === 'openai' ? t('未填写 OpenAI Key') : provider === 'custom' ? t('未填写 AI 服务的 Key') : t(`未填写 {0} 的 Key`, label) }
   return { provider, ready: true, label, reason: null }
 }

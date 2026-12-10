@@ -1,10 +1,12 @@
 import { EventEmitter } from 'node:events'
-import { answerMessages, parseAnswer, withImage } from './answerPrompt.js'
+import { answerMessages, guessWho, parseAnswer, withImage } from './answerPrompt.js'
 import { noDashes } from '../prompts.js'
 import { t } from '../i18n.js'
 
 // 实时答题：截图和组 prompt 同时做，流式出字；新问题来了就停掉还在生成的旧回答。
 // complete 由主进程注入：(opts) => complete(settings, auth, opts)，单测里换成假的。
+// quick 为真时两段出：第一段用小模型（fast）、短上下文，只写要点和最先该说的一两句，首字快；
+// 写完马上发第二段（answer 模型、完整上下文），接在第一段后面补全，不替换已经出来的字。第一段失败就退回一次答完。
 
 const HISTORY = 20
 const PREFETCH_MS = 8000 // 预先截的图多久以内还能用
@@ -13,12 +15,32 @@ function normalize(q) {
   return q.toLowerCase().replace(/[\s\p{P}]+/gu, '')
 }
 
+// 第一段写到字数上限被截断（最后一句没写完）：只留到最后一个句号，第二段从下一句接着写。要点那一行以前的不动
+export function endAtSentence(raw) {
+  const s = String(raw ?? '').trimEnd()
+  if (!s || /[.!?。！？」”"')\]]$/.test(s)) return s
+  const head = s.match(/^\s*(?:「?(?:老师|对方)可能在问[:：][^\n]*\n+)?「?要点[:：][^\n]*\n+/)?.[0].length ?? 0
+  const body = s.slice(head)
+  const cut = Math.max(...[...body.matchAll(/[.!?。！？](?=\s)/g)].map((m) => m.index + 1), -1)
+  return cut > 0 ? s.slice(0, head + cut) : s
+}
+
+// 第二段只要正文：模型照样写了「要点：」「…可能在问：」那几行的话去掉
+function restOnly(text) {
+  return String(text ?? '')
+    .replace(/^\s*(?:「?(?:老师|对方)可能在问[:：]」?[^\n]*\n+)?(?:「?要点[:：]」?[^\n]*(?:\n+|$))?/, '')
+    .replace(/(?:【[^【】\n]*】)?\s*(?:老师|对方)可能在问[^\n。.?？]*[。.?？]?/g, '')
+    .replace(/\s*\n+\s*/g, ' ')
+    .trim()
+    .replace(/^(?:【[^【】]*】)?\s*无[。.]?$/, '') // 第二段说开头已经够了
+}
+
 function chineseError(e, timeoutMs) {
   const msg = String(e?.message ?? e ?? '')
   // A 模块的 LlmError 已经是中文提示，原样用
   if (/[一-鿿]/.test(msg)) return msg
   if (e?.name === 'TimeoutError' || e?.name === 'AbortError' || /timed? ?out/i.test(msg)) return `AI 回答超时（${Math.round(timeoutMs / 1000)} 秒没答完），再试一次`
-  if (/fetch failed|ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|network|socket/i.test(msg)) return `连不上 AI 服务，检查一下网络：${msg}`
+  if (/fetch failed|ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|network|socket/i.test(msg)) return `无法连接 AI 服务，请检查网络：${msg}`
   return `回答失败：${msg || '未知错误'}`
 }
 
@@ -34,13 +56,16 @@ export class Assistant extends EventEmitter {
     screenTimeoutMs = 1500,
     screenMaxWidth = 1600,
     dedupeMs = 20_000,
+    quick = false,
+    quickModel = 'fast',
+    quickTokens = 140,
   } = {}) {
     super()
     if (typeof complete !== 'function') throw new Error(t('Assistant 需要 complete'))
     this.complete = complete
     this.captureScreen = captureScreen
     this.screenReady = screenReady
-    this.opts = { model, effort, maxOutputTokens, timeoutMs, screenTimeoutMs, screenMaxWidth, dedupeMs }
+    this.opts = { model, effort, maxOutputTokens, timeoutMs, screenTimeoutMs, screenMaxWidth, dedupeMs, quick, quickModel, quickTokens }
     this.records = new Map()
     this.current = null
     this.lastAuto = null
@@ -169,6 +194,30 @@ export class Assistant extends EventEmitter {
     r.answer.text = p.text
     if (p.hints.length) r.answer.hints = p.hints
     else delete r.answer.hints
+    if (p.guess) r.answer.guess = p.guess
+    else delete r.answer.guess
+  }
+
+  // 问一次模型，边出字边更新这条回答。prefix：前面已经写好的（第二段接在第一段后面）→ 写好的全文
+  async #stream(r, { prompt, messages, model, maxOutputTokens, prefix = '' }) {
+    const { signal } = r.ctrl
+    const join = (more) => (prefix ? `${prefix.trimEnd()} ${restOnly(more)}` : more)
+    const text = await this.complete({
+      model,
+      system: prompt.system,
+      messages,
+      effort: this.opts.effort,
+      maxOutputTokens,
+      timeoutMs: this.opts.timeoutMs,
+      signal,
+      onDelta: (full) => {
+        if (signal.aborted || r.finished) return
+        if (r.answer.timing.firstToken == null && full) r.answer.timing.firstToken = Math.round(performance.now() - r.t0)
+        this.#setText(r, noDashes(join(full)))
+        this.#emit(r)
+      },
+    })
+    return typeof text === 'string' && text.trim() ? noDashes(join(text)).trim() : ''
   }
 
   #public(r) {
@@ -237,6 +286,7 @@ export class Assistant extends EventEmitter {
         warning: null,
         cancelled: false,
         reason: input.reason,
+        mode: input.mode ?? 'meeting', // 「可能在问」前面写老师还是对方
         segIds: input.segIds ?? null, // 答的是哪几段字幕（主窗口点提问句时按它找回答）
         withScreen,
         startedAt: Date.now(),
@@ -263,36 +313,48 @@ export class Assistant extends EventEmitter {
       if (withScreen) this.prefetch = null
       const shotPromise = withScreen ? (pre ? this.#prefetched(pre, signal) : this.#shot(signal)) : null
       const prompt = answerMessages({ ...input, withScreen })
-      let messages = prompt.messages
+      let image = null
       if (shotPromise) {
         const shot = await shotPromise
         if (r.cancelled) return this.#public(r)
         if (shot.dataUrl) {
           r.answer.timing.screen = shot.ms ?? null
           if (shot.prefetched) r.answer.timing.screenPrefetched = true
-          messages = withImage(messages, shot.dataUrl)
+          image = shot.dataUrl
         } else if (shot.error && shot.error !== 'cancelled') r.answer.warning = shot.error
       }
       if (signal.aborted) throw signal.reason
       r.answer.timing.sent = elapsed()
       if (withScreen) this.#emit(r) // 截图好了：界面从「截图中」换成「等首字」
-      const text = await this.complete({
-        model: this.opts.model,
-        system: prompt.system,
-        messages,
-        effort: this.opts.effort,
-        maxOutputTokens: this.opts.maxOutputTokens,
-        timeoutMs: this.opts.timeoutMs,
-        signal,
-        onDelta: (full) => {
-          if (signal.aborted || r.finished) return
-          if (r.answer.timing.firstToken == null && full) r.answer.timing.firstToken = elapsed()
-          this.#setText(r, noDashes(full))
-          this.#emit(r)
-        },
-      })
+      const msgs = (p) => withImage(p.messages, image)
+      let text = ''
+      if (this.opts.quick) {
+        // 第一段：小模型、短上下文，先把要点和第一两句写出来；失败了就当没有，下面一次答完
+        const p1 = answerMessages({ ...input, withScreen, stage: 'quick' })
+        let first = ''
+        try {
+          first = endAtSentence(await this.#stream(r, { prompt: p1, messages: msgs(p1), model: this.opts.quickModel, maxOutputTokens: this.opts.quickTokens }))
+        } catch (e) {
+          if (r.cancelled || signal.aborted) throw e
+        }
+        if (r.cancelled) return this.#public(r)
+        if (parseAnswer(first).text.trim()) {
+          r.answer.timing.quick = elapsed()
+          // 第二段：完整上下文，接着第一段往下补全；没出来就留着第一段，提示一句
+          const said = parseAnswer(first)
+          const p2 = answerMessages({ ...input, withScreen, stage: 'rest', said: `${said.guess ? `${guessWho(input.mode)}可能在问：${said.guess}\n` : ''}${said.text}` })
+          try {
+            text = await this.#stream(r, { prompt: p2, messages: msgs(p2), model: this.opts.model, maxOutputTokens: this.opts.maxOutputTokens, prefix: first })
+          } catch (e) {
+            if (r.cancelled) return this.#public(r)
+            r.answer.warning = r.timedOut ? t('补全超时了，只有开头这几句') : t(`补全没出来，只有开头这几句：{0}`, chineseError(e, this.opts.timeoutMs))
+          }
+          text ||= first
+        } else r.answer.timing.firstToken = null
+      }
+      if (!text) text = await this.#stream(r, { prompt, messages: msgs(prompt), model: this.opts.model, maxOutputTokens: this.opts.maxOutputTokens })
       if (r.cancelled) return this.#public(r)
-      if (typeof text === 'string' && text.trim()) this.#setText(r, noDashes(text).trim())
+      if (text) this.#setText(r, text)
       if (r.answer.timing.firstToken == null && r.answer.text) r.answer.timing.firstToken = elapsed()
       if (!r.answer.text.trim()) r.answer.error = 'AI 没有给出回答，点「重新回答」再试一次'
     } catch (e) {

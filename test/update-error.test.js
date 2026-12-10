@@ -18,7 +18,7 @@ test('更新出错：新版的安装包（zip）404 说成「下载不到」，y
   assert.equal(updateError(NO_ZIP, '0.6.2'), '新版本 0.6.2 的安装包下载不到（404），过一会儿再试')
   assert.equal(updateError(NO_ZIP), '新版本的安装包下载不到（404），过一会儿再试')
   assert.equal(updateError('Cannot download "x.zip", status 503: Service Unavailable', '0.6.2'), '新版本 0.6.2 的安装包下载不到（503），过一会儿再试')
-  assert.equal(updateError(NO_YML, '0.6.2'), 'GitHub 上还没有能自动更新的新版本')
+  assert.equal(updateError(NO_YML, '0.6.2'), 'GitHub 上尚无可自动更新的新版本')
   assert.equal(updateError('HttpError: 404 Not Found'), 'HttpError: 404 Not Found', '别的 404 原样给')
   setUiLang('en')
   assert.equal(updateError(NO_ZIP, '0.6.2'), "The installer for version 0.6.2 can't be downloaded (404). Try again in a while")
@@ -27,7 +27,7 @@ test('更新出错：新版的安装包（zip）404 说成「下载不到」，y
 
 test('更新状态行：状态句和「不在应用程序文件夹」两句之间有句末标点', () => {
   setUiLang('zh')
-  assert.equal(joinSentences(t('更新出错：{0}', updateError(NO_YML)), APPS), `更新出错：GitHub 上还没有能自动更新的新版本。 ${APPS}`)
+  assert.equal(joinSentences(t('更新出错：{0}', updateError(NO_YML)), APPS), `更新出错：GitHub 上尚无可自动更新的新版本。 ${APPS}`)
   assert.equal(joinSentences('已是最新版本 0.6.1', '后一句。'), '已是最新版本 0.6.1。 后一句。')
   assert.equal(joinSentences('已有句号。', '后一句。'), '已有句号。 后一句。')
   assert.equal(joinSentences('只有一句', ''), '只有一句')

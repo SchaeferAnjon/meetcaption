@@ -263,7 +263,7 @@ function notesHarness({ replies, ready = true, everyMin = 2, flushRetryMs } = {}
     return typeof r === 'string' ? r : JSON.stringify(r)
   }
   const updates = []
-  const notes = new LiveNotes({ llm, llmStatus: () => ({ ready, reason: '还没登录' }), startedAt: START, everyMs: () => everyMin * 60_000, context: 'Intro ML', now: () => now, againMs: 0, flushRetryMs })
+  const notes = new LiveNotes({ llm, llmStatus: () => ({ ready, reason: '未登录' }), startedAt: START, everyMs: () => everyMin * 60_000, context: 'Intro ML', now: () => now, againMs: 0, flushRetryMs })
   notes.on('update', (u) => updates.push(u))
   const say = (sec, text) => notes.add({ startedAt: START + sec * 1000, speaker: '老师', text })
   return { notes, calls, updates, say, advance: (sec) => (now += sec * 1000), at: (sec) => (now = START + sec * 1000) }
@@ -427,7 +427,7 @@ test('LiveNotes: AI not ready pauses with one message; flush at the end sends wh
   off.say(6, sentence(10))
   assert.equal(off.calls.length, 0)
   assert.equal(off.updates.length, 1)
-  assert.match(off.updates[0].error, /实时笔记暂停了：还没登录/)
+  assert.match(off.updates[0].error, /实时笔记已暂停：未登录/)
   const h = notesHarness({ replies: [NOTE_A] })
   h.at(30)
   h.say(20, sentence(12)) // 不够一次常规更新
@@ -465,7 +465,7 @@ test('LiveNotes: the last update after the meeting is tried once more when it fa
   lim.say(5, sentence(400))
   await lim.notes.running
   assert.deepEqual(limits, ['usage-limit'])
-  assert.deepEqual(lim.updates.map((u) => u.error), ['实时笔记暂停了：这一场的 AI 用量到上限了'])
+  assert.deepEqual(lim.updates.map((u) => u.error), ['实时笔记已暂停：这一场的 AI 用量到上限了'])
   lim.at(200)
   lim.say(190, sentence(400))
   assert.equal(lim.notes.tick(), null)
@@ -574,7 +574,7 @@ test('exportNotesTo: note named by date and title, referenced and leftover slide
   // 再导出一次覆盖同一个文件
   exportNotesTo({ session, sessionDir, dir: out })
   assert.equal(fs.readdirSync(out).length, 2)
-  assert.throws(() => exportNotesTo({ session: { ...session, summary: null }, sessionDir, dir: out }), /还没生成课堂笔记/)
+  assert.throws(() => exportNotesTo({ session: { ...session, summary: null }, sessionDir, dir: out }), /尚未生成课堂笔记/)
   assert.equal(notesFileName(session), '课堂笔记.md')
   assert.equal(notesFileName({ mode: 'meeting' }), '会议纪要.md')
   fs.rmSync(tmp, { recursive: true, force: true })

@@ -162,14 +162,14 @@ function wireEvents() {
     state.video = { running: false, done: d, poster: state.video?.poster }
     emit('video')
     // 在首页时顶上的绿卡就是提示，不再弹第二份
-    if (router.current?.name !== 'home') ui.toast({ title: t(`「{0}」处理好了`, d.name), type: 'success', duration: 8000, action: { label: t('打开'), onClick: () => (dismissVideoJob(), go('meeting', { id: d.sessionId })) } })
+    if (router.current?.name !== 'home') ui.toast({ title: t(`「{0}」已处理`, d.name), type: 'success', duration: 8000, action: { label: t('打开'), onClick: () => (dismissVideoJob(), go('meeting', { id: d.sessionId })) } })
   })
   subscribe('video:failed', (f) => {
     if (f.sessionId) state.summaries.delete(f.sessionId)
     state.video = f.cancelled ? { running: false } : { running: false, failed: f }
     emit('video')
     if (f.cancelled) ui.toast({ title: t('已取消处理') })
-    else if (f.code === 'no-balance') addNotice('error', f.error, { code: 'video-error', actions: [{ label: t('买场次'), run: () => call('showPricing') }] })
+    else if (f.code === 'no-balance') addNotice('error', f.error, { code: 'video-error', actions: [{ label: t('购买场次'), run: () => call('showPricing') }] })
   })
   subscribe('video:open', ({ sessionId }) => sessionId && (dismissVideoJob(), go('meeting', { id: sessionId })))
   // meetcaption://open（画布笔记、画布今日里点 ▶ 时间）：打开那一场，at 是第几秒
@@ -309,6 +309,7 @@ async function boot() {
   state.onboarding = init.onboarding ?? {}
   onUpdateState(init.update)
   state.llm = init.llm ?? null
+  state.askAgent = Boolean(init.askAgent)
   state.chatgpt = init.chatgpt ?? null
   state.hotkey = init.hotkey ?? state.hotkey
   state.overlay = init.overlay ?? state.overlay

@@ -59,8 +59,8 @@ test('会员服务器的用量上限映射成 usage-limit（不重试、不说�
       assert.equal(e.retryable, false, p)
       assert.doesNotMatch(e.message, /频繁|Key 无效/, p)
     }
-    assert.match((await call('/session-ai-limit')).message, /这一场的 AI 用量到上限了.*下一场重新计算/)
-    assert.match((await call('/exhausted')).message, /会员时间用完了.*买了场次/)
+    assert.match((await call('/session-ai-limit')).message, /本场的 AI 用量已达上限.*下一场重新计算/)
+    assert.match((await call('/exhausted')).message, /会员时间已用完.*购买场次/)
     const bad = await call('/bad-session')
     assert.equal(bad.code, 'auth-expired')
     assert.equal(bad.status, 401)
@@ -129,7 +129,7 @@ test('纪要写到一半被截断：半截先存下，再报「内容被截断�
     throw Object.assign(new LlmError('incomplete', '内容被截断：超过了 AI 服务一次能写的长度'), { partial })
   }
   const sum = new Summarizer({ store, projects: ps, llm: cutAt('## 一句话总结\n迁移下周五完成。\n## 讨论'), aiStatus: () => ({ ready: true }) })
-  await assert.rejects(sum.generate(s.id), /内容被截断.*前面写好的部分已经存下/)
+  await assert.rejects(sum.generate(s.id), /内容被截断.*已生成的部分已保存/)
   assert.equal(store.load(s.id).summary.markdown, '## 一句话总结\n迁移下周五完成。\n## 讨论')
   const empty = new Summarizer({ store, projects: ps, llm: cutAt(''), aiStatus: () => ({ ready: true }) })
   await assert.rejects(empty.generate(s.id), (e) => e.message === '内容被截断：超过了 AI 服务一次能写的长度')
@@ -189,6 +189,6 @@ test('引擎：自带 Key 的 402（余额不足）这一场停发译文、提�
     await engine.stop()
     return got
   }
-  assert.deepEqual(await notices('deepseek'), ['翻译和实时笔记这一场先停了：AI 服务账户余额不足，去充值（402）：Insufficient Balance'])
+  assert.deepEqual(await notices('deepseek'), ['本场翻译和实时笔记已暂停：AI 服务账户余额不足，去充值（402）：Insufficient Balance'])
   assert.deepEqual(await notices('member'), [])
 })

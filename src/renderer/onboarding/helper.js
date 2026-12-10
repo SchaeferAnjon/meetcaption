@@ -14,14 +14,14 @@ function render() {
   let t1
   let t2
   if (kind === 'mic') {
-    t1 = t('在左边列表里打开开关')
+    t1 = t('在左侧列表中打开开关')
     t2 = t('麦克风不能拖，打开「{0}」的开关就行。', appName)
   } else if (dragged) {
-    t1 = t('松开在列表里就加上了')
+    t1 = t('松开以添加到列表')
     t2 = kind === 'sys' ? t('系统接着会问要不要重开：录屏也要的话先点「{0}」，拖完录屏再一起重开。', N.later) : t('系统接着会问要不要重开：点「{0}」，引导会回到这一步。', N.quit)
   } else {
     t1 = t('把 {0} 拖进「{1}」', appName, kind === 'sys' ? N.audio : N.screen)
-    t2 = kind === 'sys' ? t('拖进去开关就打开了，macOS 可能接着请你重开一次。') : t('拖进去开关就打开了，再按系统提示重开一次。')
+    t2 = kind === 'sys' ? t('拖入后开关即打开，macOS 可能会要求重新打开一次。') : t('拖入后开关即打开，再按系统提示重新打开一次。')
   }
   const img = el('img', { src: '../../assets/icon.png', alt: 'MeetCaption', draggable: kind === 'mic' ? 'false' : 'true' })
   const box = el('div.hp-icon', { class: kind === 'mic' ? 'is-plain' : '', title: kind === 'mic' ? '' : t('按住图标，往左拖进系统设置的列表') }, img)
@@ -36,7 +36,7 @@ function render() {
   document.getElementById('hp').replaceChildren(
     box,
     el('div.hp-text', {}, el('div.hp-t1', {}, dragged ? icon('check', 14) : el('span.nudge', {}, icon('arrow-left', 14)), el('span', { text: t1 })), el('div.hp-t2', { text: t2 })),
-    el('button.hp-x', { type: 'button', 'aria-label': t('关掉'), onClick: () => api.showDragHelper() }, icon('x', 13)),
+    el('button.hp-x', { type: 'button', 'aria-label': t('关闭'), onClick: () => api.showDragHelper() }, icon('x', 13)),
   )
 }
 

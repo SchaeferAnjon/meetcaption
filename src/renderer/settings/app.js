@@ -105,7 +105,7 @@ function buildGeneral() {
     P.section(
       t('首次引导'),
       null,
-      P.row('', el('div.form-inline', {}, el('button.btn', { type: 'button', onClick: () => api.openOnboarding() }, icon('play', 14), el('span', { text: t('再走一遍引导') })), el('button.btn.btn-ghost', { type: 'button', onClick: () => api.openGuide() }, el('span', { text: t('看主窗口导览') }))), t('引导：授权、语言、试听、声纹再走一遍。导览：在主窗口上指一遍开始会议、字幕、答题卡和语言按钮。')),
+      P.row('', el('div.form-inline', {}, el('button.btn', { type: 'button', onClick: () => api.openOnboarding() }, icon('play', 14), el('span', { text: t('再走一遍引导') })), el('button.btn.btn-ghost', { type: 'button', onClick: () => api.openGuide() }, el('span', { text: t('查看主窗口导览') }))), t('引导：授权、语言、试听、声纹再走一遍。导览：在主窗口上指一遍开始会议、字幕、答题卡和语言按钮。')),
     ),
   ]
 }
@@ -118,9 +118,9 @@ function updateError(msg, version = '') {
   const down = m.match(/Cannot download .*status (\d{3})/i)
   if (down) return version ? t('新版本 {0} 的安装包下载不到（{1}），过一会儿再试', version, down[1]) : t('新版本的安装包下载不到（{0}），过一会儿再试', down[1])
   // GitHub 上最新的那一版没带 latest-mac.yml / latest.yml（0.5.9 就没有）
-  if (/Cannot find channel/i.test(m)) return t('GitHub 上还没有能自动更新的新版本')
+  if (/Cannot find channel/i.test(m)) return t('GitHub 上尚无可自动更新的新版本')
   if (/read-only/i.test(m)) return t('应用在只读的位置（比如直接从安装包里打开），装不上新版本')
-  if (/net::|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|getaddrinfo|socket hang up/i.test(m)) return t('连不上 GitHub，过一会儿会再查')
+  if (/net::|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|getaddrinfo|socket hang up/i.test(m)) return t('无法连接 GitHub，稍后自动重试')
   return m
 }
 
@@ -156,7 +156,7 @@ function buildUpdate() {
       idle: t('当前版本 {0}', init.version),
       checking: t('正在检查…'),
       downloading: t('正在下载新版本 {0}，{1}%', st.version, st.percent ?? 0),
-      ready: t('新版本 {0} 已下载好，重启就能用。', st.version),
+      ready: t('新版本 {0} 已下载，重启后即可使用。', st.version),
       latest: t('已是最新版本 {0}，{1} 查过', init.version, when(st.checkedAt)),
       error: t('更新出错：{0}', updateError(manualError || st.error, st.version)),
     }[st.phase]
@@ -187,7 +187,7 @@ function buildUpdate() {
   return P.section(
     t('更新'),
     null,
-    P.row(t('自动更新'), toggleLine('autoUpdate', t('自动检查并下载新版本')), t('有新版本时在后台下载，下好后提示你重启；正在记录时不会重启。不点重启也行，下次退出时自动装上。')),
+    P.row(t('自动更新'), toggleLine('autoUpdate', t('自动检查并下载新版本')), t('有新版本时在后台下载，下载完成后提示重启；正在记录时不会重启。也可在下次退出时自动安装。')),
     P.row('', [line, el('div.form-inline', {}, check, install)]),
   )
 }
@@ -216,14 +216,14 @@ function buildAi() {
   P.showWhen(testRow, (s) => s.llmProvider !== 'chatgpt')
   return [
     memberNote('AI'),
-    P.section(t('AI 服务'), t('翻译、术语解释、会后纪要和 AI 答题都用它。每家的 Key 分开存，换来换去不会丢。'), P.providerPicker({ recommend: null }), ...P.providerSetup(), testRow),
+    P.section(t('AI 服务'), t('翻译、术语解释、会后纪要和 AI 答题都使用它。每个服务的 Key 分开保存，切换时不会丢失。'), P.providerPicker({ recommend: null }), ...P.providerSetup(), testRow),
     P.section(
       t('模型'),
-      t('一般不用改。换服务时自动换成那家的推荐模型；想换别的，点输入框右边的箭头从那家的模型里选，也可以直接填模型名。翻译和答题会关掉模型的思考，纪要照常思考。'),
+      t('一般无需修改。更换服务时自动改用该服务的推荐模型；如需其他模型，点输入框右侧的箭头从该服务的模型中选择，也可直接填写模型名。翻译和答题会关闭模型的思考，纪要照常思考。'),
       P.row('', modelsLine),
       P.row(t('翻译和术语'), modelField('llmFastModel', { label: t('翻译和术语模型') }), t('要快，每句话都会用一次。')),
       P.row(t('会后纪要'), modelField('llmSummaryModel', { label: t('纪要模型') }), t('要准，一场会用一次。')),
-      P.row(t('AI 答题'), modelField('llmAnswerModel', { placeholder: t('留空自动选'), label: t('答题模型') }), t('留空时 ChatGPT 账号用 gpt-5.6-terra，其他服务跟翻译模型一样。')),
+      P.row(t('AI 答题'), modelField('llmAnswerModel', { placeholder: t('留空自动选'), label: t('答题模型') }), t('留空时 ChatGPT 账户使用 gpt-5.6-terra，其他服务与翻译模型相同。')),
     ),
   ]
 }
@@ -277,7 +277,7 @@ function buildAsr() {
   P.watch((s) => {
     engineHint.textContent =
       s.engine === 'local'
-        ? t('在这台电脑上识别，免费，不用联网，也不用填 Key。中文、英文和中英夹杂都能认，说完一个词约半秒出字。专有名词偶尔听错，AI 纠错会按项目术语改回来。')
+        ? t('在本机识别，免费，无需联网，也无需填写 Key。可识别中文、英文和中英夹杂，说完一个词约半秒出字。专有名词偶尔识别错误，AI 纠错会按项目术语改正。')
         : s.engine === 'soniox'
           ? t('Soniox 实时识别，60 种语言，中英文和外语都比豆包准，按连接时长计费。在 console.soniox.com 注册拿 API Key。')
           : s.engine === 'volc'
@@ -287,7 +287,7 @@ function buildAsr() {
   const openaiRows = el(
     'div',
     {},
-    P.row('OpenAI API Key', P.textInput('openaiKey', { secret: true, trim: true, placeholder: 'sk-…', label: 'OpenAI API Key' }), t('和「账号与 AI」里是同一个 Key。')),
+    P.row('OpenAI API Key', P.textInput('openaiKey', { secret: true, trim: true, placeholder: 'sk-…', label: 'OpenAI API Key' }), t('与「账户与 AI」中是同一个 Key。')),
     P.row(
       t('出字速度'),
       P.selectField(
@@ -352,10 +352,10 @@ function buildAsr() {
 }
 
 function buildVoiceprint() {
-  const micOff = P.callout('warn', 'mic-off', t('麦克风没打开'), t('「麦克风」里没打开「同时记录我说的话」，开会时用不上声纹。'), el('button.btn.btn-sm', { type: 'button', onClick: () => go('mic') }, t('去打开')))
+  const micOff = P.callout('warn', 'mic-off', t('麦克风未打开'), t('「麦克风」中未打开「同时记录我说的话」，开会时无法使用声纹。'), el('button.btn.btn-sm', { type: 'button', onClick: () => go('mic') }, t('打开')))
   P.showWhen(micOff, (s) => !s.captureMic)
   return [
-    P.section(t('我的声纹'), t('录 30 秒你的声音，软件就能分清哪句是你说的、哪句是对方说的。开外放时串进麦克风的对方声音也能滤掉。声纹只存在这台电脑上。'), micOff, P.voiceprintRecorder()),
+    P.section(t('我的声纹'), t('录制 30 秒你的声音，应用就能分清哪句是你说的、哪句是对方说的。外放时串入麦克风的对方声音也能过滤。声纹只保存在本机。'), micOff, P.voiceprintRecorder()),
     P.section(
       t('高级'),
       null,
@@ -373,7 +373,7 @@ function buildAssist() {
   const renderAiWarn = () => {
     const bad = llm && llm.ready === false
     aiWarn.hidden = !bad
-    if (bad) aiWarn.replaceChildren(P.callout('warn', 'triangle-alert', t('AI 服务还没准备好'), llm.reason || t('先在「账号与 AI」里登录或填 Key。'), el('button.btn.btn-sm', { type: 'button', onClick: () => go('ai') }, t('去设置'))))
+    if (bad) aiWarn.replaceChildren(P.callout('warn', 'triangle-alert', t('AI 服务尚未就绪'), llm.reason || t('请先在「账户与 AI」中登录或填写 Key。'), el('button.btn.btn-sm', { type: 'button', onClick: () => go('ai') }, t('打开设置'))))
   }
   aiWarnRender = renderAiWarn
   renderAiWarn()
@@ -381,8 +381,8 @@ function buildAssist() {
   const screenWarn = P.callout(
     'warn',
     'monitor',
-    t('还没有屏幕录制权限'),
-    t('去「系统设置 → 隐私与安全性 → 录屏与系统录音」打开「会议字幕」，重启应用后生效。没开也能回答，只是不带截图。'),
+    t('尚无屏幕录制权限'),
+    t('在「系统设置 → 隐私与安全性 → 录屏与系统录音」中打开「会议字幕」，重启应用后生效。未打开时也可回答，只是不带截图。'),
     el('button.btn.btn-sm', { type: 'button', onClick: () => api.openPrivacy('screen') }, t('打开系统设置')),
   )
   screenWarn.hidden = true
@@ -394,7 +394,7 @@ function buildAssist() {
   const dep = el(
     'div',
     {},
-    P.row(t('自动回答'), toggleLine('assist.auto', t('对方问完就自动回答')), t('关掉后，只在按快捷键时回答。')),
+    P.row(t('自动回答'), toggleLine('assist.auto', t('对方问完就自动回答')), t('关闭后，仅在按快捷键时回答。')),
     P.row(t('面试时自动回答'), toggleLine('assist.autoInterview', t('面试官问完就自动回答')), t('和开会分开设。开会、面试途中在 AI 回答栏顶上也能直接开关。')),
     P.row(t('屏幕截图'), [toggleLine('assist.withScreen', t('回答时附上当前屏幕截图')), screenWarn], t('讲 PPT 或共享屏幕时对方问「这一块怎么做的」，AI 能看到你屏幕上的内容。截图只发给 AI 服务，不保存。')),
     P.row(
@@ -441,7 +441,7 @@ function buildAssist() {
 function buildOverlay() {
   const editBtn = el('button.btn', { type: 'button' })
   const renderEdit = () => {
-    editBtn.replaceChildren(icon(overlayState.editMode ? 'check' : 'pencil', 14), el('span', { text: overlayState.editMode ? t('调整好了') : t('调整位置') }))
+    editBtn.replaceChildren(icon(overlayState.editMode ? 'check' : 'pencil', 14), el('span', { text: overlayState.editMode ? t('已调整') : t('调整位置') }))
     editBtn.classList.toggle('btn-primary', Boolean(overlayState.editMode))
   }
   editBtn.addEventListener('click', () => api.editOverlay(!overlayState.editMode))
@@ -454,7 +454,7 @@ function buildOverlay() {
   const target = P.selectField('translateTarget', TARGET_LANGS, { label: t('翻译成'), width: 140 })
   const targetWrap = el('span.form-inline', {}, el('span.text-2', { text: t('翻成') }), target)
   P.enableWhen(targetWrap, (s) => s.translate)
-  const trRow = P.row(t('译文'), toggleLine('overlay.showTranslation', t('在字幕里显示')), t('关掉后译文只在主窗口的实时记录里显示。'))
+  const trRow = P.row(t('译文'), toggleLine('overlay.showTranslation', t('在字幕中显示')), t('关闭后译文只在主窗口的实时记录中显示。'))
   P.enableWhen(trRow.querySelector('.form-control'), (s) => s.translate)
 
   // 意群颜色的两种样子：并排两张小预览，点哪张就用哪种
@@ -485,7 +485,7 @@ function buildOverlay() {
     P.section(
       t('双语对照'),
       t('每句原文下面紧跟它的译文，一句一对。按意群（主干、从句、介词短语）分色，原文片段和它的译文用同一种颜色；难词在两边都画虚线，悬停任一边都能看解释。字幕窗、主窗口的实时记录和字幕记录都一样。'),
-      P.row(t('意群颜色对照'), toggleLine('display.chunkColors', t('按意群给中英文上同样的颜色')), t('关掉就是单色，翻译时也不再让 AI 额外做意群对齐。')),
+      P.row(t('意群颜色对照'), toggleLine('display.chunkColors', t('按意群给中英文上同样的颜色')), t('关闭后为单色，翻译时也不再让 AI 额外做意群对齐。')),
       styleRow,
     ),
     P.section(
@@ -499,7 +499,7 @@ function buildOverlay() {
     ),
     P.section(
       t('翻译和术语'),
-      t('都用「账号与 AI」里的服务，每说完一句翻一句，一般比原文晚 2 到 5 秒出现。对方提问时先出答案，这句的译文再晚一两秒。'),
+      t('都使用「账户与 AI」中的服务，每说完一句翻译一句，一般比原文晚 2 到 5 秒显示。对方提问时先显示答案，这句的译文再晚一两秒。'),
       P.row(t('翻译'), el('div.form-inline', {}, toggleLine('translate', t('翻译对方说的话')), targetWrap)),
       trRow,
       P.row(t('术语解释'), toggleLine('terms.enabled', t('专业词加虚线，悬停看解释')), t('鼠标停在字幕里的专业词上，弹出一句解释（用「翻译成」的语言）。主窗口的实时记录里也一样。')),
@@ -525,11 +525,11 @@ function buildHotkeys() {
   return [
     P.section(
       t('全局快捷键'),
-      t('在任何程序里都能用，包括会议软件全屏时。点一下快捷键，再按新的组合；按 Delete 不用这个快捷键。'),
+      t('在任何应用中均可使用，包括会议应用全屏时。点击快捷键，再按新的组合键；按 Delete 取消此快捷键。'),
       P.row(t('显示 / 隐藏'), P.hotkeyRecorder('hotkeyToggle', { def: 'CommandOrControl+Alt+S', label: t('显示 / 隐藏字幕') }), t('字幕窗和答题框一起显示或隐藏。')),
-      P.row(t('开始 / 停止记录'), P.hotkeyRecorder('hotkeyRecord', { def: 'CommandOrControl+Alt+R', label: t('开始 / 停止记录') }), t('不用切回主窗口：没在记录就在当前项目里开始，正在记录就停止。')),
+      P.row(t('开始 / 停止记录'), P.hotkeyRecorder('hotkeyRecord', { def: 'CommandOrControl+Alt+R', label: t('开始 / 停止记录') }), t('无需切回主窗口：未在记录时在当前项目中开始，正在记录时停止。')),
       P.row(t('回答刚才的问题'), P.hotkeyRecorder('assist.hotkeyAsk', { def: 'CommandOrControl+Alt+A', label: t('回答刚才的问题') }), askHint),
-      P.row(t('截取画面'), P.hotkeyRecorder('class.hotkeySlide', { def: 'CommandOrControl+Alt+P', label: t('截取画面') }), t('记录时把当前屏幕（会上共享的内容、网课课件）存进这场会议，开会和上课都能用。')),
+      P.row(t('截取画面'), P.hotkeyRecorder('class.hotkeySlide', { def: 'CommandOrControl+Alt+P', label: t('截取画面') }), t('记录时将当前屏幕（会上共享的内容、网课课件）保存到这场会议，开会和上课均可使用。')),
       P.row(t('开始 / 停止录屏'), P.hotkeyRecorder('hotkeyScreen', { def: 'CommandOrControl+Alt+M', label: t('开始 / 停止录屏') }), t('记录时按一下开始录鼠标所在的那块屏幕，再按一下停止；录下的视频和这场的记录放在同一个文件夹里。')),
     ),
     P.section(
@@ -537,14 +537,14 @@ function buildHotkeys() {
       t('会议字幕的主窗口在最前面时才有效，改法同上。'),
       appKey('palette', t('命令面板'), 'CommandOrControl+K', t('搜项目、会议和待办，切换项目，执行命令。')),
       appKey('settings', t('打开设置'), 'CommandOrControl+,'),
-      appKey('start', t('开始记录'), 'CommandOrControl+Shift+R', t('在当前项目里开始；已经在记录就回到记录页。')),
+      appKey('start', t('开始记录'), 'CommandOrControl+Shift+R', t('在当前项目中开始；正在记录时返回记录页。')),
       appKey('live', t('回到正在进行的记录'), 'CommandOrControl+0'),
-      appKey('ask', t('问 AI'), 'CommandOrControl+J', t('在记录页和记录详情里：打开「问 AI」，光标放进输入框。')),
+      appKey('ask', t('问 AI'), 'CommandOrControl+J', t('在记录页和记录详情中：打开「问 AI」，光标置于输入框。')),
       appKey('newProject', t('新建项目'), 'CommandOrControl+N'),
       appKey('home', t('首页'), 'CommandOrControl+1'),
       appKey('todos', t('待办'), 'CommandOrControl+2'),
       appKey('back', t('返回上一页'), 'CommandOrControl+['),
-      appKey('sidebar', t('收起 / 展开侧栏'), 'CommandOrControl+\\'),
+      appKey('sidebar', t('显示 / 隐藏侧栏'), 'CommandOrControl+\\'),
     ),
   ]
 }
@@ -555,7 +555,7 @@ function buildClass() {
   const dirBox = el('div.path.mono.selectable')
   P.watch((s) => {
     const d = s.class?.exportDir || ''
-    dirBox.textContent = d || t('还没选。导出时会让你选一个文件夹，之后默认打开上次选的。')
+    dirBox.textContent = d || t('未选择。导出时会要求选择文件夹，之后默认打开上次选择的。')
     dirBox.classList.toggle('is-empty', !d)
     clear.hidden = !d
   })
@@ -573,7 +573,7 @@ function buildClass() {
           ],
           { label: t('默认声音来源') },
         ),
-        t('老师在教室里讲就用麦克风听；看网课就听电脑里的声音。每个项目可以在「资料」里单独设，开始前在下拉里也能临时换。'),
+        t('老师在教室讲课时使用麦克风；看网课时使用电脑声音。每个项目可在「资料」中单独设置，开始前也可在下拉菜单中临时更换。'),
       ),
       P.row(
         t('实时笔记'),
@@ -592,7 +592,7 @@ function buildClass() {
     P.section(
       t('截取画面'),
       null,
-      P.row(t('快捷键'), P.hotkeyRecorder('class.hotkeySlide', { def: 'CommandOrControl+Alt+P', label: t('截取画面') }), t('上课记录时按一下，把当前屏幕（网课的课件）存进这节课的文件夹。实时记录里会出现缩略图，课堂笔记会在对应的位置引用它。主窗口里也有「截取画面」按钮。')),
+      P.row(t('快捷键'), P.hotkeyRecorder('class.hotkeySlide', { def: 'CommandOrControl+Alt+P', label: t('截取画面') }), t('上课记录时按下，将当前屏幕（网课的课件）保存到这节课的文件夹。实时记录中会显示缩略图，课堂笔记会在对应位置引用。主窗口中也有「截取画面」按钮。')),
     ),
     P.section(t('导出'), null, P.row(t('笔记库文件夹'), [dirBox, el('div.form-inline', {}, pick, clear)], t('在课堂记录里点「导出到笔记库」，选文件夹时默认打开这里；课堂笔记.md 和用到的截图会拷过去，文件名带日期和标题。比如选 Obsidian 库里的课程目录。'))),
   ]
@@ -622,7 +622,7 @@ const PERM_TAG = {
   granted: ['tag-ok', t('已允许')],
   denied: ['tag-warn', t('被拒绝了')],
   restricted: ['tag-warn', t('被系统限制')],
-  'not-determined': ['tag-warn', t('还没允许')],
+  'not-determined': ['tag-warn', t('未允许')],
 }
 
 // 一行权限：状态标签 + 按钮。没问过点「允许」弹系统框；被拒过只能去系统设置里打开
@@ -657,7 +657,7 @@ function buildPermissions() {
     // 屏幕录制在这次打开设置以后才给的，要重启才生效：这时才出「重启」
     const wasOff = perms.screen !== 'granted'
     const restart = el('button.btn.btn-sm', { type: 'button', onClick: () => P.call('relaunch') }, icon('refresh-cw', 13), el('span', { text: t('重启生效') }))
-    const screen = permRow(t('屏幕录制'), 'screen', t('AI 答题时带上屏幕截图、记录时截取画面。在系统设置里打开以后，要重启会议字幕才生效。'), { extra: restart, renderExtra: (st) => (restart.hidden = !(wasOff && st === 'granted')) })
+    const screen = permRow(t('屏幕录制'), 'screen', t('AI 答题时附带屏幕截图、记录时截取画面。在系统设置中打开后，需重启会议字幕才生效。'), { extra: restart, renderExtra: (st) => (restart.hidden = !(wasOff && st === 'granted')) })
     rows.push(screen)
     extra.push(
       P.row(
@@ -669,7 +669,7 @@ function buildPermissions() {
           el('button.btn.btn-sm', { type: 'button', onClick: () => P.call('requestPermission', 'systemAudio') }, t('允许')),
           el('button.btn.btn-sm', { type: 'button', onClick: () => api.openPrivacy('screen') }, icon('external-link', 13), el('span', { text: t('打开系统设置') })),
         ),
-        t('抓会议软件里对方的声音。macOS 没有办法查它给没给：点「允许」时系统会弹框；以前点过不允许，就在「录屏与系统录音」里打开「会议字幕」。'),
+        t('录制会议应用中对方的声音。macOS 无法检测是否已授权：点「允许」时系统会弹框；之前点过不允许的，在「录屏与系统录音」中打开「会议字幕」。'),
       ),
     )
   }
@@ -692,7 +692,7 @@ async function refreshPerms() {
 function buildMic() {
   micSelect = P.selectField('micDeviceId', [{ value: '', label: t('系统默认') }], { width: 280, label: t('麦克风') })
   navigator.mediaDevices?.addEventListener?.('devicechange', refreshMics)
-  const vpHint = P.callout('accent', 'fingerprint-pattern', t('还没录声纹'), t('录 30 秒，就能分清你和对方，外放时串进来的声音也能滤掉。'), el('button.btn.btn-sm.btn-primary', { type: 'button', onClick: () => go('voiceprint') }, t('去录声纹')))
+  const vpHint = P.callout('accent', 'fingerprint-pattern', t('未录制声纹'), t('录 30 秒，就能分清你和对方，外放时串进来的声音也能滤掉。'), el('button.btn.btn-sm.btn-primary', { type: 'button', onClick: () => go('voiceprint') }, t('录制声纹')))
   const renderVpHint = () => (vpHint.hidden = !(P.get('captureMic') && P.voiceprint() && !P.voiceprint().enrolled && !P.voiceprint().unsupported))
   P.watch(renderVpHint)
   P.onVoiceprint(renderVpHint)
@@ -761,7 +761,7 @@ function buildMember() {
             {},
             el('span.form-hint', { text: t('授权码') }),
             el('code.selectable', { text: info.code }),
-            el('button.btn.btn-sm.btn-ghost', { type: 'button', onClick: () => navigator.clipboard.writeText(info.code).then(() => ui.toast({ title: t('授权码已复制'), type: 'success' })) }, icon('copy', 13), el('span', { text: t('复制') })),
+            el('button.btn.btn-sm.btn-ghost', { type: 'button', onClick: () => navigator.clipboard.writeText(info.code).then(() => ui.toast({ title: t('授权码已拷贝'), type: 'success' })) }, icon('copy', 13), el('span', { text: t('拷贝') })),
           ),
           el('div.form-hint', { text: t(`用在 {0} 台电脑上，最多 2 台。`, info.devices ?? 1) }),
         )
@@ -789,11 +789,11 @@ function buildMember() {
             {
               type: 'button',
               onClick: async () => {
-                if (!(await ui.confirm({ title: t('解绑这台电脑？'), message: t('这台电脑不再用这个授权码。授权码在别的电脑上照常用，以后输码还能再绑回来。'), okLabel: t('解绑') }))) return
+                if (!(await ui.confirm({ title: t('解绑本机？'), message: t('本机将不再使用此授权码。授权码在其他电脑上照常可用，之后输入授权码可重新绑定。'), okLabel: t('解绑') }))) return
                 await P.call('memberUnbind')
               },
             },
-            el('span', { text: t('解绑这台电脑') }),
+            el('span', { text: t('解绑本机') }),
           )
         : null,
     )
@@ -801,14 +801,14 @@ function buildMember() {
   }
   renderMember()
 
-  const own = P.callout(null, 'key-round', t('正在用自带 Key'), t('识别和 AI 用你在「账号与 AI」「语音识别」里配的服务，不经过我们，不扣场次。'))
+  const own = P.callout(null, 'key-round', t('正在用自带 Key'), t('识别和 AI 使用你在「账户与 AI」「语音识别」中配置的服务，不经过我们，不扣场次。'))
   P.showWhen(own, (s) => s.plan === 'own')
   const memberRows = [
     P.row(t('剩余场次'), box),
     P.row(t('识别'), P.segField('memberAsr', [
       { value: 'cloud', label: t('云识别（Soniox）'), icon: 'audio-lines' },
       { value: 'local', label: t('本地识别'), icon: 'monitor' },
-    ], { label: t('会员用哪种识别') }), t('云识别更准，专有名词少听错；本地识别在电脑上跑、断网也能用。两种都按场算，AI 照样能用。')),
+    ], { label: t('会员用哪种识别') }), t('云识别更准确，专有名词识别错误更少；本地识别在本机运行，离线也可用。两种都按场计费，AI 均可使用。')),
   ]
   for (const r of memberRows) P.showWhen(r, (s) => s.plan === 'member')
   return [
@@ -822,7 +822,7 @@ function buildMember() {
       own,
       ...memberRows,
     ),
-    P.section(t('授权码'), t('在别的电脑上买过，或者官网买的：输入授权码，这台电脑就用那里的场次。'), P.row('', el('div.form-inline', {}, codeInput, activate), codeOut)),
+    P.section(t('授权码'), t('在其他电脑上或官网购买过：输入授权码，本机即可使用那些场次。'), P.row('', el('div.form-inline', {}, codeInput, activate), codeOut)),
   ]
 }
 
@@ -839,7 +839,7 @@ function buildAbout() {
     stopKbd.replaceChildren(k(s.hotkeyRecord))
   })
   const steps = [
-    [t('在主窗口选好项目，点「开始会议」，或者在会议软件里直接按 '), recordKbd, t('。对方说话时屏幕下方就会出字幕，每句都会存档。')],
+    [t('在主窗口选择项目，点击「开始会议」，或在会议应用中直接按 '), recordKbd, t('。对方说话时屏幕下方就会出字幕，每句都会存档。')],
     [t('按 '), toggleKbd, t(' 随时隐藏或显示字幕和答题框；对方问了问题没自动回答时，按 '), askKbd, t('。')],
     [t('会议结束点「停止」或再按一次 '), stopKbd, t('，在会议详情里生成纪要，待办和 DDL 会按项目归好。所有快捷键都能在「快捷键」里改。')],
     [t('共享屏幕、录屏时，对方看不到字幕和答题框。')],
@@ -850,7 +850,7 @@ function buildAbout() {
         'warn',
         'info',
         t('这是 Intel 芯片版，在 Apple 芯片的 Mac 上要靠 Rosetta 转译运行'),
-        t('去官网换成 Apple 芯片版，会更省电、更快。会议记录和设置都不用动，装好直接覆盖。'),
+        t('从官网下载 Apple 芯片版，更省电、更快。会议记录和设置无需改动，安装后直接覆盖。'),
         el('button.btn.btn-sm', { type: 'button', onClick: () => api.openExternal(SITE_URL) }, icon('external-link', 13), el('span', { text: t('下载 Apple 芯片版') })),
       )
     : null
@@ -866,13 +866,13 @@ function buildAbout() {
       t('数据'),
       null,
       P.row(t('会议和项目'), [pathBox(() => P.get('saveDir') || sessionsDir), el('div.form-inline', {}, el('button.btn.btn-sm', { type: 'button', onClick: () => api.openFolder(null) }, icon('external-link', 13), el('span', { text: t('打开') })))], t('都是普通文件夹和 Markdown，Word、记事本都能打开。')),
-      P.row(t('声纹和登录'), el('span.text-2.plain-line', { text: t('只存在这台电脑上，不会上传。') })),
+      P.row(t('声纹和登录'), el('span.text-2.plain-line', { text: t('只保存在本机，不会上传。') })),
     ),
     P.section(
       t('使用说明'),
       null,
       el('ol.howto', {}, ...steps.map((parts) => el('li', {}, ...parts))),
-      el('div.form-inline.howto-actions', {}, el('button.btn', { type: 'button', onClick: () => api.openGuide() }, icon('play', 14), el('span', { text: t('看主窗口导览') }))),
+      el('div.form-inline.howto-actions', {}, el('button.btn', { type: 'button', onClick: () => api.openGuide() }, icon('play', 14), el('span', { text: t('查看主窗口导览') }))),
     ),
   ]
 }
@@ -884,9 +884,9 @@ function buildAboutUs() {
       t('官网'),
       null,
       P.row(
-        t('软件官网'),
+        t('官网'),
         [value(APPS_URL), el('div.form-inline', {}, el('button.btn.btn-sm', { type: 'button', onClick: () => api.openExternal(APPS_URL) }, icon('external-link', 13), el('span', { text: t('打开') })))],
-        t('这个网站列着我们做的所有软件。'),
+        t('此网站列出了我们开发的所有应用。'),
       ),
     ),
     P.section(
@@ -900,7 +900,7 @@ function buildAboutUs() {
             'div.form-inline',
             {},
             el('button.btn.btn-sm', { type: 'button', onClick: () => api.openExternal(`mailto:${CONTACT_EMAIL}`) }, icon('mail', 13), el('span', { text: t('发邮件') })),
-            el('button.btn.btn-sm.btn-ghost', { type: 'button', onClick: () => P.copyText(CONTACT_EMAIL, t('邮箱已复制')) }, icon('copy', 13), el('span', { text: t('复制') })),
+            el('button.btn.btn-sm.btn-ghost', { type: 'button', onClick: () => P.copyText(CONTACT_EMAIL, t('邮箱已拷贝')) }, icon('copy', 13), el('span', { text: t('拷贝') })),
           ),
         ],
         t('用得不顺手、想要什么功能，都可以写信告诉我们。'),
@@ -918,7 +918,7 @@ function buildCanvas() {
   const status = el('div.text-2.text-sm')
   const connect = async (dir) => {
     const r = await api.canvasConnect(dir)
-    if (!r.ok) ui.toast({ title: t('没连上'), message: r.error, type: 'error' })
+    if (!r.ok) ui.toast({ title: t('未连接'), message: r.error, type: 'error' })
     render(r.status ?? (await api.canvasStatus()))
   }
   const pick = el('button.btn.btn-sm', { type: 'button', onClick: async () => { const d = await api.canvasPickVault(); if (d) connect(d) } }, icon('folder', 14), el('span', { text: t('选择库…') }))
@@ -931,22 +931,22 @@ function buildCanvas() {
   const where = el('div.text-2.text-sm.selectable')
   const seg = ui.segmented({
     options: [
-      { value: 'local', label: t('只存本机'), icon: 'laptop' },
+      { value: 'local', label: t('仅保存在本机'), icon: 'laptop' },
       { value: 'lfs', label: 'GitHub', icon: 'upload' },
       { value: 'icloud', label: t('iCloud 云盘'), icon: 'cloud' },
     ],
-    ariaLabel: t('录音存哪'),
+    ariaLabel: t('录音保存位置'),
     onChange: async (v) => {
       const r = await api.canvasSetAudio(v, v === 'lfs' ? { remote: remote.value.trim() } : {})
       if (!r.ok && !r.cancelled) ui.toast({ title: t('没换成'), message: r.error, type: 'error' })
-      if (r.ok) ui.toast({ title: t('换好了'), message: t('{0} 个文件', r.files ?? 0), type: 'success' })
+      if (r.ok) ui.toast({ title: t('已更换'), message: t('{0} 个文件', r.files ?? 0), type: 'success' })
       render(r.status ?? (await api.canvasStatus()))
     },
   })
   const PHASE = { download: t('下载'), copy: t('拷贝'), commit: t('提交'), push: t('上传') }
   function render(x) {
     st = x
-    vaultBox.textContent = x.vault || t('还没连库')
+    vaultBox.textContent = x.vault || t('未连接库')
     vaultBox.classList.toggle('is-empty', !x.vault)
     off.hidden = !x.vault
     useDetected.hidden = Boolean(x.vault) || !x.detected
@@ -972,8 +972,8 @@ function buildCanvas() {
     P.section(
       t('录音'),
       null,
-      P.row('', toggleLine('recordAudio', t('开始记录就录音')), t('有的学校、公司录别人说话要先问一声。录音只在连了库时录，存成 Opus，一小时约 11 MB。')),
-      P.row(t('录音存哪'), [seg, remote, el('div.form-inline', {}, prog, cancel), where], t('只存本机：不同步。GitHub：单独的「库名-录音」仓库，用 Git LFS 推上去，别的设备点 ▶ 才下那一节。iCloud：放进 iCloud 云盘跟着同步。笔记里的链接三种都一样；换了会把已有的录音搬过去。')),
+      P.row('', toggleLine('recordAudio', t('开始记录就录音')), t('部分学校、公司录制他人讲话需事先征得同意。录音仅在连接库时录制，保存为 Opus，一小时约 11 MB。')),
+      P.row(t('录音保存位置'), [seg, remote, el('div.form-inline', {}, prog, cancel), where], t('仅保存在本机：不同步。GitHub：单独的「库名-录音」仓库，用 Git LFS 推送，其他设备点 ▶ 才下载那一节。iCloud：添加到 iCloud 云盘随之同步。笔记中的链接三种方式相同；更改后会将已有录音迁移过去。')),
     ),
   ]
 }
@@ -981,7 +981,7 @@ function buildCanvas() {
 const SECTIONS = [
   { id: 'general', label: t('通用'), icon: 'settings', tint: 'gray', build: buildGeneral },
   { id: 'member', label: t('会员'), icon: 'star', tint: 'yellow', build: buildMember },
-  { id: 'ai', label: t('账号与 AI'), icon: 'sparkles', tint: 'indigo', build: buildAi, warn: () => onboarding.ai === false },
+  { id: 'ai', label: t('账户与 AI'), icon: 'sparkles', tint: 'indigo', build: buildAi, warn: () => onboarding.ai === false },
   { id: 'asr', label: t('语音识别'), icon: 'audio-lines', tint: 'blue', build: buildAsr, warn: () => onboarding.asr === false },
   { id: 'voiceprint', label: t('声纹'), icon: 'fingerprint-pattern', tint: 'purple', build: buildVoiceprint, warn: () => onboarding.voiceprint === false && P.get('captureMic') },
   { id: 'assist', label: t('AI 答题'), icon: 'message-square-text', tint: 'green', build: buildAssist },
@@ -1049,7 +1049,7 @@ function buildNav() {
       { type: 'button', role: 'tab', dataset: { id: s.id }, onClick: () => go(s.id) },
       ui.iconBox(s.icon, s.tint, { size: 'sm' }),
       el('span.nav-label', { text: s.label }),
-      el('span.dot.dot-warn', { hidden: true, title: t('还没设置好') }),
+      el('span.dot.dot-warn', { hidden: true, title: t('尚未设置') }),
     )
     navItems.set(s.id, item)
     nav.append(item)

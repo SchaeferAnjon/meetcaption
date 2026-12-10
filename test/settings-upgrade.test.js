@@ -37,7 +37,7 @@ test('upgrade: 自己填过别的资源 ID 的不动；没存过资源 ID 的本
 
   const fresh = launch({})
   assert.equal(fresh.volcResourceId, SEED)
-  assert.deepEqual(fresh.migrations, { projects: false, translateOn: true, volcSeed: true, localAsr: true, providers: true, plan: true, uiLang: true })
+  assert.deepEqual(fresh.migrations, { projects: false, translateOn: true, volcSeed: true, localAsr: true, providers: true, plan: true, uiLang: true, canvasLinks: false })
 })
 
 test('upgrade: 翻译只在还没迁过时打开一次；迁过以后自己关掉的保持关', () => {

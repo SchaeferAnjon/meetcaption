@@ -47,7 +47,7 @@ export function notesBaseName(session) {
  */
 export function exportNotesTo({ session, sessionDir, dir, projectName = '' }) {
   const md = session.summary?.markdown
-  if (!md) throw new Error(session.mode === 'class' ? t('还没生成课堂笔记，先点「生成课堂笔记」') : t('还没生成纪要'))
+  if (!md) throw new Error(session.mode === 'class' ? t('尚未生成课堂笔记，请先点「生成课堂笔记」') : t('尚未生成纪要'))
   const d = new Date(session.startedAt)
   const kind = session.mode === 'class' ? '课堂笔记' : '会议纪要'
   const title = String(session.title ?? '').trim() || `${pad(d.getHours())}.${pad(d.getMinutes())}`

@@ -11,7 +11,9 @@ import { LocalStreamASR, localAsrAvailable } from './asr/local.js'
 import { SonioxStreamASR } from './asr/soniox.js'
 import { LocalFallbackASR } from './asr/fallback.js'
 import { LocalWeakWatch } from './asr/localQuality.js'
-import { isCutOff, isQuestion, pickLastQuestion } from './assist/question.js'
+import { isCutOff, isQuestion } from './assist/question.js'
+import { askerOf, pickQuestion, speakersSplit } from './assist/feed.js'
+import { materialPages } from './class/materials.js'
 import { splitAnswer } from './assist/answerPrompt.js'
 import { checkFix, chunkCoverage, enhanceMessages, noDashes, parseEnhance, streamedHead, streamedPartial, translateMessages } from './prompts.js'
 import { keywordList } from './defaults.js'
@@ -45,7 +47,6 @@ const SCORE_MAX = 6 * 16000 // 打分最多用 6 秒音频（取中间）：音�
 const SHORT_FOLLOW_MS = 20_000
 const MAX_HOTWORDS = 100
 const CROSSTALK_WINDOW_MS = 10_000
-const TRANSCRIPT_MS = 15 * 60_000 // 答题带最近多久的记录（再按句数和字数截，见 answerPrompt.js）
 const NOTES_TICK_MS = 5000
 const ENH_HOLD_MS = 2000 // 答题优先时译文最多等多久（答案首字一般 1 到 2 秒）
 // 长句前半先翻（临时译文）：还没说完的这句话里已经定稿的部分够长、里面有逗号这类停顿，就把停顿前面的翻出来
@@ -89,17 +90,17 @@ function createProvider(s) {
   // 本地识别不用热词：X-ASR 的热词时灵时不灵，术语靠 AI 纠错（纠错请求里带着项目术语）
   if (s.engine === 'local') return new LocalStreamASR()
   if (s.engine === 'volc') {
-    if (!s.volcAppId || !s.volcAccessToken) throw new Error(t('还没填豆包的 App ID 和 Access Token，去「设置」里填'))
+    if (!s.volcAppId || !s.volcAccessToken) throw new Error(t('未填写豆包的 App ID 和 Access Token，请在「设置」中填写'))
     return new VolcStreamASR({ appId: s.volcAppId, accessToken: s.volcAccessToken, resourceId: s.volcResourceId, hotwords, url: s.volcUrl })
   }
   if (s.engine === 'soniox') {
-    if (!s.sonioxKey && !s.sonioxGetKey) throw new Error(t('还没填 Soniox 的 API Key，去「设置」里填'))
+    if (!s.sonioxKey && !s.sonioxGetKey) throw new Error(t('未填写 Soniox 的 API Key，请在「设置」中填写'))
     const cloud = new SonioxStreamASR({ key: s.sonioxKey, getKey: s.sonioxGetKey, language: s.language, context: s.context, hotwords, diarize: true, url: process.env.MEETCAPTION_SONIOX_URL || undefined })
     // 断线时本地识别接着认（只认中英文）
     if (needsMultilingual(s.language) || !localAsrAvailable()) return cloud
     return new LocalFallbackASR({ cloud, makeLocal: () => new LocalStreamASR() })
   }
-  if (!s.openaiKey) throw new Error(t('还没填 OpenAI API Key，去「设置」里填'))
+  if (!s.openaiKey) throw new Error(t('未填写 OpenAI API Key，请在「设置」中填写'))
   return new OpenAIRealtimeASR({
     key: s.openaiKey,
     baseUrl: s.openaiBaseUrl,
@@ -386,7 +387,7 @@ export class MeetingEngine extends EventEmitter {
    */
   #weak(reason, detail = {}) {
     if (!this.#weakEligible()) {
-      if (reason === 'busy') this.notice('warn', t('电脑太忙，本地识别跟不上，字幕会慢一些。可以关掉别的程序。'))
+      if (reason === 'busy') this.notice('warn', t('电脑负载过高，本地识别跟不上，字幕会延迟。可关闭其他程序。'))
       return
     }
     if (this.weakShown) return
@@ -394,7 +395,7 @@ export class MeetingEngine extends EventEmitter {
     const lang = detail.lang ? shownLang(detail.lang) : ''
     const text =
       reason === 'busy'
-        ? t('电脑太忙，本地识别跟不上，字幕会慢一些。关掉别的程序会好一点；换成云识别或开通会员，识别在云端做，不占这台电脑。')
+        ? t('电脑负载过高，本地识别跟不上，字幕会延迟。关闭其他程序可改善；改用云识别或开通会员后，识别在云端进行，不占用本机。')
         : reason === 'language'
           ? lang
             ? t(`对方在说{0}，本地识别只认中文和英文，字幕会很不准。换成云识别，或者开通会员直接用。`, lang)
@@ -574,7 +575,7 @@ export class MeetingEngine extends EventEmitter {
       const tap = new MacSystemAudio({ sampleRate })
       tap.on('data', (buf) => this.feed('system', buf))
       tap.on('error', (e) => this.notice('error', t(`系统声音采集出错：{0}`, e.message)))
-      tap.on('stalled', () => this.notice('warn', t('还没收到电脑的声音。如果屏幕上弹出「会议字幕想访问以录制你的系统音频」，点「允许」。'), 'mac-permission'))
+      tap.on('stalled', () => this.notice('warn', t('尚未收到电脑声音。如屏幕上弹出「会议字幕想访问以录制你的系统音频」，请点「允许」。'), 'mac-permission'))
       tap.on('resumed', () => this.notice('clear', '', 'mac-permission'))
       // 换了输出设备（戴上 / 摘下耳机）audiotee 断了：它自己重开，这里只报状态
       tap.on('restarting', (why) => {
@@ -677,11 +678,11 @@ export class MeetingEngine extends EventEmitter {
       if (main.gate.heardSomething) return this.#stopWatchdog()
       if (this.watchdogNotice || Date.now() - started <= this.noAudioMs) return
       const [level, text, code] = classMic
-        ? ['warn', '开始 20 秒了还没听到麦克风里有声音，看看麦克风是不是选对了、有没有被静音。', 'no-mic-audio']
+        ? ['warn', '开始 20 秒后仍未检测到麦克风声音，请检查是否选对麦克风、是否已静音。', 'no-mic-audio']
         : // 麦克风里有人说话：多半是面对面开会，电脑本来就没声音
           this.pipelines.get('mic')?.gate.heardSomething
-          ? ['info', '开始 20 秒了还没听到电脑里有声音。面对面开会的话可以忽略这条；线上会议的话，看看会议声音是不是从这台电脑放出来的。', 'no-audio-f2f']
-          : ['warn', '开始 20 秒了还没听到电脑里有任何声音。', process.platform === 'darwin' ? 'mac-no-audio' : 'no-audio']
+          ? ['info', '开始 20 秒后仍未检测到电脑声音。面对面开会可忽略此提示；线上会议请检查会议声音是否从本机播放。', 'no-audio-f2f']
+          : ['warn', '开始 20 秒后仍未检测到任何电脑声音。', process.platform === 'darwin' ? 'mac-no-audio' : 'no-audio']
       this.watchdogNotice = code
       this.notice(level, text, code)
     }, this.watchdogEveryMs)
@@ -1000,6 +1001,7 @@ export class MeetingEngine extends EventEmitter {
       this.#m(seg).endedAt = Date.now()
       if (seg.who === 'other' && (isQuestion(seg.text) || this.#continuesQuestion(seg))) seg.question = true
       else delete seg.question
+      this.#markAsker(seg)
       // 要自动答题：这句的译文请求等答案先发出去（#resplit 里就会发译文请求，所以在它前面拦）
       ask = this.#autoAsk(seg)
       if (ask === 'ask') this.#holdEnhance()
@@ -1258,6 +1260,7 @@ export class MeetingEngine extends EventEmitter {
     const record = { id: seg.id, source: seg.source, speaker: seg.speaker, who: seg.who, startedAt: seg.startedAt, text: seg.text, sentences: seg.sentences.map(storable) }
     if (seg.orig) record.orig = seg.orig // AI 纠错前的识别原文（text 是纠正后的）
     if (seg.question) record.question = true
+    if (seg.asker) record.asker = seg.asker // 课上这句提问是老师还是同学问的（feed.js 的 askerOf）
     if (seg.vp != null) record.vp = seg.vp
     if (seg.sp != null && seg.who !== 'me') record.sp = seg.sp // 第几个说话人（session.speakers 的下标）
     if (this.state === 'idle') {
@@ -1298,6 +1301,8 @@ export class MeetingEngine extends EventEmitter {
     }
     const record = { id: a.id, question: a.question, text: a.text, reason: a.reason, withScreen: a.withScreen, startedAt: a.startedAt, timing: a.timing }
     if (a.hints) record.hints = a.hints
+    if (a.guess) record.guess = a.guess
+    if (a.mode) record.mode = a.mode
     if (a.trans) record.trans = a.trans
     if (a.error) record.error = a.error
     const segId = this.answerSeg.get(a.id)
@@ -1337,9 +1342,24 @@ export class MeetingEngine extends EventEmitter {
     this.assistant.prefetchScreen()
   }
 
-  // 这段定稿要不要自动答题：'ask' 要答，'not-ready' 该答但 AI 用不了（提示一次），null 不答
+  // 课上被认成提问的一段是老师还是同学问的：分人分出了同学就照分人，教室麦克风没分出来就按内容和口气判（feed.js）
+  #markAsker(seg) {
+    delete seg.asker
+    delete seg.askerBy
+    if (!seg.question || this.mode !== 'class') return
+    const ordered = this.#ordered()
+    const i = ordered.findIndex((x) => x.id === seg.id)
+    const prev = ordered.slice(0, Math.max(0, i)).findLast((x) => x.who === 'other' && x.final && x.text)
+    const who = askerOf(seg, { mode: this.mode, split: speakersSplit(ordered), prev })
+    if (!who) return
+    seg.asker = who.asker
+    seg.askerBy = who.by
+  }
+
+  // 这段定稿要不要自动答题：'ask' 要答，'not-ready' 该答但 AI 用不了（提示一次），null 不答。
+  // 课上同学问老师的不自动答（2026-11-25 用户定），点那一句或按快捷键照样能答
   #autoAsk(seg) {
-    if (!seg.question || !this.assistant || this.askedAt.has(seg.id)) return null
+    if (!seg.question || seg.asker === 'student' || !this.assistant || this.askedAt.has(seg.id)) return null
     const a = this.cfg?.assist
     if (!a?.enabled || !a.auto) return null
     const st = this.llmStatus?.()
@@ -1352,7 +1372,7 @@ export class MeetingEngine extends EventEmitter {
     if (ask === 'not-ready') {
       if (!this.assistWarned) {
         this.assistWarned = true
-        this.notice('warn', t(`对方在提问，但 AI 答题用不了：{0}`, this.llmStatus?.()?.reason ?? ''), 'assist-llm')
+        this.notice('warn', t(`对方在提问，但 AI 答题不可用：{0}`, this.llmStatus?.()?.reason ?? ''), 'assist-llm')
       }
       return
     }
@@ -1360,9 +1380,29 @@ export class MeetingEngine extends EventEmitter {
     this.#ask(run, 'auto')
   }
 
-  // 问题前面的铺垫句一起带上（prompt 里和问题分开写）；上下文是最近 15 分钟的记录（不含问题本身）、实时笔记和术语。
-  // matched：认出了问句（没认出时拿的是对方最后的话）
-  #ask(run, reason, { matched = true } = {}) {
+  // 这一场到现在的定稿段落：存档里的整场（内存里只留最近 300 段）和内存里的按 id 合起来，按时间排
+  #allFinals() {
+    const merged = new Map((this.session?.segments ?? []).map((x) => [x.id, x]))
+    for (const x of this.live.values()) if (x.final) merged.set(x.id, x)
+    return [...merged.values()].filter((x) => x.text).sort((a, b) => a.startedAt - b.startedAt)
+  }
+
+  // 这一场的课件、读物每页的文字（没有就是空的；单测里的假存储没有 dir）
+  #pages() {
+    const s = this.session
+    if (!s?.materials?.length || typeof this.store.dir !== 'function') return []
+    try {
+      return materialPages(s, this.store.dir(s.id))
+    } catch (e) {
+      debug('answer pages', e.message)
+      return []
+    }
+  }
+
+  // 问题前面的铺垫句一起带上（prompt 里和问题分开写）。上下文：整场字幕按问题挑（最近几分钟全给，更早的挑和问题有关的，见 feed.js），
+  // 课件和读物里相关的页，这一场之前的问答，实时笔记和术语。
+  // q：快捷键挑出来的 { matched, unclear, asker, askerBy }（没认出问句、没听清时回答先写「可能在问」）
+  #ask(run, reason, q = {}) {
     const s = this.#conf()
     const now = Date.now()
     for (const x of run) this.askedAt.set(x.id, now)
@@ -1370,19 +1410,28 @@ export class MeetingEngine extends EventEmitter {
     const question = run.map((x) => x.text.trim()).join(' ')
     // 铺垫最后一句没说完（What is the）：和问题是同一句话，不分开写
     const lead = run.length > 1 && !isCutOff(run.at(-2).text) ? run.slice(0, -1).map((x) => x.text.trim()).join(' ') : ''
-    const transcript = this.#ordered().filter((x) => x.final && x.text && !ids.has(x.id) && now - x.startedAt <= TRANSCRIPT_MS)
+    const segments = this.#allFinals().filter((x) => !ids.has(x.id))
+    const seg = this.live.get(run.at(-1).id)
+    const asker = q.asker ?? seg?.asker ?? null
     this.emit('trace', { type: 'ask', reason, question, segIds: [...ids] })
     this.pendingAsk = { segId: run.at(-1).id }
     try {
       const p = this.assistant.ask({
         question,
         lead,
-        transcript,
+        segments,
+        now,
+        startedAt: this.session?.startedAt ?? null,
+        pages: this.#pages(),
+        history: { asks: this.session?.asks ?? [], answers: this.session?.answers ?? [] },
         context: s.context,
         profile: s.assist.profile,
         keywords: keywordList(s),
         notes: this.session?.liveNotes ?? null,
-        matched,
+        matched: q.matched ?? true,
+        unclear: Boolean(q.unclear),
+        asker,
+        askerBy: q.askerBy ?? seg?.askerBy ?? null,
         withScreen: withScreen(s),
         answerLang: s.assist.answerLang,
         source: s.language,
@@ -1398,19 +1447,22 @@ export class MeetingEngine extends EventEmitter {
     return question
   }
 
-  /** 快捷键：回答对方刚才的问题（最近 90 秒内对方的最后一个问题，没有就拿对方最后两段）。 */
+  /**
+   * 快捷键：回答对方刚才的问题。最近 90 秒内对方的提问从新到旧挑：我已经接着说过话的跳过，课上先挑老师问的；
+   * 最新那段像在问又没说完的就答它（先写「可能在问」）；一句都没认出来就拿对方最后的话（见 feed.js 的 pickQuestion）。
+   */
   askLast() {
     if (!this.assistant) return { ok: false, error: t('答题助手没启动') }
     const st = this.llmStatus?.()
     if (st && !st.ready) return { ok: false, error: st.reason }
     // 还没说完的也算：老师刚问出口就按快捷键，那句还在出字
     const segs = this.#ordered().filter((x) => x.text)
-    const q = pickLastQuestion(segs)
+    const q = pickQuestion(segs, { mode: this.mode })
     if (!q) return { ok: false, error: t('最近 90 秒没有对方说的话') }
     const seg = this.live.get(q.segId)
     const run = q.matched && seg ? questionRun(segs, seg, { answered: (x) => this.answered.has(x.id), endedAt: (x) => this.meta.get(x.id)?.endedAt }) : [{ id: q.segId, text: q.text }]
     if (this.state === 'running') this.#holdEnhance() // 按快捷键答题也让答案先走
-    return { ok: true, question: this.#ask(run, 'hotkey', { matched: q.matched }) }
+    return { ok: true, question: this.#ask(run, 'hotkey', q) }
   }
 
   /** 主窗口点了某一句提问：回答这一句（连同前面紧挨着的铺垫句）。 */
@@ -1845,7 +1897,7 @@ export class MeetingEngine extends EventEmitter {
     this.notes?.halt(e)
     // 会员场次用完（402）另有提示
     if (e.status === 402 && this.cfg?.llmProvider === 'member') return
-    this.notice('warn', t('翻译和实时笔记这一场先停了：{0}', e.message), 'ai-limit')
+    this.notice('warn', t('本场翻译和实时笔记已暂停：{0}', e.message), 'ai-limit')
   }
 
   // 要意群、术语或纠错时走 enhance（一次拿译文、纠正后的句子、意群对齐和术语，JSON）；只要译文时用原来的翻译 prompt，快一点

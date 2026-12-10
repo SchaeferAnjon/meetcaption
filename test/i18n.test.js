@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setUiLang, systemUiLang, t, UI_LANGS } from '../src/main/i18n.js'
+import { sharedKeys } from '../scripts/i18n-shared.mjs'
 
 // 界面语言的表：代码里每个 t('…') 的原文在八张表里都要有译文，占位符 {0} 和 HTML 标签不能丢。
 // fileURLToPath：Windows 上 URL 的 pathname 是 /D:/…，拼出来成了 D:\D:\…
@@ -14,8 +15,9 @@ function codeKeys() {
   const walk = (d) => {
     for (const f of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, f.name)
-      if (f.isDirectory()) walk(p)
-      else if (/\.(js|cjs)$/.test(f.name) && !f.name.includes('styleguide')) files.push(p)
+      // 问 AI 的对话框（src/renderer/chat，.jsx）也算；打包出来的 dist/ 不算
+      if (f.isDirectory()) f.name !== 'dist' && walk(p)
+      else if (/\.(js|cjs|jsx)$/.test(f.name) && !f.name.includes('styleguide')) files.push(p)
     }
   }
   walk(path.join(ROOT, 'src'))
@@ -32,8 +34,8 @@ function codeKeys() {
 }
 const marks = (s) => [...(s.match(/\{\d+\}/g) ?? []), ...(s.match(/<\/?[a-z]+[^>]*>/g) ?? [])].sort().join('|')
 
-test('八张界面语言表覆盖代码里所有 t() 的原文，占位符和标签都在', () => {
-  const keys = [...codeKeys()].filter((k) => /[一-鿿]/.test(k))
+test('八张界面语言表覆盖代码里所有 t() 的原文（连同问 AI 用的共用对话框 @cn/ai-chat 里的，缺了跑 scripts/i18n-shared.mjs 从 ParaRead 的表拷），占位符和标签都在', () => {
+  const keys = [...new Set([...codeKeys(), ...sharedKeys()])].filter((k) => /[一-鿿]/.test(k))
   assert.ok(keys.length > 1000, `只找到 ${keys.length} 条`)
   for (const lang of UI_LANGS.filter((l) => l !== 'zh')) {
     const dict = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/i18n', `${lang}.json`), 'utf8'))
@@ -82,7 +84,7 @@ test('官网的八张语言表覆盖页面脚本里所有 t() 的原文，占位
 test('提示里写的「设置 → 某页」，那一页在设置窗口里真的有', () => {
   const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8')
   const pages = [...read('src/renderer/settings/app.js').matchAll(/\{ id: '[a-z]+', label: t\('([^']+)'\)/g)].map((m) => m[1])
-  assert.ok(pages.includes('账号与 AI') && pages.length >= 10, pages.join())
+  assert.ok(pages.includes('账户与 AI') && pages.length >= 10, pages.join())
   const bad = []
   const walk = (d) => {
     for (const f of fs.readdirSync(d, { withFileTypes: true })) {

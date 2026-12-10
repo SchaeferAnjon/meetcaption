@@ -122,6 +122,11 @@ function createCard(id) {
   const qTr = el('div', 'q-tr cols')
   qZh.append(qHead, qText)
   q.append(tag, qZh)
+  // 没听清时 AI 先写的「老师 / 对方可能在问：……」
+  const guess = el('div', 'guess')
+  const guessHead = el('span', 'guess-head')
+  const guessText = el('span', 'guess-text')
+  guess.append(guessHead, guessText)
   const gist = el('div', 'gist')
   const body = el('div', 'body')
   const warn = el('div', 'note warn')
@@ -129,14 +134,14 @@ function createCard(id) {
   const meta = el('div', 'meta')
   const timing = el('span', 'timing')
   const regen = el('button', 'ghost regen', t('重新回答'))
-  const copy = el('button', 'ghost copy', t('复制'))
+  const copy = el('button', 'ghost copy', t('拷贝'))
   regen.type = copy.type = 'button'
   const acts = el('span', 'acts')
   acts.append(regen, copy)
   meta.append(timing, acts)
-  root.append(q, qTr, gist, body, warn, error, meta)
+  root.append(q, qTr, guess, gist, body, warn, error, meta)
   cardSize.observe(root)
-  const c = { root, tag, q, qZh, qText, qTr, gist, body, warn, error, meta, timing, regen, copy, units: [] }
+  const c = { root, tag, q, qZh, qText, qTr, guess, guessHead, guessText, gist, body, warn, error, meta, timing, regen, copy, units: [] }
   regen.addEventListener('click', () => {
     if (!id.startsWith('sample-')) api.regenerate(id)
   })
@@ -145,8 +150,8 @@ function createCard(id) {
     if (!a) return
     const { body: b, gist: g } = split(a.text)
     api.copy(b || g)
-    copy.textContent = t('已复制')
-    setTimeout(() => (copy.textContent = t('复制')), 1200)
+    copy.textContent = t('已拷贝')
+    setTimeout(() => (copy.textContent = t('拷贝')), 1200)
   })
   // 旧卡片默认只露两行，点一下展开、再点收起（选中文字复制时不算）
   root.addEventListener('click', (e) => {
@@ -273,6 +278,9 @@ function fillCard(c, a, latest) {
   c.root.classList.toggle('open', opened.has(a.id))
   c.root.classList.toggle('live', !a.done)
   c.tag.textContent = REASON[a.reason] ?? t('提问')
+  c.guessHead.textContent = a.mode === 'class' ? t('老师可能在问：') : t('对方可能在问：')
+  c.guessText.textContent = a.guess ?? ''
+  c.guess.hidden = !a.guess
   c.gist.textContent = gist
   const key = JSON.stringify([a.text, a.hints, tr?.body, tr?.question, a.done, config.display])
   if (key !== c.shownKey) {

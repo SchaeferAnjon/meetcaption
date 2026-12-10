@@ -161,7 +161,7 @@ export class SessionStore {
   projectOf(id) {
     let pid = this.#index().get(id)
     if (!pid || !this.projects.has(pid)) pid = this.reindex().get(id)
-    if (!pid) throw Object.assign(new Error(t('找不到这场会议（文件夹可能被移走或删掉了）')), { code: 'no-session' })
+    if (!pid) throw Object.assign(new Error(t('找不到这场会议（文件夹可能已被移走或删除）')), { code: 'no-session' })
     return pid
   }
 

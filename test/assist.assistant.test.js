@@ -86,11 +86,13 @@ test('assistant: screenshot runs alongside and is attached as an image', async (
   assert.match(calls[0].system, /附图是我现在的屏幕/)
 })
 
-test('answer prompt: names the scene by mode, interview never asks back, and only leans on the screenshot when the question is about it', () => {
+test('answer prompt: names the scene by mode, writes what it heard first only when the question was unclear, and only leans on the screenshot when the question is about it', () => {
   assert.match(answerSystem({ mode: 'interview' }), /面试官刚问了我/)
   assert.match(answerSystem({ mode: 'meeting' }), /会上有人刚问了我/)
-  assert.match(answerSystem({ mode: 'interview' }), /不反问/)
-  assert.match(answerSystem({ mode: 'class' }), /不反问/)
+  // 2026-11-25 用户定：不再写死「不反问、按最可能的直接答」；没听清时先写一行「对方 / 老师可能在问」再答
+  assert.doesNotMatch(answerSystem({ mode: 'interview' }), /不反问|可能在问/)
+  assert.match(answerSystem({ mode: 'interview', unclear: true }), /第一行：先写 对方可能在问：[\s\S]*第二行：「要点：」/)
+  assert.match(answerSystem({ mode: 'class', unclear: true }), /先写 老师可能在问：/)
   assert.doesNotMatch(answerSystem({ mode: 'interview' }), /会上问我做没做过/)
   assert.doesNotMatch(answerSystem({ withScreen: false }), /附图/)
   const sys = answerSystem({ withScreen: true })
@@ -136,7 +138,7 @@ test('assistant: slow screenshot is skipped after the screen timeout', async () 
 test('assistant: errors land in the answer event in Chinese', async () => {
   const cases = [
     [new Error('401 Unauthorized'), /^回答失败：401/],
-    [new TypeError('fetch failed'), /^连不上 AI 服务/],
+    [new TypeError('fetch failed'), /^无法连接 AI 服务/],
     [new Error('ChatGPT 登录已过期，请重新登录'), /^ChatGPT 登录已过期/],
   ]
   for (const [err, re] of cases) {
@@ -214,7 +216,8 @@ test('answer prompt: class rules for open invitations, live notes outline, and a
   const meeting = answerSystem({ mode: 'meeting' })
   assert.doesNotMatch(meeting, /不要答「没有问题」/)
   const loose = answerMessages({ question: 'So you should always try to balance.', matched: false })
-  assert.match(loose.messages[0].content, /没认出明确的问题，这是对方最后说的话：So you should always try to balance\.\n\n语言：/)
+  assert.match(loose.messages[0].content, /没听清问题（可能识别错了，或者话没说完），这是对方最后说的话：So you should always try to balance\.\n\n语言：「对方可能在问」和要点那一行用简体中文/)
+  assert.match(loose.system, /对方可能在问/)
 })
 
 test('answer language: "follow the question" is decided in code from the question, falling back to the meeting language', () => {
@@ -284,7 +287,7 @@ test('assistant: warmUp sends one tiny request to the answer model, stops at the
   const b = new Assistant({ complete: fakeComplete(), captureScreen: async () => shots.push('no'), screenReady: () => false })
   await b.warmUp({ screen: true })
   assert.deepEqual(shots, [32])
-  const c = new Assistant({ complete: async () => Promise.reject(new Error('还没用 ChatGPT 账号登录')) })
+  const c = new Assistant({ complete: async () => Promise.reject(new Error('未用 ChatGPT 账户登录')) })
   const rc = await c.warmUp()
   assert.equal(rc.ok, false)
   assert.match(rc.error, /ChatGPT/)

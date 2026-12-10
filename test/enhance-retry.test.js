@@ -151,9 +151,9 @@ test('enhance: usage-limit stops AI requests for this meeting with one notice; l
   await tick(200)
   const fast = calls.filter((m) => m === 'fast').length
   assert.ok(fast <= 2, `发了 ${fast} 个译文请求`) // 前两句同时发出去的，之后不再发
-  assert.deepEqual(ctx.notices.filter((n) => n.code === 'ai-limit').map((n) => n.text), ['翻译和实时笔记这一场先停了：这一场的 AI 用量到上限了'])
+  assert.deepEqual(ctx.notices.filter((n) => n.code === 'ai-limit').map((n) => n.text), ['本场翻译和实时笔记已暂停：这一场的 AI 用量到上限了'])
   assert.ok(ctx.engine.notes.halted)
-  assert.match(notes.at(-1).error, /实时笔记暂停了/)
+  assert.match(notes.at(-1).error, /实时笔记已暂停/)
   await ctx.engine.stop()
   assert.ok(!calls.includes('smart'), '散会后也不再整理笔记')
 })
@@ -211,7 +211,7 @@ test('enhance: member AI paused (sessions used up) sends no translation, terms o
     if (o.model === 'smart') return '{}'
     return JSON.stringify({ tr: `译文：${sentenceOf(o)}`, chunks: [], terms: [] })
   }
-  let st = { ready: false, paused: true, reason: '场次用完了，买了场次 AI 才能用' }
+  let st = { ready: false, paused: true, reason: '场次已用完，购买场次后才可使用 AI' }
   const assistant = Object.assign(new EventEmitter(), { ask: (q) => (asks.push(q), Promise.resolve()), warmUp: async () => ({}), prefetchScreen() {} })
   const ctx = harness(t, { llm, llmStatus: () => st, assistant, patch: { terms: { enabled: true, correct: true }, assist: { enabled: true, auto: true, withScreen: false } } })
   await ctx.engine.start()

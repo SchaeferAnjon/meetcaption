@@ -188,10 +188,15 @@ function fakeSettings(init) {
   return { get: () => s, update: (p) => (s = { ...s, ...p }) }
 }
 
-function setup() {
+/** write：库里的家族联动 mc-write 开着（用户在 MeetCaption 设置里点过连库，或在画布笔记的软件家族里拨开过） */
+function setup({ write = true } = {}) {
   const docs = tmp('mc-docs-')
   const vault = tmp('mc-vault-')
   fs.mkdirSync(path.join(vault, '30-Courses', 'ECP-Emerging-Computing'), { recursive: true })
+  if (write) {
+    fs.mkdirSync(path.join(vault, '.canvas-notes'), { recursive: true })
+    fs.writeFileSync(path.join(vault, LINKS_FILE), '{\n  "mc-write": true\n}\n')
+  }
   const projects = new ProjectStore({ root: () => docs }).load()
   const ecp = projects.create({ name: 'ECP', mode: 'class' })
   const store = new SessionStore({ projects })
@@ -247,7 +252,7 @@ test('连库：meetcaption.json 每个项目对上文件夹（「ECP-Emerging-�
 })
 
 test('连库算同意：用户点连库时家族联动 mc-write、mc-todo 一起拨开（库里 联动.json，别的开关照旧、写法和 @cn/family 一样）；启动时自动重连不动；断开库后 mc-todo 不变', async () => {
-  const { link, vault } = setup()
+  const { link, vault } = setup({ write: false })
   const file = path.join(vault, LINKS_FILE)
   // 启动时重连（没点过）：不写
   await link.connect()
@@ -265,6 +270,32 @@ test('连库算同意：用户点连库时家族联动 mc-write、mc-todo 一起
   await link.connect(vault)
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8'))['mc-todo'], false)
   assert.deepEqual(fs.readdirSync(path.dirname(file)).filter((n) => n.endsWith('.tmp')), [])
+})
+
+test('升级到 0.6.16：以前连过库、从没拨过家族联动的，第一次启动替他拨开 mc-write、mc-todo；家族设置里关过的不动；只做一次', async () => {
+  const { link, vault, settings } = setup({ write: false })
+  const file = path.join(vault, LINKS_FILE)
+  assert.equal(link.writable(), null, '升级前：没拨过，照默认关着')
+  assert.equal(link.adoptOldLink(), true)
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { 'mc-todo': true, 'mc-write': true })
+  assert.equal(link.writable(), vault, '拨开了就接着写')
+  assert.equal(settings.get().migrations.canvasLinks, true)
+  // 只做一次：用户后来在家族设置里关了，再启动不再打开
+  fs.writeFileSync(file, '{\n  "mc-write": false\n}\n')
+  assert.equal(link.adoptOldLink(), false)
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8'))['mc-write'], false)
+  // 升级前就在家族设置里关过的：不动
+  const b = setup({ write: false })
+  fs.mkdirSync(path.dirname(path.join(b.vault, LINKS_FILE)), { recursive: true })
+  fs.writeFileSync(path.join(b.vault, LINKS_FILE), '{\n  "mc-write": false\n}\n')
+  assert.equal(b.link.adoptOldLink(), false)
+  assert.equal(b.link.writable(), null)
+  // 没连过库：只记一笔
+  const c = setup({ write: false })
+  c.settings.update({ canvasVault: '' })
+  assert.equal(c.link.adoptOldLink(), false)
+  assert.equal(c.settings.get().migrations.canvasLinks, true)
+  assert.equal(fs.existsSync(path.join(c.vault, LINKS_FILE)), false)
 })
 
 test('上课 → 下课：live 文件、一篇上课记录（作业带 ▶ 和 📅、关键画面、录音）、字幕 vtt；同一天一小时内的下一场并进同一篇；改过的不盖', async () => {
@@ -342,4 +373,48 @@ test('Git LFS：远端已有别的设备推的录音，这台 Mac 新建的仓�
   assert.match(tree, /课程\/EH\/录音-1\.webm/)
   assert.match(tree, /2026-11-04 ECP\/录音-1\.webm/)
   assert.match(fs.readFileSync(path.join(b.root, '课程/ECP/上课记录/2026-11-04 ECP/录音-1.webm'), 'utf8'), /^version https:\/\/git-lfs/)
+})
+
+test('家族联动 mc-write 关着（没拨过照默认关、或在画布笔记的软件家族里关了）：库里一样都不写（上课记录、字幕、画面、录音、meetcaption.json），也不录音；拨开了接着写', async () => {
+  const { link, vault, store, ecp, engine, userData, settings } = setup({ write: false })
+  const files = () => fs.readdirSync(vault, { recursive: true }).sort()
+  const empty = files()
+  // 启动时自动重连：只记下库，库里不写
+  await link.connect()
+  assert.equal(link.writable(), null)
+  assert.equal(link.status().write, false)
+  assert.deepEqual(files(), empty, '没拨过 mc-write：连库不写 meetcaption.json、不建录音文件夹')
+  assert.equal(link.writeMap(), null)
+  // 上课、下课：不写那一篇、不写 live 文件，下课写库报 mc-write-off
+  const t0 = new Date(2026, 10, 4, 9, 29, 0).getTime()
+  const s1 = fakeSession(store, ecp.id, t0)
+  engine.emit('state', { state: 'running', sessionId: s1.id })
+  engine.emit('state', { state: 'idle', lastSessionId: s1.id })
+  assert.equal(await link.finished(s1.id), null)
+  assert.deepEqual(await link.writeSession(s1.id), { ok: false, error: 'mc-write-off' })
+  assert.equal(link.refresh(s1.id), null)
+  assert.deepEqual(files(), empty, '关着时上课记录、字幕、画面、录音一样都没写')
+  assert.equal(fs.existsSync(path.join(userData, 'canvas-notes-live.json')), false)
+  // 录音的开关跟着它（main.js 的 AudioRecording enabled 用 writable()）
+  assert.equal(Boolean(settings.get().recordAudio !== false && link.writable()), false)
+
+  // 画布笔记那边明确关了：同样不写
+  fs.mkdirSync(path.join(vault, '.canvas-notes'), { recursive: true })
+  fs.writeFileSync(path.join(vault, LINKS_FILE), '{\n  "mc-write": false\n}\n')
+  const off = files()
+  const s2 = fakeSession(store, ecp.id, t0 + 3 * 3600_000)
+  engine.emit('state', { state: 'running', sessionId: s2.id })
+  engine.emit('state', { state: 'idle', lastSessionId: s2.id })
+  assert.equal(await link.finished(s2.id), null)
+  assert.deepEqual(files(), off)
+
+  // 拨开（另一个软件写了 联动.json，不用重启）：下一场照常写进库
+  fs.writeFileSync(path.join(vault, LINKS_FILE), '{\n  "mc-write": true\n}\n')
+  assert.equal(link.writable(), vault)
+  const s3 = fakeSession(store, ecp.id, t0 + 6 * 3600_000)
+  engine.emit('state', { state: 'running', sessionId: s3.id })
+  engine.emit('state', { state: 'idle', lastSessionId: s3.id })
+  const r = await link.finished(s3.id)
+  assert.equal(r.ok, true)
+  assert.ok(fs.existsSync(path.join(vault, r.file)))
 })

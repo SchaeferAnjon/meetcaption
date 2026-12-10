@@ -57,7 +57,7 @@ export class ScreenRecorder extends EventEmitter {
 
   /**
    * 开始录一段。sessionDir：这一场的文件夹；recordings：这一场已有的录屏（定文件名）。
-   * → { file: 'recordings/录屏-N.mp4', startAt, width, height, mime }；录不了抛错（e.code：no-permission | start）。
+   * → { file: 'recordings/录屏-N.mp4', startAt, width, height, mime, area: 录的那块屏幕的屏幕坐标 }；录不了抛错（e.code：no-permission | start）。
    */
   async start({ sessionDir, recordings = [] }) {
     wire()
@@ -74,7 +74,7 @@ export class ScreenRecorder extends EventEmitter {
     try {
       await win.loadFile(PAGE)
       const type = await win.webContents.executeJavaScript('window.pickType()')
-      if (!type) throw Object.assign(new Error(t('这台电脑录不了视频（没有能用的视频编码）')), { code: 'start' })
+      if (!type) throw Object.assign(new Error(t('本机无法录屏（没有可用的视频编码）')), { code: 'start' })
       this.file = nextRecordingFile(sessionDir, recordings, type.ext)
       const full = path.join(sessionDir, this.file)
       fs.mkdirSync(path.join(sessionDir, REC_DIR), { recursive: true })
@@ -87,9 +87,9 @@ export class ScreenRecorder extends EventEmitter {
       const r = await win.webContents.executeJavaScript(`window.startRecording(${JSON.stringify({ mime: type.mime, width, height, fps: FPS, videoBps: VIDEO_BPS, audioBps: AUDIO_BPS })})`, true)
       if (!r?.ok) {
         const denied = /NotAllowed|Permission|denied/i.test(`${r?.name} ${r?.error}`)
-        throw Object.assign(new Error(denied ? t('没有屏幕录制权限，截不到屏幕。去「系统设置 → 隐私与安全性 → 录屏与系统录音」里打开「会议字幕」，然后重启应用。') : t(`录屏没开起来：{0}`, r?.error ?? '')), { code: denied ? 'no-permission' : 'start' })
+        throw Object.assign(new Error(denied ? t('没有屏幕录制权限，截不到屏幕。去「系统设置 → 隐私与安全性 → 录屏与系统录音」里打开「会议字幕」，然后重启应用。') : t(`无法开始录屏：{0}`, r?.error ?? '')), { code: denied ? 'no-permission' : 'start' })
       }
-      return { file: this.file, startAt: r.startAt, width: r.width, height: r.height, mime: r.mime }
+      return { file: this.file, startAt: r.startAt, width: r.width, height: r.height, mime: r.mime, area: { ...display.bounds } }
     } catch (e) {
       await this.#close(true)
       throw e

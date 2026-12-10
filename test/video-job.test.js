@@ -239,7 +239,7 @@ test('VideoService：问价（场次、够不够、云识别能不能用）、�
   for (let i = 0; i < 100 && svc.running; i++) await new Promise((r) => setTimeout(r, 20))
   assert.ok(events.some(([c]) => c === 'video:done'))
   assert.equal(notes.length, 1)
-  assert.match(notes[0].title, /处理好了/)
+  assert.match(notes[0].title, /已处理/)
   const busy = new VideoService({ ...deps(env), makeWorkers: () => ({}), emit() {}, busy: () => true })
   assert.equal((await busy.start(base)).code, 'busy')
 })

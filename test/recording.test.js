@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { mergeRecSlides, nextRecordingFile, recordingAt, recordingsToScan, recSlideBase, wantRecFrame } from '../src/main/recording/clips.js'
+import { frontRect, mergeRecSlides, nextRecordingFile, recordingAt, recordingsToScan, recSlideBase, wantRecFrame } from '../src/main/recording/clips.js'
 import { ScreenRecording } from '../src/main/recording/controller.js'
 import { ProjectStore } from '../src/main/projects.js'
 import { SessionStore } from '../src/main/sessions.js'
@@ -87,7 +87,7 @@ class FakeRecorder extends EventEmitter {
     fs.mkdirSync(path.join(sessionDir, 'recordings'), { recursive: true })
     fs.writeFileSync(path.join(sessionDir, this.file), Buffer.alloc(1000))
     this.log.push(['start', this.file])
-    return { file: this.file, startAt: this.clock.now, width: 1920, height: 1246, mime: 'video/mp4' }
+    return { file: this.file, startAt: this.clock.now, width: 1920, height: 1246, mime: 'video/mp4', area: { x: 0, y: 0, width: 1512, height: 982 } }
   }
   pcm(source, buf, rate) {
     this.log.push(['pcm', source, buf.length, rate])
@@ -98,7 +98,7 @@ class FakeRecorder extends EventEmitter {
   }
 }
 
-function setup({ scan, permission = () => 'granted' } = {}) {
+function setup({ scan, permission = () => 'granted', frontWindow } = {}) {
   const t = tmpStore()
   const engine = new EventEmitter()
   engine.state = 'idle'
@@ -106,12 +106,16 @@ function setup({ scan, permission = () => 'granted' } = {}) {
   const clock = { now: T0 }
   const log = []
   let protects = 0
+  const ticks = [] // 录屏时定时看最前面的窗口：测试里手动 tick
   const ctl = new ScreenRecording({
     engine,
     store: t.store,
     makeRecorder: () => new FakeRecorder(clock, log),
     makeWorker: () => ({ close: () => log.push(['worker-closed']) }),
     protect: () => (protects++, () => protects--),
+    frontWindow,
+    every: (fn) => (ticks.push(fn), () => ticks.splice(ticks.indexOf(fn), 1)),
+    now: () => clock.now,
     permission,
     scan: scan ?? (async ({ onFrame }) => (onFrame(0, Buffer.from('jpeg')), { count: 1 })),
   })
@@ -132,7 +136,7 @@ function setup({ scan, permission = () => 'granted' } = {}) {
     t.store.saveNow(s)
     engine.state = 'idle'
   }
-  return { ...t, engine, clock, log, ctl, s, run, stop, protects: () => protects }
+  return { ...t, engine, clock, log, ctl, s, run, stop, protects: () => protects, tick: () => ticks.forEach((fn) => fn()), ticking: () => ticks.length }
 }
 
 test('录屏开关：开着录一段、关掉存好；一场里开两次是两个文件，起止时间记在这一场的时间轴上；录屏期间挡住自己的窗口，录完放开', async () => {
@@ -238,6 +242,63 @@ test('截画面和手动截的不重复；截不出来（只有声音、文件�
   assert.equal(s.recordings[1].frames, 0)
   assert.match(s.recordings[1].framesError, /读不出来/)
   assert.ok(!fs.existsSync(path.join(x.store.dir(x.s.id), 'slides/rec-00.00.18.jpg')), '不要的那张不落盘')
+  fs.rmSync(x.root, { recursive: true, force: true })
+})
+
+test('frontRect：窗口占了录的那块屏幕的哪一块（按比例），跨到别的屏幕的部分切掉，不在这块屏幕上回 null', () => {
+  const area = { x: 0, y: 0, width: 1000, height: 500 }
+  assert.deepEqual(frontRect({ x: 500, y: 0, width: 500, height: 500 }, area), [0.5, 0, 0.5, 1])
+  assert.deepEqual(frontRect({ x: 800, y: 100, width: 600, height: 200 }, area), [0.8, 0.2, 0.2, 0.4], '右边伸到另一块屏幕上的切掉')
+  assert.deepEqual(frontRect({ x: 1200, y: 100, width: 600, height: 200 }, { x: 1000, y: 0, width: 1000, height: 500 }), [0.2, 0.2, 0.6, 0.4], '副屏的坐标')
+  assert.equal(frontRect({ x: 1100, y: 0, width: 300, height: 300 }, area), null, '在另一块屏幕上')
+  assert.equal(frontRect({ x: 990, y: 490, width: 300, height: 300 }, area), null, '只露出一个角')
+  assert.equal(frontRect(null, area), null)
+})
+
+test('录屏时主窗口不挡，它在最前面时占的那一块按时间记进这段录屏的 front，截画面时交给找变化的那一步；录完不再记', async () => {
+  let front = null
+  let scanned = null
+  const x = setup({ frontWindow: () => front, scan: async (o) => ((scanned = o.front), { count: 0 }) })
+  x.run()
+  x.clock.now = T0 + 5_000
+  await x.ctl.toggle(true)
+  assert.equal(x.ticking(), 1, '录着时定时看')
+  x.clock.now = T0 + 8_000
+  x.tick()
+  front = { x: 756, y: 0, width: 756, height: 982 } // 用户点到主窗口上，它在右半边
+  x.clock.now = T0 + 9_000
+  x.tick()
+  x.clock.now = T0 + 9_500
+  x.tick() // 没变不记
+  front = { x: 756, y: 0, width: 756, height: 982 }
+  x.clock.now = T0 + 12_000
+  x.tick()
+  front = null // 切回课件
+  x.clock.now = T0 + 20_000
+  x.tick()
+  x.clock.now = T0 + 25_000
+  await x.ctl.toggle(false)
+  assert.equal(x.ticking(), 0, '录完不再看')
+  front = { x: 0, y: 0, width: 100, height: 100 }
+  const rec = x.store.load(x.s.id).recordings[0]
+  assert.deepEqual(rec.front, [
+    [4_000, [0.5, 0, 0.5, 1]],
+    [15_000, null],
+  ])
+  x.clock.now = T0 + 30_000
+  await x.stop()
+  assert.deepEqual(scanned, rec.front, '截画面时带上')
+  fs.rmSync(x.root, { recursive: true, force: true })
+})
+
+test('录屏期间主窗口一直不在最前面：这段录屏不写 front', async () => {
+  const x = setup({ frontWindow: () => null })
+  x.run()
+  await x.ctl.toggle(true)
+  x.clock.now = T0 + 10_000
+  x.tick()
+  await x.ctl.toggle(false)
+  assert.equal(x.store.load(x.s.id).recordings[0].front, undefined)
   fs.rmSync(x.root, { recursive: true, force: true })
 })
 

@@ -157,7 +157,7 @@ export class SonioxStreamASR extends EventEmitter {
         conn.rotateAt = Date.now() + Math.max(k.maxMs - this.tm.rotateBeforeMs, k.maxMs * 0.75)
         conn.forceAt = Math.max(Date.now() + k.maxMs - this.tm.forceBeforeMs, conn.rotateAt)
       }
-      if (!key) throw new FatalError(t('还没填 Soniox 的 API Key，去「设置 → 语音识别」里填'))
+      if (!key) throw new FatalError(t('未填写 Soniox 的 API Key，请在「设置 → 语音识别」中填写'))
       await new Promise((resolve, reject) => {
         const ws = new WebSocket(this.opts.url, { headers: { Authorization: `Bearer ${key}` }, handshakeTimeout: 15_000 })
         conn.ws = ws
@@ -182,7 +182,7 @@ export class SonioxStreamASR extends EventEmitter {
         if (conn.retired || !conn.open || conn.ws.readyState !== WebSocket.OPEN) return
         const now = Date.now()
         if (now - conn.aliveAt > this.tm.silentAfterMs) return this.#lost(conn, new Error(t('网络断了，Soniox 没有回应')))
-        if (!conn.held && now - conn.lastMsgAt > this.tm.deadAfterMs) return this.#lost(conn, new Error(t('Soniox 好久没回音')))
+        if (!conn.held && now - conn.lastMsgAt > this.tm.deadAfterMs) return this.#lost(conn, new Error(t('Soniox 长时间无响应')))
         conn.ws.ping()
         if (conn.held && now - conn.keptAt >= this.tm.keepaliveMs) {
           conn.keptAt = now

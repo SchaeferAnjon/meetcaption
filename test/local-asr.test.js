@@ -153,7 +153,7 @@ test('local: 进程崩了，已经出了字的那段当定稿（字不丢）；�
   host.handlers.get(host.opened[2]).onCrash(1)
   await new Promise((r) => setImmediate(r))
   assert.equal(fatals.length, 1)
-  assert.match(fatals[0], /意外退出了 3 次/)
+  assert.match(fatals[0], /意外退出 3 次/)
   assert.equal(host.opened.length, 3, '第三次崩了不再重开')
 })
 

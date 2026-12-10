@@ -73,7 +73,7 @@ export function networkError(e, url) {
   } catch {}
   const cause = e?.cause
   const why = cause?.code || cause?.message || e?.message || String(e)
-  return new LlmError('network', t(`连不上 {0}（网络或代理问题）：{1}`, host, why), { retryable: true })
+  return new LlmError('network', t(`无法连接 {0}（网络或代理问题）：{1}`, host, why), { retryable: true })
 }
 
 /** 粗估 token 数：中日韩字符每个约 1 个，其余约 4 个字符 1 个。 */

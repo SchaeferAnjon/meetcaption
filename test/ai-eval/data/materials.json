@@ -1,0 +1,31 @@
+{
+  "lecture": [
+    {
+      "id": "ma1",
+      "name": "Lecture 7 slides.pdf",
+      "pages": [
+        "Lecture 7\nColonial medicine and snake venom research in Taiwan, 1895-1945\nSeminar: History of Medicine in East Asia",
+        "Housekeeping\nMidterm: take-home, ~2,000 words, due on the 20th; prompt goes online Friday\nRoom 412 for the rest of the semester\nOffice hours: Tuesday and Thursday, 2-4 pm",
+        "The argument (Wu and Fan)\nSnakebite became a medical problem only once the colonial state needed to count its subjects\nState interests (labour, police) vs. doctors' interests (budgets, institutes)",
+        "Venomous snakes of Taiwan\nTaiwan habu - Protobothrops mucrosquamatus\nBamboo viper - Trimeresurus stejnegeri\nMany-banded krait - Bungarus multicinctus\nChinese mamushi - Gloydius brevicaudus (higher ground)",
+        "Reported snakebite deaths, 1897-1910 (colonial health statistics)\nRise coincides with road building and the cadastral survey into the mountain areas\nCaution: figures differ by a factor of two between reports of the same year",
+        "Imported serum\nSources: Pasteur Institute (Lille), Paris, Tokyo research institutes\nProblems: cold chain, long shipping to the tropics\nRaised against European vipers (Vipera berus) - poor cross-neutralisation of Taiwanese venoms",
+        "Local serum production with horses\nHorses imported from the mainland, Mongolia and Japan; stables near the institute compound in the north\nVenom milked by trappers and hired collectors, dried and stored; potency varies by batch\nPotency tests on mice and rabbits",
+        "The Taiwanese trappers\nIndigenous and Han Taiwanese hunters supplied the snakes\nPaid per snake: a bounty economy under the scientific one\nNot credited in the published papers: 'collected by the institute's staff'",
+        "The 1921 report (Medical Section, Government-General)\n1. Declares the local serum a success\n2. Recommends a permanent serum production unit\n3. Reclassifies snakebite from an accident into a public health problem\nCost table: local serum about one third cheaper (labour cost unsourced)",
+        "Archives\nJapanese government materials held in Taipei; the institute's own records\nGermany: Bundesarchiv, university institute archives, toxicology journals\nUK: National Archives, Kew - Colonial Office files (shipping invoices, freight rates, price quotes)",
+        "Discussion\n1. Did the colonial state invent snakebite as a medical problem to justify its budget?\n2. Why move snakebite from accident to public health?\n3. Writing the history of the serum from the trappers' point of view",
+        "Homework\n500 words (plus or minus 50): the reclassification argument of the 1921 report OR the trappers' role in serum production\nFootnotes with page numbers for every quote\nDue Monday, midnight, uploaded to the course page"
+      ]
+    },
+    {
+      "id": "ma2",
+      "name": "Wu and Fan reading.pdf",
+      "pages": [
+        "Wu and Fan, Venom and Empire (excerpt), p. 214\nHospitals in colonial Taiwan were not all state institutions. Besides the Government-General hospitals in Taihoku and the prefectural hospitals, Presbyterian mission hospitals in Tamsui and Changhua treated snakebite patients. Mission hospitals received serum irregularly: some bought it, some got it as a government donation, and some relied on local remedies.",
+        "Wu and Fan, Venom and Empire (excerpt), p. 221\nThe Serum Institute's payment ledgers list trappers only by village and by the number of snakes delivered. A 1916 memo by a field doctor recommends adopting the hunters' method of handling the habu; the recommendation does not appear in the next budget. The trappers' own knowledge survives mainly in oral histories of Paiwan and Atayal communities, which historians have barely used.",
+        "Wu and Fan, Venom and Empire (excerpt), p. 230\nThe 1921 report's cost comparison assumes fixed prices for horse feed and leaves out the trappers' and grooms' labour. With that labour counted, the margin of local over imported serum largely disappears."
+      ]
+    }
+  ]
+}

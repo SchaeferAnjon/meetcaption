@@ -69,10 +69,10 @@ export function buildBody({ model, messages, openai, baseUrl, effort, stream, ma
 
 // 会员服务器（402、429）：这一场或这台电脑的 AI 用量到头了，再试也一样
 function memberLimit(code) {
-  if (code === 'session-ai-limit') return t('这一场的 AI 用量到上限了，这一场不能再用 AI。下一场重新计算；急用可以在「设置 → 账号与 AI」改用自己的 Key')
-  if (code === 'device-ai-limit') return t('今天会后整理的 AI 额度用完了：明天再试，或者开始一场记录')
-  if (code === 'exhausted') return t('这一场的会员时间用完了，AI 先暂停。买了场次马上接着用')
-  if (code === 'no-balance') return t('没有可用的场次，买了场次 AI 才能用')
+  if (code === 'session-ai-limit') return t('本场的 AI 用量已达上限，本场不能再使用 AI。下一场重新计算；如急需可在「设置 → 账户与 AI」中改用自己的 Key')
+  if (code === 'device-ai-limit') return t('今天会后整理的 AI 额度已用完：请明天重试，或开始一场记录')
+  if (code === 'exhausted') return t('本场的会员时间已用完，AI 已暂停。购买场次后立即恢复')
+  if (code === 'no-balance') return t('没有可用的场次，购买场次后才可使用 AI')
   return null
 }
 
@@ -235,11 +235,11 @@ export async function chatStream({ baseUrl, key, openai, model, messages, effort
 }
 
 // 会员没有 Key 可填：手上没有凭据说明会员服务器一直没连上，不能说「没填 Key」
-export const memberOffline = () => t('连不上会员服务器，稍后再试，或在「设置 → 会员」里改用自带 Key')
+export const memberOffline = () => t('无法连接会员服务器，请稍后重试，或在「设置 → 会员」中改用自带 Key')
 
 /** 门面用：cfg = { baseUrl, key, openai, member }，给了 onDelta 就流式。 */
 export async function compatComplete(cfg, { model, system, messages = [], effort, maxOutputTokens, json, signal, timeoutMs, onDelta, onUsage }) {
-  if (!cfg.key) throw new LlmError('not-logged-in', cfg.member ? memberOffline() : t('还没配置 AI 服务的 Key（设置 → 账号与 AI）'))
+  if (!cfg.key) throw new LlmError('not-logged-in', cfg.member ? memberOffline() : t('尚未配置 AI 服务的 Key（设置 → 账户与 AI）'))
   const msgs = system ? [{ role: 'system', content: system }, ...messages] : messages
   const args = { ...cfg, model, messages: msgs, effort, signal, maxOutputTokens, json, onUsage }
   if (onDelta) return (await chatStream({ ...args, timeoutMs, onDelta })).trim()

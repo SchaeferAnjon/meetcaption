@@ -1,7 +1,7 @@
 {
   "name": "meetcaption",
   "productName": "会议字幕",
-  "version": "0.6.15",
+  "version": "0.6.16",
   "description": "把电脑里播放的会议声音实时转成悬浮字幕，逐句存档，会后 AI 总结",
   "author": "Jia Zonghan",
   "license": "GPL-3.0-or-later",
@@ -11,11 +11,13 @@
   "main": "src/main/main.js",
   "scripts": {
     "postinstall": "node node_modules/electron/install.js",
-    "start": "electron .",
+    "build:chat": "vite build -c chat.vite.config.mjs",
+    "start": "pnpm run build:chat && pnpm run build:agent && electron .",
     "models": "node scripts/fetch-models.mjs",
     "test": "node --test \"test/*.test.js\"",
-    "dist:mac": "electron-builder --mac --arm64 --x64",
-    "dist:win": "electron-builder --win --x64"
+    "dist:mac": "pnpm run build:chat && pnpm run build:agent && electron-builder --mac --arm64 --x64",
+    "dist:win": "pnpm run build:chat && pnpm run build:agent && electron-builder --win --x64",
+    "build:agent": "node scripts/build-agent.mjs"
   },
   "dependencies": {
     "audiotee": "0.0.7",
@@ -32,9 +34,16 @@
     "sherpa-onnx-win-x64": "1.13.8"
   },
   "devDependencies": {
-    "electron": "^44.4.5",
+    "@cn/ai-chat": "workspace:*",
+    "@cn/ai-engines": "workspace:*",
+    "@cn/atomic": "workspace:*",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.3.2",
     "electron-builder": "26.18.0",
-    "playwright": "1.65.1"
+    "playwright": "1.65.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.3.8"
   },
   "packageManager": "pnpm@12.14.0"
 }

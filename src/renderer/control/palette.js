@@ -3,7 +3,7 @@
 
 const SETTINGS_SECTIONS = [
   ['general', t('通用'), t('主题、保存位置、开机启动、屏幕共享时隐藏'), 'settings'],
-  ['ai', t('账号与 AI'), t('ChatGPT 登录、API Key、模型'), 'sparkles'],
+  ['ai', t('账户与 AI'), t('ChatGPT 登录、API Key、模型'), 'sparkles'],
   ['asr', t('语音识别'), t('Soniox、豆包、OpenAI、密钥、测试连接'), 'audio-lines'],
   ['voiceprint', t('声纹'), t('录制、重新录制、阈值'), 'fingerprint-pattern'],
   ['assist', t('AI 答题'), t('自动回答、屏幕截图、回答语言'), 'message-square-text'],
@@ -36,10 +36,10 @@ function commandItems() {
   } else {
     items.push({ id: 'live', title: liveMode() === 'class' ? t('回到课堂') : t('回到会议'), subtitle: t(`「{0}」`, projectName(state.live?.projectId)), icon: 'audio-lines', tint: 'red', kbd: appKey('live') || undefined, keywords: ['live', t('进行中')], onSelect: () => go('live') })
     if (running())
-      items.push({ id: 'capture', title: t('截取画面'), subtitle: liveMode() === 'class' ? t('把当前屏幕（网课课件）存进这节课') : t('把当前屏幕存进这场会议'), icon: 'camera', tint: 'purple', kbd: state.settings?.class?.hotkeySlide || undefined, actionLabel: t('截取'), keywords: ['capture', 'screenshot', 'slide', t('截图'), t('课件')], onSelect: () => captureSlide() })
+      items.push({ id: 'capture', title: t('截取画面'), subtitle: liveMode() === 'class' ? t('将当前屏幕（网课课件）保存到这节课') : t('将当前屏幕保存到这场会议'), icon: 'camera', tint: 'purple', kbd: state.settings?.class?.hotkeySlide || undefined, actionLabel: t('截取'), keywords: ['capture', 'screenshot', 'slide', t('截图'), t('课件')], onSelect: () => captureSlide() })
     if (running()) {
       const recOn = Boolean(state.screenRec?.on && state.screenRec.sessionId === state.live?.sessionId)
-      items.push({ id: 'screen-rec', title: recOn ? t('停止录屏') : t('开始录屏'), subtitle: recOn ? t('这一段存进这场的文件夹') : t('录下鼠标所在的那块屏幕和双方的声音'), icon: 'video', tint: 'red', kbd: s.hotkeyScreen || undefined, actionLabel: recOn ? t('停止录屏') : t('开始录屏'), keywords: ['record', 'screen', 'video', t('录屏'), t('视频')], onSelect: () => toggleScreenRec() })
+      items.push({ id: 'screen-rec', title: recOn ? t('停止录屏') : t('开始录屏'), subtitle: recOn ? t('这一段保存到这场的文件夹') : t('录下鼠标所在的那块屏幕和双方的声音'), icon: 'video', tint: 'red', kbd: s.hotkeyScreen || undefined, actionLabel: recOn ? t('停止录屏') : t('开始录屏'), keywords: ['record', 'screen', 'video', t('录屏'), t('视频')], onSelect: () => toggleScreenRec() })
     }
     const askWhat = { class: t('没听懂就问，结合这节课回答'), meeting: t('有问题就问，结合这场会回答'), interview: t('有问题就问，结合这场面试回答') }
     items.push({ id: 'ask-live', title: t('问 AI'), subtitle: askWhat[liveMode()], icon: 'message-circle-question', tint: 'indigo', kbd: appKey('ask') || undefined, actionLabel: t('提问'), keywords: ['ask', 'question', t('提问'), t('没听懂')], onSelect: () => (go('live'), setTimeout(() => router.mounted?.openAsk?.(), 60)) })
@@ -66,7 +66,7 @@ function commandItems() {
     items.push({ id: `settings:${sec}`, title: t(`设置：{0}`, label), subtitle: desc, icon: ic, tint: 'gray', searchOnly: true, keywords: ['settings', t('设置'), desc], onSelect: () => openSettings(sec) })
   items.push({ id: 'onboarding', title: t('打开首次引导'), subtitle: t('授权、语言、试听、声纹'), icon: 'sparkles', tint: 'purple', searchOnly: true, keywords: ['onboarding', 'guide', t('引导'), t('向导')], onSelect: () => call('openOnboarding') })
   items.push({ id: 'update', title: t('检查更新'), subtitle: t('设置 → 通用 → 更新'), icon: 'refresh-cw', tint: 'gray', searchOnly: true, keywords: ['update', t('更新'), t('新版本')], onSelect: () => openSettings('general') })
-  items.push({ id: 'tour', title: t('看主窗口导览'), subtitle: t('开始会议、字幕、答题卡、语言按钮在哪'), icon: 'play', tint: 'purple', searchOnly: true, keywords: ['tour', t('导览'), t('引导')], onSelect: () => openGuide() })
+  items.push({ id: 'tour', title: t('查看主窗口导览'), subtitle: t('开始会议、字幕、答题卡、语言按钮在哪'), icon: 'play', tint: 'purple', searchOnly: true, keywords: ['tour', t('导览'), t('引导')], onSelect: () => openGuide() })
   items.push({ id: 'open-root', title: t('打开保存位置'), subtitle: t('会议字幕的根文件夹'), icon: 'folder', tint: 'gray', searchOnly: true, keywords: ['folder', 'finder', t('文件夹')], onSelect: () => call('openFolder', null) })
   return items
 }
@@ -148,9 +148,9 @@ async function searchGroups(q) {
         onSelect: () => go('meeting', { id: s.id, tab: s.field === 'transcript' ? 'transcript' : s.field === 'summary' ? 'summary' : undefined }),
         actions: [
           { label: t('打开会议'), icon: 'arrow-right', kbd: 'Enter', onSelect: () => go('meeting', { id: s.id }) },
-          { label: t('看纪要'), icon: 'file-text', onSelect: () => go('meeting', { id: s.id, tab: 'summary' }) },
-          { label: t('看字幕记录'), icon: 'captions', onSelect: () => go('meeting', { id: s.id, tab: 'transcript' }) },
-          { label: t('看待办'), icon: 'list-todo', onSelect: () => go('meeting', { id: s.id, tab: 'todos' }) },
+          { label: t('查看纪要'), icon: 'file-text', onSelect: () => go('meeting', { id: s.id, tab: 'summary' }) },
+          { label: t('查看字幕记录'), icon: 'captions', onSelect: () => go('meeting', { id: s.id, tab: 'transcript' }) },
+          { label: t('查看待办'), icon: 'list-todo', onSelect: () => go('meeting', { id: s.id, tab: 'todos' }) },
           { label: t('打开文件夹'), icon: 'folder', onSelect: () => call('openFolder', s.id) },
         ],
       })),

@@ -65,7 +65,7 @@ test('试用开完唯一一场：会后 AI 用这一场的票（不是空 Key）
   assert.equal(later.aiKey(), 'mcd_1', '过了 24 小时用设备令牌')
   assert.equal(later.noAi, true)
   assert.equal(memberKey(later), '')
-  assert.match(later.noAiReason(), /试用场次用完/)
+  assert.match(later.noAiReason(), /试用场次已用完/)
   m.stop()
 })
 
@@ -86,7 +86,7 @@ test('会后的票只给那一场自己用：重做以前的会议不记在它�
   assert.equal(m.noAiFor(lastWeek), true)
   assert.equal(compatConfig(memberSettings(S, m, lastWeek)).key, '')
   assert.equal(llmStatus(memberSettings(S, m, lastWeek)).ready, false)
-  assert.match(m.noAiReason(lastWeek), /试用场次用完/)
+  assert.match(m.noAiReason(lastWeek), /试用场次已用完/)
   assert.equal(m.noAi, false, '不说哪一场时（侧栏的 AI 状态）还按有票算')
 
   // 买过、还有场次：以前的会议走设备令牌（每天的会后额度），这一场自己的还用这一场的票
@@ -107,7 +107,7 @@ test('会后的票只给那一场自己用：重做以前的会议不记在它�
   const mine0 = Date.now()
   await z.endSession()
   assert.equal(z.noAiFor(lastWeek), true)
-  assert.match(z.noAiReason(lastWeek), /^场次用完了/)
+  assert.match(z.noAiReason(lastWeek), /^场次已用完/)
   assert.equal(z.noAiFor(mine0), false)
   m.stop()
   p.stop()
@@ -120,7 +120,7 @@ test('不送试用场次以后新装的（没领到试用）：AI 关着，原�
   await m.refresh()
   assert.equal(m.info.balance, 0)
   assert.equal(m.noAi, true)
-  assert.match(m.noAiReason(), /AI 要买了场次才能用/)
+  assert.match(m.noAiReason(), /购买场次后才可使用 AI/)
   assert.doesNotMatch(m.noAiReason(), /试用|名额/)
   m.stop()
 })
@@ -171,7 +171,7 @@ test('场次时间用完（换成本地识别）：会中 AI 状态变成不可�
   assert.equal(m.session.exhausted, true)
   assert.equal(m.noAi, true)
   assert.equal(llmStatus(memberSettings(S, m)).ready, false)
-  assert.match(m.noAiReason(), /时间用完/)
+  assert.match(m.noAiReason(), /时间已用完/)
   await m.endSession()
   assert.equal(m.noAi, false, '结束了：服务器 24 小时内让这一场做纪要')
   assert.equal(m.aiKey(), m.state.last.token)
@@ -268,7 +268,7 @@ test('会员服务器一直连不上（没有任何凭据）：AI 的原因说�
   const st = llmStatus(s)
   assert.equal(st.ready, false)
   assert.equal(st.provider, 'member')
-  assert.equal(st.reason, '连不上会员服务器，稍后再试，或在「设置 → 会员」里改用自带 Key')
+  assert.equal(st.reason, '无法连接会员服务器，请稍后重试，或在「设置 → 会员」中改用自带 Key')
   assert.doesNotMatch(st.reason, /没填|账号与 AI/)
   const err = await complete(s, null, { model: 'fast', messages: [{ role: 'user', content: 'hi' }] }).catch((e) => e)
   assert.equal(err.code, 'not-logged-in')
@@ -278,7 +278,7 @@ test('会员服务器一直连不上（没有任何凭据）：AI 的原因说�
 test('自带 Key 没填：说没填 Key，指到「设置 → 账号与 AI」（设置里没有「AI 服务」这一页）', async () => {
   const e = await complete({ ...S, plan: 'own', llmProvider: 'deepseek', llmKeys: {} }, null, { model: 'fast', messages: [{ role: 'user', content: 'hi' }] }).catch((x) => x)
   assert.equal(e.code, 'not-logged-in')
-  assert.equal(e.message, '还没配置 AI 服务的 Key（设置 → 账号与 AI）')
+  assert.equal(e.message, '尚未配置 AI 服务的 Key（设置 → 账户与 AI）')
 })
 
 // 买过 11 场的假服务器：余额能改（退款、别的电脑用掉）；没场次时开会回 no-balance
@@ -354,7 +354,7 @@ test('回到主窗口、打开会员页的刷新有节流：60 秒内只问一�
   m.checkedAt = 0
   const off = await m.refresh({ maxAge: 60_000 })
   assert.equal(off.info.balance, 0)
-  assert.match(off.error, /连不上会员服务器/)
+  assert.match(off.error, /无法连接会员服务器/)
   m.fetch = real
   m.stop()
 })
@@ -374,7 +374,7 @@ test('买过又退款（paid、余额 0）：会后 AI 只给最近那一场、2
   assert.equal(m.aiKey(mine), 'mcs_1')
   assert.equal(m.noAiFor(lastWeek), true, '以前的会议不能拿设备令牌白用')
   assert.equal(compatConfig(memberSettings(S, m, lastWeek)).key, '')
-  assert.equal(m.noAiReason(lastWeek), '场次用完了，买了场次 AI 才能用')
+  assert.equal(m.noAiReason(lastWeek), '场次已用完，购买场次后才可使用 AI')
   // 过了 24 小时：这一场也不行
   const st = JSON.parse(fs.readFileSync(file, 'utf8'))
   st.last.endedAt = Date.now() - AI_AFTER_END_MS - 1

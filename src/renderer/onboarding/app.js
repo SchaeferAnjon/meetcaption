@@ -58,7 +58,7 @@ const localName = (code) => [...TARGET_LANGS, ...SOURCE_LANGS].find((l) => l.val
 
 function stepInfo() {
   return {
-    welcome: [t('欢迎'), t('看一眼怎么用')],
+    welcome: [t('欢迎'), t('查看用法')],
     perm: [t('授权'), isMac ? t('麦克风、电脑声音') : t('麦克风')],
     lang: [t('语言'), t('对方说的、翻成的')],
     listen: [t('试听'), t('确认字幕出来了')],
@@ -140,13 +140,13 @@ function stepWelcome() {
   const cards = [
     [isMac ? 'mic' : 'mic', isMac ? t('授权两项') : t('授权一项'), isMac ? t('麦克风点「允许」；电脑声音把兔子图标拖进系统设置。') : t('麦克风点「允许」就行，电脑声音不用授权。')],
     ['languages', t('定语言'), t('对方说什么、翻成什么，60 种语言里选，选了马上看到效果。')],
-    ['play', t('试听一次'), t('放段视频，看字幕真的出来了。')],
+    ['play', t('试听一次'), t('播放一段视频，确认字幕正常显示。')],
     ['fingerprint-pattern', t('录声纹'), t('读 30 秒，分清你和对方；可以跳过。')],
   ]
   return [
     demoBlock(),
     h1,
-    el('p.ob-sub', { text: t('开会、面试、上网课时，字幕浮在所有窗口最上层；对方一提问，答案就浮出来。接下来 5 步，大约 3 分钟。') }),
+    el('p.ob-sub', { text: t('开会、面试、上网课时，字幕显示在所有窗口最上层；对方提问时，答案立即显示。接下来 5 步，约 3 分钟。') }),
     el(
       'div.ob-cards',
       { dataset: { part: '接下来要做的' } },
@@ -247,10 +247,10 @@ const requiredLeft = () => (S.mic === 'granted' ? 0 : 1) + (isMac && !['ok', 'in
 function resumedText() {
   const of = (state) => S.resumedWhat.filter((k) => S[k] === state)
   const names = (keys) => keys.map((k) => (k === 'sys' ? t('电脑声音') : t('录屏'))).join(t('和'))
-  const parts = [t('MeetCaption 重新打开了，从这一步接着来。')]
+  const parts = [t('MeetCaption 已重新打开，从这一步继续。')]
   if (of('ok').length) parts.push(t('{0}已经生效。', names(of('ok'))))
   if (of('checking').length) parts.push(t('正在确认电脑声音…'))
-  if (of('noeffect').length) parts.push(t('{0}重开后还没检测到生效。下一步：按下面那一行的提示再试一次，也可以先跳过，第 4 步试听时会再确认。', names(of('noeffect'))))
+  if (of('noeffect').length) parts.push(t('{0}重新打开后尚未检测到生效。下一步：按下方提示重试，也可先跳过，第 4 步试听时会再次确认。', names(of('noeffect'))))
   return parts.join(['zh', 'zh-Hant', 'ja'].includes(uiCode()) ? '' : ' ')
 }
 const pendingRestart = () => (isMac ? ['sys', 'scr'].filter((k) => S[k] === 'inlist') : [])
@@ -262,7 +262,7 @@ function permRow(kind) {
   const def = {
     mic: { icon: 'mic', name: t('麦克风'), tag: t('必需'), ds: t('听你自己说的话，分清哪句是你说的。系统会弹框问一次。') },
     // 拖进列表后要重开的事，在列表下面那句统一说
-    sys: { icon: 'volume-2', name: t('电脑声音'), tag: t('必需'), ds: t('会议软件里对方的声音从这里来，只录声音，不录画面。') },
+    sys: { icon: 'volume-2', name: t('电脑声音'), tag: t('必需'), ds: t('会议应用中对方的声音从这里来，只录声音，不录画面。') },
     scr: { icon: 'monitor', name: t('录屏'), tag: t('可选'), ds: t('截课件、AI 答题时看得到 PPT 上的题。') },
   }[kind]
   let ds = def.ds
@@ -274,29 +274,29 @@ function permRow(kind) {
   const wait = (text, ...more) => el('div.ob-pr-st', {}, el('span.ob-spin'), el('span', { text }), ...more)
   if (kind === 'mic') {
     if (st === 'granted') act = ok
-    else if (st === 'waiting') ((status = wait(t('等你在系统设置里打开开关'))), (act = btn(t('再打开'), () => openHelper('mic'))))
+    else if (st === 'waiting') ((status = wait(t('等待在系统设置中打开开关'))), (act = btn(t('再打开'), () => openHelper('mic'))))
     else if (st === 'denied' || st === 'restricted' || !isMac) {
-      if (isMac) ds = t('之前拒绝过。在系统设置里打开「{0}」的开关就行。', appName)
+      if (isMac) ds = t('之前已拒绝。在系统设置中打开「{0}」的开关即可。', appName)
       else ds = t('Windows 的隐私设置里要允许「桌面应用访问麦克风」。下一步试听时会真的听一下。')
       act = btn(t('打开系统设置'), () => (isMac ? openHelper('mic') : api.openPrivacy('microphone')), pri)
     } else act = btn(t('允许'), askMic, pri)
   } else if (st === 'ok') {
     act = ok
-    if (kind === 'sys') ds = t('会议软件里对方的声音从这里来。第 4 步试听时会再确认一次。')
+    if (kind === 'sys') ds = t('会议应用中对方的声音从这里来。第 4 步试听时会再次确认。')
   } else if (st === 'checking') {
     status = wait(t('正在确认电脑声音…'))
   } else if (st === 'noeffect') {
     // 重开后真查过了，没生效：照实说，告诉下一步
-    status = el('div.ob-pr-st.is-bad', {}, icon('circle-alert', 13), el('span', { text: kind === 'sys' ? t('重开后还是录不到电脑声音') : t('重开后系统还没给录屏权限') }))
-    ds = t('去系统设置的「{0}」，找到「{1}」打开开关；列表里没有就把兔子图标重新拖进去，再重开一次。', kind === 'sys' ? sysName('audio') : sysName('screen'), appName)
+    status = el('div.ob-pr-st.is-bad', {}, icon('circle-alert', 13), el('span', { text: kind === 'sys' ? t('重开后还是录不到电脑声音') : t('重新打开后系统仍未授予录屏权限') }))
+    ds = t('在系统设置的「{0}」中找到「{1}」并打开开关；列表中没有时，将兔子图标重新拖入，再重新打开一次。', kind === 'sys' ? sysName('audio') : sysName('screen'), appName)
     act = [btn(t('再查一次'), kind === 'sys' ? checkSystemAudio : refreshPerm), btn(t('打开系统设置'), () => openHelper(kind), pri)]
   } else if (st === 'waiting') {
-    status = wait(t('等你把图标拖进列表'), el('button.ob-link', { type: 'button', onClick: () => markInList(kind) }, t('已经加上了')))
+    status = wait(t('等你把图标拖进列表'), el('button.ob-link', { type: 'button', onClick: () => markInList(kind) }, t('已添加')))
     act = btn(t('再打开'), () => openHelper(kind))
   } else if (st === 'inlist') {
     status = el('div.ob-pr-st', {}, icon('check', 13), el('span', { text: t('已在列表里，重开一次才生效') }))
     act = btn(t('现在重开'), relaunch)
-    ds = kind === 'sys' ? t('会议软件里对方的声音从这里来。重开后，第 4 步试听时会再确认一次。') : t('截课件、AI 答题时看得到 PPT 上的题。')
+    ds = kind === 'sys' ? t('会议应用中对方的声音从这里来。重新打开后，第 4 步试听时会再次确认。') : t('截课件、AI 答题时看得到 PPT 上的题。')
   } else if (st === 'skip') {
     status = el('div.ob-pr-st', {}, el('span', { text: t('先不用') }))
     act = btn(t('打开系统设置'), () => openHelper(kind))
@@ -328,7 +328,7 @@ function stepPerm() {
         { dataset: { part: '拖图标示意' }, 'aria-hidden': 'true' },
         el('div.ob-mini', {}, el('div.ob-mini-l', {}, el('i'), el('i'), el('i'), el('i')), el('div.ob-mini-r', {}, el('div.ob-mini-row', {}, el('i'), el('em'), el('b')), el('div.ob-mini-row.is-new', {}, el('i', {}, el('img', { src: '../../assets/icon.png', alt: '' })), el('em'), el('b')))),
         el('div.ob-fly', {}, el('img', { src: '../../assets/icon.png', alt: '' })),
-        el('div.ob-illu-say', { text: t('点「打开系统设置」后，系统设置右边会浮出兔子图标，把它往左拖进列表，开关就打开了。') }),
+        el('div.ob-illu-say', { text: t('点「打开系统设置」后，系统设置右侧会显示兔子图标，将它向左拖入列表即可打开开关。') }),
       )
     : null
   const rows = isMac ? [permRow('mic'), permRow('sys'), permRow('scr')] : [permRow('mic')]
@@ -419,7 +419,7 @@ function stepLang() {
         render()
       },
     })
-    return el('div.ob-field', {}, el('div.ob-fl', {}, el('span', { text: which === 'src' ? t('对方说的语言') : t('翻成') }), S.guessed && S[which] ? el('span.ob-guess', { text: t('按这台电脑猜的') }) : null), sel)
+    return el('div.ob-field', {}, el('div.ob-fl', {}, el('span', { text: which === 'src' ? t('对方说的语言') : t('翻成') }), S.guessed && S[which] ? el('span.ob-guess', { text: t('按本机推测') }) : null), sel)
   }
   const s = sample(S.src, 1)
   const tr = S.tgt ? sample(S.tgt, 1) : null
@@ -428,7 +428,7 @@ function stepLang() {
     el('h1.ob-h1', { text: t('开会时对方说什么语言？') }),
     el('p.ob-sub', { text: t('选了马上生效，下面的字幕示例跟着变。每个项目以后还能单独设。') }),
     el('div.ob-lpair', { dataset: { part: '语言选择' } }, field('src'), el('div.ob-arr', {}, icon('arrow-right', 16)), field('tgt')),
-    el('div.ob-lnote', { text: t('中文和英文能用本地识别，免费、不联网；其他语言用云识别。繁體中文只做翻译，不做识别。') }),
+    el('div.ob-lnote', { text: t('中文和英文可使用本地识别，免费、无需联网；其他语言使用云识别。繁體中文只做翻译，不做识别。') }),
     el(
       'div.ob-prev',
       { dataset: { part: '字幕示例' } },
@@ -443,7 +443,7 @@ function stepLang() {
             ? el('div.ob-prev-miss', { text: t('对方说的和翻成的一样，字幕只显示原文。') })
             : tr
               ? el('div.ob-prev-tr', { lang: S.tgt, text: tr })
-              : el('div.ob-prev-miss', { text: t('这里只放了常用 11 种语言的例句，译成 {0} 照常能用。', langLabel(S.tgt)) }),
+              : el('div.ob-prev-miss', { text: t('这里只列出常用 11 种语言的例句，翻译成 {0} 照常可用。', langLabel(S.tgt)) }),
         !s && S.src !== 'auto' ? el('div.ob-prev-miss', { text: t('这里只放了常用 11 种语言的例句，{0} 照常能认。', langLabel(S.src)) }) : null,
       ),
     ),
@@ -538,9 +538,9 @@ function stepListen() {
   const srcName = langLabel(S.src)
   return [
     el('h1.ob-h1', { text: t('试听一下') }),
-    el('p.ob-sub', { text: t('放一段有人说话的视频，比如一段 YouTube 演讲，看字幕是不是出来了。试听用本地识别，不联网，不扣场次。') }),
+    el('p.ob-sub', { text: t('播放一段有人说话的视频，如一段 YouTube 演讲，查看是否出现字幕。试听使用本地识别，不联网，不扣场次。') }),
     pendingRestart().includes('sys')
-      ? el('div.ob-callout', {}, icon('triangle-alert', 15), el('span', { text: t('电脑声音拖进列表后还没重开，现在录不到。') }), el('button.btn.btn-sm', { type: 'button', onClick: relaunch }, t('现在重开')))
+      ? el('div.ob-callout', {}, icon('triangle-alert', 15), el('span', { text: t('电脑声音拖入列表后尚未重新打开，当前无法录制。') }), el('button.btn.btn-sm', { type: 'button', onClick: relaunch }, t('现在重开')))
       : null,
     el(
       'div.ob-meters',
@@ -560,7 +560,7 @@ function stepListen() {
     ),
     el('div.ob-prev', { dataset: { part: '试听字幕' } }, el('span.ob-prev-l', { text: t('本地识别') }), el('div.ob-hud.ob-prev-hud', {}, el('div.ob-prev-src', { id: 'tSrc' }), el('div.ob-prev-miss', { id: 'tErr' }))),
     el('div.ob-checks', { dataset: { part: '三项检查' } }, el('div', { id: 'c1' }, el('i'), t('听到电脑的声音')), el('div', { id: 'c2' }, el('i'), t('听到你的麦克风')), el('div', { id: 'c3' }, el('i'), t('字幕出来了'))),
-    el('div.ob-callout', { id: 'noSys', hidden: true }, icon('circle-alert', 15), el('span', { text: t('念完了还没听到电脑的声音：电脑声音的授权可能还没生效。') }), el('button.btn.btn-sm', { type: 'button', onClick: () => go('perm') }, t('回到授权'))),
+    el('div.ob-callout', { id: 'noSys', hidden: true }, icon('circle-alert', 15), el('span', { text: t('读完后仍未检测到电脑声音：电脑声音的授权可能尚未生效。') }), el('button.btn.btn-sm', { type: 'button', onClick: () => go('perm') }, t('回到授权'))),
   ]
 }
 
@@ -574,8 +574,8 @@ function paintListen() {
   set('c3', Boolean(L.text))
   const a = document.getElementById('mSysT')
   const b = document.getElementById('mMicT')
-  if (a) ((a.textContent = L.sys ? t('听到了') : t('等声音…')), a.classList.toggle('is-ok', L.sys))
-  if (b) ((b.textContent = L.mic ? t('听到了') : t('说句话试试')), b.classList.toggle('is-ok', L.mic))
+  if (a) ((a.textContent = L.sys ? t('已检测到') : t('等声音…')), a.classList.toggle('is-ok', L.sys))
+  if (b) ((b.textContent = L.mic ? t('已检测到') : t('说句话试试')), b.classList.toggle('is-ok', L.mic))
   const src = document.getElementById('tSrc')
   if (src) src.textContent = L.text || ' '
   const err = document.getElementById('tErr')
@@ -597,13 +597,13 @@ function stepVoice() {
   if (S.mic !== 'granted')
     return [
       el('h1.ob-h1', { text: t('录 30 秒你的声音') }),
-      el('p.ob-sub', { text: t('软件就能分清哪句是你说的、哪句是对方说的；开外放时串进麦克风的对方声音也能滤掉。声纹只存在这台电脑上。') }),
-      el('div.ob-callout', {}, icon('mic-off', 15), el('span', { text: t('麦克风还没允许，录不了声纹。可以先跳过，以后在 设置 → 声纹 里录。') }), el('button.btn.btn-sm', { type: 'button', onClick: () => go('perm') }, t('回到授权'))),
+      el('p.ob-sub', { text: t('应用就能分清哪句是你说的、哪句是对方说的；外放时串入麦克风的对方声音也能过滤。声纹只保存在本机。') }),
+      el('div.ob-callout', {}, icon('mic-off', 15), el('span', { text: t('麦克风未获授权，无法录制声纹。可先跳过，之后在 设置 → 声纹 中录制。') }), el('button.btn.btn-sm', { type: 'button', onClick: () => go('perm') }, t('回到授权'))),
     ]
   recorder ??= P.voiceprintRecorder({ status: 'enrolled', allowDelete: false })
   return [
     el('h1.ob-h1', { text: t('录 30 秒你的声音') }),
-    el('p.ob-sub', { text: t('软件就能分清哪句是你说的、哪句是对方说的；开外放时串进麦克风的对方声音也能滤掉。声纹只存在这台电脑上。') }),
+    el('p.ob-sub', { text: t('应用就能分清哪句是你说的、哪句是对方说的；外放时串入麦克风的对方声音也能过滤。声纹只保存在本机。') }),
     el('div.ob-vp', { dataset: { part: '录声纹' } }, recorder),
   ]
 }
@@ -616,11 +616,11 @@ function giftText() {
   const m = S.member
   if (!isMember()) return [t('字幕一直免费'), t('字幕用本地识别，在你电脑上跑，一直免费。翻译和 AI 答题用你在设置里配好的服务。')]
   const info = m?.info
-  if (!info) return m?.error ? [t('暂时连不上会员服务器'), t('字幕照常能用（本地识别）。连上以后，要云识别和 AI 可以在主窗口买场次。')] : [t('正在连接会员服务器…'), t('字幕本身不用填任何 Key。')]
+  if (!info) return m?.error ? [t('暂时无法连接会员服务器'), t('字幕照常可用（本地识别）。连接后，如需云识别和 AI 可在主窗口购买场次。')] : [t('正在连接会员服务器…'), t('字幕本身不用填任何 Key。')]
   if (info.balance > 0) {
     const hours = (info.sessionMs ?? 2 * 3600_000) / 3600_000
-    const body = t('最长 {0} 小时：60 种语言的云识别、AI 答题和会后纪要都能用。字幕本身不用填任何 Key，用完也照常出（本地识别，中文和英文）。', hours)
-    return info.kind === 'paid' ? [t('你的会员还剩 {0} 场', info.balance), body] : [t('这台电脑还有 {0} 场试用场次', info.balance), body]
+    const body = t('最长 {0} 小时：可使用 60 种语言的云识别、AI 答题和会后纪要。字幕本身无需填写任何 Key，场次用完后照常显示（本地识别，中文和英文）。', hours)
+    return info.kind === 'paid' ? [t('你的会员还剩 {0} 场', info.balance), body] : [t('本机还有 {0} 场试用场次', info.balance), body]
   }
   // 价格按界面语言挑币种：中文界面人民币，其他美元（收费页里还能切）
   const p1 = (init.memberPacks ?? []).find((p) => p.sessions === 1)
@@ -649,7 +649,7 @@ function stepReady() {
         {},
         el('div.ob-gift-1', { text: g1 }),
         el('div.ob-gift-2', { text: g2 }),
-        isMember() && S.member?.info?.balance === 0 ? el('button.btn.btn-sm.ob-gift-btn', { type: 'button', onClick: () => api.showPricing() }, el('span', { text: t('看场次价格') }), icon('arrow-right', 13)) : null,
+        isMember() && S.member?.info?.balance === 0 ? el('button.btn.btn-sm.ob-gift-btn', { type: 'button', onClick: () => api.showPricing() }, el('span', { text: t('查看场次价格') }), icon('arrow-right', 13)) : null,
       ),
     ),
     el(
@@ -685,7 +685,7 @@ function bar() {
       hint = p.length === 2 ? t('两项都在列表里了，重开一次一起生效') : S.scr === '' ? t('录屏也要的话，先拖完再一起重开') : t('还要重开一次才生效')
       btns = [back, el('button.btn.btn-ghost', { type: 'button', onClick: () => go('lang') }, t('先跳过')), nextBtn(t('重开并接着来'), { onClick: relaunch })]
     } else {
-      hint = !isMac ? t('麦克风好了') : S.scr === 'ok' ? t('三项都好了') : t('两项必需的都好了，录屏可以以后再开')
+      hint = !isMac ? t('麦克风已就绪') : S.scr === 'ok' ? t('三项已全部完成') : t('两项必需权限已完成，录屏可以之后再打开')
       btns = [back, nextBtn()]
     }
   } else if (S.step === 'lang') {
@@ -696,7 +696,7 @@ function bar() {
     btns = [back, nextBtn()]
   } else if (S.step === 'voice') {
     const enrolled = Boolean(P.voiceprint()?.enrolled)
-    hint = enrolled ? t('录好了，以后在 设置 → 声纹 里能重录') : t('可以跳过，以后在 设置 → 声纹 里录')
+    hint = enrolled ? t('已录制，之后可在 设置 → 声纹 中重录') : t('可以跳过，以后在 设置 → 声纹 里录')
     btns = enrolled ? [back, nextBtn()] : [back, el('button.btn.btn-ghost', { type: 'button', disabled: S.vpBusy, onClick: () => go('ready') }, t('先跳过')), nextBtn(t('继续'), { disabled: true })]
   } else {
     btns = [back, el('button.btn.btn-lg', { type: 'button', onClick: () => finish(false) }, t('直接开始')), nextBtn(t('带我看一遍主窗口'), { onClick: () => finish(true) })]

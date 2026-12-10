@@ -120,7 +120,7 @@ VIEWS.meeting = {
             'div.callout.callout-accent.meeting-live',
             {},
             el('span.dot.dot-live'),
-            el('div.callout-body', {}, el('div.callout-title', { text: isClass() ? t('这节课正在记录') : t('这场会议正在记录') }), el('div.callout-desc', { text: isClass() ? t('下课停止以后再生成课堂笔记。实时字幕和笔记在「正在上课」里看。') : t('停止以后再生成纪要。实时字幕在「会议进行中」里看。') })),
+            el('div.callout-body', {}, el('div.callout-title', { text: isClass() ? t('这节课正在记录') : t('这场会议正在记录') }), el('div.callout-desc', { text: isClass() ? t('下课停止后生成课堂笔记。实时字幕和笔记在「正在上课」中查看。') : t('停止后生成纪要。实时字幕在「会议进行中」中查看。') })),
             el('button.btn.btn-sm', { type: 'button', onClick: () => go('live') }, isClass() ? t('回到课堂') : t('回到会议')),
           ),
         )
@@ -176,7 +176,7 @@ VIEWS.meeting = {
       const title = titleInput.value.trim()
       if (title === (s.title || '')) return
       const r = await call('renameSession', id, title)
-      if (failed(r)) return ui.toast({ title: t('没能改名'), message: r?.error, type: 'error' })
+      if (failed(r)) return ui.toast({ title: t('无法重命名'), message: r?.error, type: 'error' })
       s.title = title
       renderHeader()
     })
@@ -212,8 +212,8 @@ VIEWS.meeting = {
           { label: t('改标题'), icon: 'pencil', onSelect: () => (titleInput.focus(), titleInput.select()) },
           { label: t('打开文件夹'), icon: 'external-link', onSelect: () => call('openFolder', id) },
           { label: t('在画布笔记里继续'), icon: 'notebook-pen', onSelect: () => api.canvasContinue(id, ctx.params.at ?? 0) },
-          { label: t('复制字幕记录'), icon: 'copy', onSelect: () => copyText(transcriptText(s), t('字幕记录已复制')) },
-          s?.summary?.markdown && { label: isClass() ? t('复制课堂笔记') : t('复制纪要'), icon: 'copy', onSelect: () => copyText(s.summary.markdown, isClass() ? t('课堂笔记已复制') : t('纪要已复制')) },
+          { label: t('拷贝字幕记录'), icon: 'copy', onSelect: () => copyText(transcriptText(s), t('字幕记录已拷贝')) },
+          s?.summary?.markdown && { label: isClass() ? t('拷贝课堂笔记') : t('拷贝纪要'), icon: 'copy', onSelect: () => copyText(s.summary.markdown, isClass() ? t('课堂笔记已拷贝') : t('纪要已拷贝')) },
           isClass() && s?.summary?.markdown && { label: t('导出到笔记库…'), icon: 'folder-output', onSelect: () => exportNotes(menuBtn) },
           'sep',
           { label: isClass() ? t('删除这节课…') : t('删除这场会议…'), icon: 'trash', danger: true, onSelect: remove },
@@ -258,9 +258,9 @@ VIEWS.meeting = {
       extra.addEventListener('input', () => summaryExtra.set(id, extra.value))
       const genBtn = el('button.btn.btn-primary', { type: 'button' })
       const cancelBtn = el('button.btn', { type: 'button', hidden: true, onClick: () => call('cancelSummary', id) }, t('取消'))
-      const copyBtn = iconButton('copy', cls ? t('复制课堂笔记') : t('复制纪要'), () => {
+      const copyBtn = iconButton('copy', cls ? t('拷贝课堂笔记') : t('拷贝纪要'), () => {
         const md = s.summary?.markdown || state.summaries.get(id)?.text
-        if (md) copyText(md, cls ? t('课堂笔记已复制') : t('纪要已复制'))
+        if (md) copyText(md, cls ? t('课堂笔记已拷贝') : t('纪要已拷贝'))
       })
       const exportBtn = cls ? el('button.btn', { type: 'button', onClick: () => exportNotes(exportBtn) }, icon('folder-output', 14), t('导出到笔记库')) : null
       const status = el('div.summary-status.text-2.text-sm', { hidden: true })
@@ -297,7 +297,7 @@ VIEWS.meeting = {
           icon(m.kind === 'pdf' ? 'file-text' : 'image', 13),
           el('span.truncate', { text: m.name }),
           m.kind === 'pdf' ? el('span.text-3.num', { text: t(`{0} 页`, m.pages) }) : null,
-          el('button.material-remove', { type: 'button', 'aria-label': t(`删掉课件 {0}`, m.name), disabled: Boolean(importing), onClick: () => removeMaterial(m) }, icon('x', 12)),
+          el('button.material-remove', { type: 'button', 'aria-label': t(`删除课件 {0}`, m.name), disabled: Boolean(importing), onClick: () => removeMaterial(m) }, icon('x', 12)),
         ),
       )
       const add = el('button.btn.btn-sm', { type: 'button', disabled: Boolean(importing), onClick: () => addMaterials() }, icon('plus', 13), t('添加课件'))
@@ -321,7 +321,7 @@ VIEWS.meeting = {
 
     async function removeMaterial(m) {
       const r = await call('removeMaterial', id, m.id)
-      if (failed(r)) ui.toast({ title: t('没能删掉课件'), message: r?.error, type: 'error' })
+      if (failed(r)) ui.toast({ title: t('无法删除课件'), message: r?.error, type: 'error' })
     }
 
     // 课件拖到课堂笔记这一页上就加进来
@@ -369,7 +369,7 @@ VIEWS.meeting = {
       renderMaterials()
       status.hidden = !busy && !summaryError.get(id)
       ui.clear(status)
-      if (busy) status.append(ui.spinner(12), job.phase === 'items' ? (cls ? (s.materials?.length ? t('课堂笔记写好了，正在整理作业、把老师讲的对到课件上…') : t('课堂笔记写好了，正在整理作业和截止日期…')) : t('纪要写好了，正在提取待办和 DDL…')) : job.phase === 'html' ? (s.materials?.length ? t('正在做图文笔记：把老师讲的对到课件上…') : t('正在做图文笔记…')) : t(`正在生成{0}…`, noun))
+      if (busy) status.append(ui.spinner(12), job.phase === 'items' ? (cls ? (s.materials?.length ? t('课堂笔记已生成，正在整理作业、将老师讲的内容对应到课件…') : t('课堂笔记已生成，正在整理作业和截止日期…')) : t('纪要已生成，正在提取待办和 DDL…')) : job.phase === 'html' ? (s.materials?.length ? t('正在做图文笔记：把老师讲的对到课件上…') : t('正在做图文笔记…')) : t(`正在生成{0}…`, noun))
       else if (summaryError.get(id)) status.append(el('span.summary-error', {}, icon('circle-alert', 14), summaryError.get(id)))
       prose.classList.toggle('is-generating', busy && job.phase === 'summary')
       ui.clear(emptyBox)
@@ -379,7 +379,7 @@ VIEWS.meeting = {
           emptyBox.append(
             ui.emptyState({
               icon: cls ? 'notebook-pen' : 'file-text',
-              title: hasSegs ? t(`还没有{0}`, noun) : cls ? t('这节课没有识别到内容') : t('这场会议没有识别到内容'),
+              title: hasSegs ? t(`尚无{0}`, noun) : cls ? t('这节课没有识别到内容') : t('这场会议没有识别到内容'),
               description: hasSegs
                 ? cls
                   ? t('AI 会整理出本节概览、大纲和知识点、公式、老师强调的考点、作业、术语表和几道自测题，截图放在对应的位置。')
@@ -436,7 +436,7 @@ VIEWS.meeting = {
         if (r?.error === t('已取消')) ui.toast({ title: t('已取消生成') })
         else summaryError.set(sid, t(`没生成出来：{0}`, r?.error ?? t('未知错误')))
       } else {
-        ui.toast({ title: isClass() ? t('课堂笔记生成好了') : t('纪要生成好了'), message: r.items?.length ? t(`提取出 {0} 条{1}`, r.items.length, isClass() ? t('作业') : t('待办')) : undefined, type: 'success', duration: r.html ? 8000 : undefined, action: r.html ? { label: t('看图文笔记'), onClick: () => go('meeting', { id: sid, tab: 'html' }) } : undefined })
+        ui.toast({ title: isClass() ? t('课堂笔记已生成') : t('纪要已生成'), message: r.items?.length ? t(`提取出 {0} 条{1}`, r.items.length, isClass() ? t('作业') : t('待办')) : undefined, type: 'success', duration: r.html ? 8000 : undefined, action: r.html ? { label: t('查看图文笔记'), onClick: () => go('meeting', { id: sid, tab: 'html' }) } : undefined })
         if (r.itemsError || r.htmlError) summaryError.set(sid, [r.itemsError, r.htmlError].filter(Boolean).join(t('；')))
       }
       if (ctx.alive() && id === sid) await reload()
@@ -502,7 +502,7 @@ VIEWS.meeting = {
       } else if (!job)
         body = ui.emptyState({
           icon: 'book-open',
-          title: t('还没有图文笔记'),
+          title: t('尚无图文笔记'),
           description: s.materials?.length ? t('把老师讲的点对到课件上：课件页插在讲到的地方，框出他对着讲的那几行，旁边是讲了什么、时间和原话。') : t('没加课件时只放课上的截图。先在「课堂笔记」里加上老师的课件，效果好得多。'),
         })
       // 只换工具栏，别把框架拿下来再放回去（会重新加载、滚动位置丢掉）
@@ -532,7 +532,7 @@ VIEWS.meeting = {
       btn.classList.add('is-loading')
       const r = await call('openNotesHtml', id)
       btn.classList.remove('is-loading')
-      if (failed(r)) ui.toast({ title: t('没能用浏览器打开'), message: r?.error, type: 'error' })
+      if (failed(r)) ui.toast({ title: t('无法用浏览器打开'), message: r?.error, type: 'error' })
     }
 
     async function exportPdf(btn) {
@@ -654,7 +654,7 @@ VIEWS.meeting = {
           {},
           el('span.text-2.text-sm', { text: segs.length ? [...(others.length ? others : [t(`{0} {1} 段`, whoLabel('other', s.mode), 0)]), who.me ? t(`我 {0} 段`, who.me) : null, questions ? t(`提问 {0} 次`, questions) : null, s.slides?.length ? t(`{0} 张截图`, s.slides.length) : null].filter(Boolean).join(' · ') : '' }),
           el('span.header-spacer'),
-          el('button.btn.btn-sm', { type: 'button', disabled: !segs.length, onClick: () => copyText(transcriptText(s), t('字幕记录已复制')) }, icon('copy', 14), t('复制全文')),
+          el('button.btn.btn-sm', { type: 'button', disabled: !segs.length, onClick: () => copyText(transcriptText(s), t('字幕记录已拷贝')) }, icon('copy', 14), t('拷贝全文')),
         ),
         segs.length ? box : ui.emptyState({ icon: 'captions', title: t('没有字幕'), description: t('这场会议没有识别到内容。') }),
       )
@@ -707,7 +707,7 @@ VIEWS.meeting = {
       const list = [...(s.slides ?? [])].sort((a, b) => slideTime(a, s.startedAt) - slideTime(b, s.startedAt))
       ui.clear(panel)
       if (!list.length) {
-        panel.append(ui.emptyState({ icon: 'image', title: t('这节课没有截图'), description: t('网课时点「截取画面」或按快捷键，当前屏幕上的课件就存进这节课的文件夹，课堂笔记会在对应的位置引用它。') }))
+        panel.append(ui.emptyState({ icon: 'image', title: t('这节课没有截图'), description: t('网课时点「截取画面」或按快捷键，当前屏幕上的课件即保存到这节课的文件夹，课堂笔记会在对应位置引用。') }))
         return
       }
       const grid = el('div.slide-grid')
@@ -811,6 +811,8 @@ VIEWS.meeting = {
           sessionId: () => id,
           base: () => s?.startedAt ?? 0,
           seg: askSeg,
+          segs: () => s?.segments ?? [],
+          endedAt: () => s?.endedAt ?? null,
           jump: jumpToLine,
           openNote: openNoteSection,
           openSlide: (file, at) => openSlide(slideSrc(s.slides?.find((x) => x.file === file) ?? { file }, s.dir), t(`截图 {0}`, fmtOffset(at - s.startedAt))),
@@ -835,7 +837,7 @@ VIEWS.meeting = {
       const list = glossary(s)
       ui.clear(panel)
       if (!list.length) {
-        panel.append(ui.emptyState({ icon: 'book-open', title: t('没有术语'), description: t('开会时字幕里的专业词会带解释，都收在这里。可以在设置里打开「术语解释」。') }))
+        panel.append(ui.emptyState({ icon: 'book-open', title: t('没有术语'), description: t('开会时字幕中的专业词会附带解释，都汇总在这里。可在设置中打开「术语解释」。') }))
         return
       }
       const box = el('div.glossary.selectable')
@@ -846,7 +848,7 @@ VIEWS.meeting = {
           {},
           el('span.text-2.text-sm', { text: t(`{0} 个术语`, list.length) }),
           el('span.header-spacer'),
-          el('button.btn.btn-sm', { type: 'button', onClick: () => copyText(list.map((tv) => t(`{0}{1}：{2}`, tv.term, tv.zh ? t(`（{0}）`, tv.zh) : '', tv.explain)).join('\n'), t('术语已复制')) }, icon('copy', 14), t('复制')),
+          el('button.btn.btn-sm', { type: 'button', onClick: () => copyText(list.map((tv) => t(`{0}{1}：{2}`, tv.term, tv.zh ? t(`（{0}）`, tv.zh) : '', tv.explain)).join('\n'), t('术语已拷贝')) }, icon('copy', 14), t('拷贝')),
         ),
         box,
       )
@@ -951,7 +953,7 @@ VIEWS.meeting = {
       const r = await call('loadSession', id)
       if (!ctx.alive()) return
       if (failed(r) || !r?.id) {
-        fill(page, ui.emptyState({ icon: 'circle-alert', title: t('找不到这场会议'), description: r?.error || t('文件夹可能被移走或删掉了。'), action: { label: t('返回'), onClick: back } }))
+        fill(page, ui.emptyState({ icon: 'circle-alert', title: t('找不到这场会议'), description: r?.error || t('文件夹可能已被移走或删除。'), action: { label: t('返回'), onClick: back } }))
         s = null
         renderHeader()
         return

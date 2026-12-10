@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
 import { scanFrames } from '../video/frames.js'
-import { mergeRecSlides, recordingLength, recordingsToScan, recSlideBase, wantRecFrame } from './clips.js'
+import { frontRect, mergeRecSlides, recordingLength, recordingsToScan, recSlideBase, wantRecFrame } from './clips.js'
 import { t } from '../i18n.js'
 
 // 记录时的录屏开关（会议、面试、课堂都能用）：实时页顶栏的「录屏」、命令面板、托盘菜单、快捷键都走这里。
@@ -12,22 +12,35 @@ import { t } from '../i18n.js'
 // 事件：'state' 开关和正在录的那段变了；'progress' { sessionId, total, index, fraction, done, error }：截画面的进度；'changed' { sessionId }：会议里的录屏或截图变了。
 
 const MAX_FRAME_WIDTH = 1600 // 截下来的画面最宽 1600：课件上的字看得清，一张两三百 KB
+const FRONT_EVERY_MS = 500 // 录屏时隔多久看一次我们自己的窗口在不在最前面、在哪
+
+function repeat(fn, ms) {
+  const h = setInterval(fn, ms)
+  h.unref?.()
+  return () => clearInterval(h)
+}
 
 export class ScreenRecording extends EventEmitter {
   /**
    * engine：开会的引擎（要它的 state、pause、audio 事件和 session）；store：SessionStore；
    * makeRecorder() → ScreenRecorder；makeWorker() → VideoWorker（截画面用的隐藏窗口）；
-   * protect() → release()：录屏期间把我们自己的窗口挡在录屏外面，录完放开；permission() → 屏幕录制权限 'granted' | …
+   * protect() → release()：录屏期间把字幕条和答题框挡在录屏外面，录完放开（主窗口不挡，用户要能截图）；
+   * frontWindow() → 我们自己在最前面、录得进去的那个窗口的屏幕坐标 | null：录屏时每 FRONT_EVERY_MS 记一次它占了哪一块（那段录屏的 front），
+   * 截画面时跳过这一块，主窗口里字幕滚动不会不停地截；permission() → 屏幕录制权限 'granted' | …；
+   * every(fn, ms) → stop、now()：定时和取时间（单测换成假的）
    */
-  constructor({ engine, store, makeRecorder, makeWorker, protect = () => () => {}, permission = () => 'granted', scan = scanFrames }) {
+  constructor({ engine, store, makeRecorder, makeWorker, protect = () => () => {}, frontWindow = () => null, permission = () => 'granted', scan = scanFrames, every = repeat, now = Date.now }) {
     super()
     this.engine = engine
     this.store = store
     this.makeRecorder = makeRecorder
     this.makeWorker = makeWorker
     this.protect = protect
+    this.frontWindow = frontWindow
     this.permission = permission
     this.scanImpl = scan
+    this.every = every
+    this.now = now
     this.wanted = false // 开关开着（暂停记录时开着但没在录）
     this.sessionId = null // 开关属于哪一场
     this.rec = null // 正在录的 ScreenRecorder
@@ -100,7 +113,7 @@ export class ScreenRecording extends EventEmitter {
     return this.#run(async () => {
       const e = this.engine
       if (on) {
-        if (e.state !== 'running' || !e.session) return { ok: false, error: t('还没开始记录，开始记录后才能录屏'), code: 'not-running' }
+        if (e.state !== 'running' || !e.session) return { ok: false, error: t('尚未开始记录，开始记录后才能录屏'), code: 'not-running' }
         if (this.permission() !== 'granted') {
           return { ok: false, code: 'no-permission', error: t('没有屏幕录制权限，录不了屏。去「系统设置 → 隐私与安全性 → 录屏与系统录音」里打开「会议字幕」，然后重启应用。') }
         }
@@ -139,7 +152,12 @@ export class ScreenRecording extends EventEmitter {
         x.recordings = [...(x.recordings ?? []), entry]
       })
       this.rec = rec
-      this.seg = { sessionId: s.id, file: info.file, startAt: info.startAt, release }
+      const seg = { sessionId: s.id, file: info.file, startAt: info.startAt, release, area: info.area ?? null, front: [] }
+      this.seg = seg
+      if (seg.area) {
+        this.#trackFront(seg)
+        seg.stopFront = this.every(() => this.#trackFront(seg), FRONT_EVERY_MS)
+      }
       // 录的那块屏幕没了：这一段存好，开关关掉，告诉用户
       rec.on('ended', () =>
         this.#run(async () => {
@@ -147,7 +165,7 @@ export class ScreenRecording extends EventEmitter {
           this.wanted = false
           await this.#stopSeg()
           this.#emit()
-          this.emit('notice', { level: 'warn', text: t('录屏停了：录的那块屏幕没了（拔了显示器，或者屏幕录制权限被关掉）。录到的这一段已经存好。'), code: 'screen-record' })
+          this.emit('notice', { level: 'warn', text: t('录屏已停止：录制的屏幕已不可用（显示器已断开，或屏幕录制权限已关闭）。已录制的部分已保存。'), code: 'screen-record' })
         }),
       )
       rec.on('error', (x) => this.emit('notice', { level: 'error', text: x.message, code: 'screen-record' }))
@@ -161,6 +179,17 @@ export class ScreenRecording extends EventEmitter {
     }
   }
 
+  // 记下这一刻我们自己在最前面的窗口占了录的那块屏幕的哪一块（变了才记）：[视频里的毫秒, [左, 上, 宽, 高] | null]
+  #trackFront(seg) {
+    let rect = null
+    try {
+      rect = frontRect(this.frontWindow(), seg.area)
+    } catch {}
+    const last = seg.front.at(-1)
+    if (last ? String(last[1]) === String(rect) : !rect) return
+    seg.front.push([Math.max(0, this.now() - seg.startAt), rect])
+  }
+
   async #stopSeg() {
     const rec = this.rec
     const seg = this.seg
@@ -168,16 +197,18 @@ export class ScreenRecording extends EventEmitter {
     this.rec = null
     this.seg = null
     this.#emit()
+    seg.stopFront?.()
     const r = await rec.stop()
     seg.release()
     let bytes = r.bytes
     try {
       bytes = fs.statSync(path.join(this.store.dir(seg.sessionId), r.file)).size
     } catch {}
+    const front = seg.front.some(([, rect]) => rect) ? seg.front : null
     try {
       this.store.mutate(seg.sessionId, (x) => {
         const e = (x.recordings ?? []).find((y) => y.file === r.file)
-        if (e) Object.assign(e, { endAt: r.endAt, bytes })
+        if (e) Object.assign(e, { endAt: r.endAt, bytes }, front ? { front } : {})
       })
     } catch {}
     this.emit('changed', { sessionId: seg.sessionId })
@@ -237,6 +268,7 @@ export class ScreenRecording extends EventEmitter {
             file: path.join(dir, r.file),
             durationMs: lengthMs ?? undefined,
             maxWidth: MAX_FRAME_WIDTH,
+            front: r.front,
             onProgress: (ms) => lengthMs && report({ index, fraction: (index + Math.min(1, ms / lengthMs)) / total }),
             onFrame: (ms, jpeg) => {
               const at = r.startAt + ms

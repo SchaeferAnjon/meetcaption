@@ -18,7 +18,7 @@ const SENTENCE = {
     { en: 'why the ablation drops so much', zh: '为什么消融结果掉这么多' },
     { en: 'on the second dataset', zh: '在第二个数据集上' },
   ],
-  terms: [{ term: 'ablation', zh: '消融', explain: '去掉模型的某个部分，看效果掉多少' }],
+  terms: [{ term: 'ablation', zh: '消融', explain: '去掉模型的某个部分，观察效果下降多少' }],
 }
 
 test('bilingual: runs rebuild both lines exactly', () => {
@@ -41,7 +41,7 @@ test('bilingual: an English chunk and its Chinese chunk share one color even whe
 
 test('bilingual: a term is marked on both sides with the same index, inside its chunk color', () => {
   const l = layout(SENTENCE)
-  assert.deepEqual(l.terms, [{ term: 'ablation', zh: '消融', explain: '去掉模型的某个部分，看效果掉多少' }])
+  assert.deepEqual(l.terms, [{ term: 'ablation', zh: '消融', explain: '去掉模型的某个部分，观察效果下降多少' }])
   assert.equal(termOf(l.en, 'ablation'), 0)
   assert.equal(termOf(l.zh, '消融'), 0)
   assert.equal(l.en.find((r) => r.text === 'ablation').c, 1)

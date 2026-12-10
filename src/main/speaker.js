@@ -65,6 +65,9 @@ export function questionRun(ordered, seg, { gapMs = 4000, maxSegs = 3, maxChars 
     const x = ordered[j]
     if (!x.text || !x.final) continue
     if (x.who !== 'other') break
+    // 铺垫只带同一个人说的：同学问的那句不带前面老师的话（老师的提问也不带同学的），分出了说话人时不同的人也不带
+    if (seg.asker === 'student' ? x.asker !== 'student' : x.asker === 'student') break
+    if (seg.sp != null && x.sp != null && x.sp !== seg.sp) break
     const end = endedAt(x)
     if (end != null && next.startedAt - end > gapMs) break
     // 刚问过、还在答的：新问题会停掉它，合并重问；已经答完的是另一个问题，带上就会答成上一题

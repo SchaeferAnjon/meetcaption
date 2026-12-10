@@ -1,5 +1,5 @@
 /*
- * 会议字幕图标：Lucide v1.48.0 的 83 个图标子集（v3 的 64 个，v4 课堂模式加了 10 个，之后陆续加的，首次引导的 arrow-left、globe、gift），只拷了用得到的，没有运行时依赖。
+ * 会议字幕图标：Lucide v1.48.0 的图标子集（v3 的 64 个，v4 课堂模式加了 10 个，之后陆续加的，首次引导的 arrow-left、globe、gift，问 AI 换共用对话框时的 arrow-down），只拷了用得到的，没有运行时依赖。
  * 来源：https://lucide.dev ，npm 包 lucide@1.48.0 的 dist/esm/icons/*.mjs（图标名和 Lucide 一致）。
  *
  * ISC License
@@ -139,6 +139,7 @@
     'presentation': [['path', { d: 'M2 3h20' }], ['path', { d: 'M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3' }], ['path', { d: 'm7 21 5-5 5 5' }]],
     'message-circle-question': [['path', { d: 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z' }], ['path', { d: 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3' }], ['path', { d: 'M12 17h.01' }]],
     'arrow-up': [['path', { d: 'm5 12 7-7 7 7' }], ['path', { d: 'M12 19V5' }]],
+    'arrow-down': [['path', { d: 'M12 5v14' }], ['path', { d: 'm19 12-7 7-7-7' }]],
     'chevrons-down-up': [['path', { d: 'm7 20 5-5 5 5' }], ['path', { d: 'm7 4 5 5 5-5' }]],
   };
 

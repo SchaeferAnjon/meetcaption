@@ -49,7 +49,7 @@ function renderSidebar() {
   }
 
   if (state.video?.done) {
-    nav.append(navItem({ key: 'video-done', lead: icon('circle-check', 16), label: t('视频处理好了'), onClick: () => (go('meeting', { id: state.video.done.sessionId }), dismissVideoJob()) }))
+    nav.append(navItem({ key: 'video-done', lead: icon('circle-check', 16), label: t('视频已处理'), onClick: () => (go('meeting', { id: state.video.done.sessionId }), dismissVideoJob()) }))
   }
 
   const openTodos = activeProjects().reduce((n, p) => n + (p.openTodos || 0), 0)
@@ -139,7 +139,7 @@ function projectContextMenu(anchor, p) {
   const items = [
     { label: t('打开'), icon: 'arrow-right', onSelect: () => go('project', { id: p.id }, { root: true }) },
     !p.archived && { label: t(`在「{0}」里开始会议`, p.name), icon: 'mic', disabled: state.engine.state !== 'idle', onSelect: () => startMeeting(p.id) },
-    !inbox && { label: t('改名'), icon: 'pencil', onSelect: () => go('project', { id: p.id, rename: true }, { root: true }) },
+    !inbox && { label: t('重命名'), icon: 'pencil', onSelect: () => go('project', { id: p.id, rename: true }, { root: true }) },
     { label: t('换颜色和图标…'), icon: 'star', onSelect: () => appearanceModal(projectOf(p.id) ?? p) },
     { label: t('打开文件夹'), icon: 'folder', onSelect: () => call('openProjectFolder', p.id) },
     !inbox && 'sep',
@@ -190,7 +190,7 @@ function sidebarFooter() {
       ok: ob.voiceprint,
       warn: micOn && !ob.voiceprint,
       label: t('声纹'),
-      tip: ob.voiceprint ? { title: t('声纹已录好'), text: t('麦克风里的话能分清是你还是对方') } : micOn ? { title: t('还没录声纹'), text: t('点这里去录，30 秒就好') } : { title: t('没开麦克风'), text: t('只记录电脑里的声音，用不到声纹') },
+      tip: ob.voiceprint ? { title: t('声纹已录好'), text: t('麦克风里的话能分清是你还是对方') } : micOn ? { title: t('未录制声纹'), text: t('点这里去录，30 秒就好') } : { title: t('未打开麦克风'), text: t('只记录电脑里的声音，用不到声纹') },
       onClick: () => openSettings('voiceprint'),
     }),
     statusChip({
@@ -202,7 +202,7 @@ function sidebarFooter() {
         ? { title: t('AI 已连上'), text: llm?.label || aiName || t('AI 服务') }
         : aiPaused
           ? { title: t('AI 已暂停'), text: llm.reason }
-          : { title: t('AI 还没连上'), text: llm?.reason || t('翻译、纪要和 AI 答题要用') },
+          : { title: t('AI 未连接'), text: llm?.reason || t('翻译、纪要和 AI 答题要用') },
       onClick: () => (member ? openPricing() : openSettings('ai')),
     }),
     statusChip({
@@ -210,7 +210,7 @@ function sidebarFooter() {
       warn: !ob.asr,
       kind: t('识别'),
       label: asrName,
-      tip: ob.asr ? { title: t('语音识别已配好'), text: s.engine === 'local' || (member && state.member?.fallback) ? t('在这台电脑上识别，免费') : s.engine === 'soniox' ? t('Soniox 实时识别') : s.engine === 'volc' ? t('豆包流式识别') : t('OpenAI 实时识别') } : { title: t('语音识别还没配好'), text: s.engine === 'local' ? t('本地识别模型缺失，重新安装一下') : t('点这里填密钥') },
+      tip: ob.asr ? { title: t('语音识别已配好'), text: s.engine === 'local' || (member && state.member?.fallback) ? t('在本机识别，免费') : s.engine === 'soniox' ? t('Soniox 实时识别') : s.engine === 'volc' ? t('豆包流式识别') : t('OpenAI 实时识别') } : { title: t('未设置语音识别'), text: s.engine === 'local' ? t('本地识别模型缺失，重新安装一下') : t('点这里填密钥') },
       onClick: () => openSettings(member ? 'member' : 'asr'),
     }),
   )
@@ -277,7 +277,7 @@ function applySidebar() {
 }
 
 function sidebarToggle() {
-  const label = sidebarCollapsed() ? t('展开侧栏') : t('收起侧栏')
+  const label = sidebarCollapsed() ? t('显示侧栏') : t('隐藏侧栏')
   const b = el('button.btn.btn-ghost.btn-icon.btn-sm.sidebar-toggle', { type: 'button', 'aria-label': label, onClick: toggleSidebar }, icon('panel-left', 16))
   const k = appKey('sidebar')
   ui.tip(b, { title: label, text: k ? ui.accelText(k) : undefined }, { delay: 400, placement: 'bottom' })

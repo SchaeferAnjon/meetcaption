@@ -117,7 +117,7 @@ export class Summarizer extends EventEmitter {
   #ready(session, opts = {}) {
     const st = this.aiStatus(opts.now ? null : session.startedAt)
     // 会员的原因里已经带了去哪改；没有 Key 可填，不能指到「账号与 AI」
-    if (!st.ready) throw new Error(st.provider === 'member' ? st.reason : t(`{0}（设置 → 账号与 AI）`, st.reason))
+    if (!st.ready) throw new Error(st.provider === 'member' ? st.reason : t(`{0}（设置 → 账户与 AI）`, st.reason))
   }
 
   #begin(id) {
@@ -237,7 +237,7 @@ export class Summarizer extends EventEmitter {
         s.summary = { ...(s.summary ?? {}), markdown: shown, model: this.modelName('smart'), createdAt: Date.now() }
       })
       this.emit('saved', { id, items: false })
-      if (cut) throw new Error(t(`{0}。前面写好的部分已经存下`, cut.message))
+      if (cut) throw new Error(t(`{0}。已生成的部分已保存`, cut.message))
       if (!isClass) return { markdown, ...(await this.#extract(id, markdown, ctrl.signal, opts)) }
       const [r, map] = await Promise.all([this.#extract(id, markdown, ctrl.signal, opts), this.#slideMap(id, markdown, ctrl.signal, opts)])
       return { markdown: shown, ...r, ...this.#writeHtml(id, shown, map) }
@@ -275,7 +275,7 @@ export class Summarizer extends EventEmitter {
   async buildHtml(id) {
     const s = this.store.load(id)
     this.#ready(s)
-    if (!s.summary?.markdown) throw new Error(t('还没生成课堂笔记'))
+    if (!s.summary?.markdown) throw new Error(t('尚未生成课堂笔记'))
     const ctrl = this.#begin(id)
     try {
       this.emit('progress', { id, phase: 'html', text: s.summary.markdown })
@@ -342,6 +342,9 @@ export class Summarizer extends EventEmitter {
     let title = ''
     this.store.mutate(id, (s) => {
       items = carryOver(s.summary?.items, parsed.items)
+      // 问 AI 时让 AI 记下的（class/askAgent.js，source: 'ask'）：重新提取不会提到它们，原样留着
+      const fromAsk = (s.summary?.items ?? []).filter((x) => x?.source === 'ask' && !items.some((y) => y.id === x.id))
+      items = [...items, ...fromAsk]
       s.summary = { ...(s.summary ?? {}), items, itemsAt: Date.now() }
       if (!s.title && parsed.title) s.title = parsed.title
       title = s.title

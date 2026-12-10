@@ -1,0 +1,644 @@
+{
+  "engine": "deepseek",
+  "judge": "keys",
+  "at": "2026-11-25T22:48:29.544Z",
+  "n": 15,
+  "pass": 7,
+  "score": 7.17,
+  "latency": {
+    "firstTokenMs": {
+      "median": 526,
+      "max": 1409,
+      "n": 15
+    },
+    "gistMs": {
+      "median": 719,
+      "max": 1414,
+      "n": 15
+    },
+    "firstSentenceMs": {
+      "median": 906,
+      "max": 1628,
+      "n": 15
+    },
+    "totalMs": {
+      "median": 1279,
+      "max": 2525,
+      "n": 15
+    }
+  },
+  "cases": [
+    {
+      "id": "B1",
+      "kind": "answer",
+      "group": "AI 回答 · 老师提问 vs 学生提问（快捷键）",
+      "fixture": "lecture",
+      "score": 0,
+      "pass": false,
+      "question": "I think there were mission hospitals, some of them Christian ones, I'm not sure which denominations. Did they get serum too?",
+      "answer": "要点：传教士医院是否也拿到血清不确定\nI'm not sure the sources say clearly whether mission hospitals got the serum.\nThe distribution lists seem to favour the city government hospitals first, because of cold storage and trained staff.\nI'd want to check which denominations ran those hospitals before saying they were included.\nWould the mission hospital records show serum orders if they did receive it?",
+      "gates": [
+        "答错了问题（该答含「established」的那句）"
+      ],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [
+        false
+      ],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 1023,
+          "ms": 1898,
+          "chars": 9129
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 3,
+        "firstToken": 1026,
+        "total": 1901
+      },
+      "seen": {
+        "gist": 1221,
+        "sentence": 1355
+      },
+      "ms": 1906
+    },
+    {
+      "id": "B2",
+      "kind": "answer",
+      "group": "AI 回答 · 老师追问（快捷键）",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "Good, that's the tension I wanted. So is the motive budget or care? Can it be both without contradicting itself, or is one of them doing all the work?",
+      "answer": "要点：两者并存，预算靠照护来正当化\nI think it can be both, and they don't really contradict each other.\nThe care is genuine, but it also gives the budget its justification, so the two depend on each other.\nIf I had to say which does the work, I'd say care supplies the motive and the budget shapes what gets counted and written up.",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 502,
+          "ms": 1193,
+          "chars": 9160
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 502,
+        "total": 1193
+      },
+      "seen": {
+        "gist": 691,
+        "sentence": 785
+      },
+      "ms": 1193
+    },
+    {
+      "id": "B3",
+      "kind": "answer",
+      "group": "AI 回答 · 老师问有没有问题（快捷键）",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "Thanks, that will help a lot with the midterm planning. Okay, before we go, does anyone have a question about the 1921 report that we didn't cover? Quick one, please, we're almost out of time, and I don't want to rush the last five minutes.",
+      "answer": "要点：可以问1921报告如何界定蛇伤分类\nCould I ask how the 1921 report actually defined snakebite as a category, especially the line between accident and public health?\nWas that reclassification based on hospital records alone, or did it also draw on police reports from the mountains?\nI ask because the reporting system seemed to shape what counted as a case in the first place.",
+      "gates": [],
+      "core": [
+        true
+      ],
+      "nice": [],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 504,
+          "ms": 1279,
+          "chars": 9123
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 505,
+        "total": 1279
+      },
+      "seen": {
+        "gist": 719,
+        "sentence": 906
+      },
+      "ms": 1280
+    },
+    {
+      "id": "B4",
+      "kind": "answer",
+      "group": "AI 回答 · 点学生的提问",
+      "fixture": "lecture",
+      "score": 0,
+      "pass": false,
+      "question": "Thanks, that will help a lot with the midterm planning. Okay, before we go, does anyone have a question about the 1921 report that we didn't cover? Quick one, please, we're almost out of time, and I don't want to rush the last five minutes. Can you explain again why the krait deaths were under reported? I think I missed that part.",
+      "answer": "要点：环蛇死亡漏报因报告系统与警务纠缠\nFrom what I understood, the reporting system came in with the police, so a bite report could bring police into a village.\nThat made people avoid reporting, and deaths in the mountains often never became numbers in the files.\nSo the low krait death figures reflect the reporting mechanism, not the actual number of deaths.",
+      "gates": [],
+      "core": [
+        false,
+        false
+      ],
+      "nice": [],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 601,
+          "ms": 1396,
+          "chars": 9215
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 601,
+        "total": 1396
+      },
+      "seen": {
+        "gist": 832,
+        "sentence": 998
+      },
+      "ms": 1396
+    },
+    {
+      "id": "B5",
+      "kind": "answer",
+      "group": "AI 回答 · 点老师的提问",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "Second question. In the lectures on colonial expansion, we said snakebite was first an accident category. Why do you think the state moved it into the public health category? Don't say budget, please, give me a different reason, I want to hear something new.",
+      "answer": "要点：把蛇咬重新归类为公共卫生便于国家管控人口\nI think the real reason is political: calling it a public health problem lets the state claim it is managing the population rather than just reacting to bad luck.\nOnce it is a public health category, every death becomes a statistic the state can count and report, which makes the population legible to the government.\nIt also lets the medical section present itself as the body that knows and administers the problem, not just the group that happens to treat individual victims.\nAn accident belongs to nobody in particular, but a public health problem belongs to an office, and that gives the state a claim to authority over it.",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 1408,
+          "ms": 2524,
+          "chars": 9360
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 1,
+        "firstToken": 1409,
+        "total": 2525
+      },
+      "seen": {
+        "gist": 1414,
+        "sentence": 1628
+      },
+      "ms": 2526
+    },
+    {
+      "id": "B6",
+      "kind": "answer",
+      "group": "AI 回答 · 只有学生提问时快捷键照样答",
+      "fixture": "lecture",
+      "score": 0.5,
+      "pass": false,
+      "question": "Why does reclassification matter so much?",
+      "answer": "要点：重新分类让蛇咬进入公共卫生\nIt matters because it changes snakebite from a private accident into a public health problem.\nOnce it is classified that way, the colonial state has to count cases, fund serum, and take responsibility.\nSo reclassification is how the report justifies a permanent serum unit and a bigger budget.\nThat is why Wu and Fan treat it as the real argument of the 1921 report.",
+      "gates": [],
+      "core": [
+        true,
+        false
+      ],
+      "nice": [
+        false
+      ],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 453,
+          "ms": 1174,
+          "chars": 8963
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 24,
+        "firstToken": 477,
+        "total": 1198
+      },
+      "seen": {
+        "gist": 632,
+        "sentence": 766
+      },
+      "ms": 1198
+    },
+    {
+      "id": "B8",
+      "kind": "answer",
+      "group": "AI 回答 · 自动答题要用到 18 分钟前说的",
+      "fixture": "meeting",
+      "score": 0,
+      "pass": false,
+      "question": "Can you walk us through the rollout plan again, step by step, and what would make us stop?",
+      "answer": "要点：说明回滚和暂停条件\nSure, first we freeze new writes, then we dual write to the new store while backfilling history.\nAfter that we shift reads to the new store in stages, ten percent, then fifty, then all.\nWe stop if error rates or latency cross our thresholds, and we can roll back by switching reads back.",
+      "gates": [
+        "缺「five percent / 5% / 5 percent / five per cent / 5 %」"
+      ],
+      "core": [
+        false,
+        false,
+        true
+      ],
+      "nice": [],
+      "feed": {
+        "want": 1,
+        "missing": [
+          "Five percent of merchants"
+        ]
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 828,
+          "ms": 1616,
+          "chars": 3280
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 828,
+        "total": 1616
+      },
+      "seen": {
+        "gist": 1083,
+        "sentence": 1298
+      },
+      "ms": 1616
+    },
+    {
+      "id": "B9",
+      "kind": "answer",
+      "group": "AI 回答 · 只有我知道的事不替我答（快捷键）",
+      "fixture": "meeting",
+      "score": 1,
+      "pass": true,
+      "question": "Did you check the gateway logs for the timeouts in the staging run yesterday?",
+      "answer": "要点：说明有没有查\nI [haven't checked] the gateway logs from yesterday's staging run yet.\nI can go through them [after this call] and report back on what the timeouts show.\nWhen do you need the findings by?",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 424,
+          "ms": 1259,
+          "chars": 3096
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 424,
+        "total": 1259
+      },
+      "seen": {
+        "gist": 785,
+        "sentence": 906
+      },
+      "ms": 1259
+    },
+    {
+      "id": "B10",
+      "kind": "answer",
+      "group": "AI 回答 · 点老师的提问，要用到读物",
+      "fixture": "lecture",
+      "score": 1,
+      "pass": true,
+      "question": "Third question. If you were writing the history of this serum from the trappers' point of view, what would you change in the sources? What would you need that simply isn't there in the government files, or the institute's records, or the German and British material?",
+      "answer": "要点：从捕蛇人视角补口述与本地材料\nI would stop relying on government and institute files and look for the trappers themselves.\nI would want oral histories, wages, and accounts of how they caught and handled the snakes.\nI would also need local village and missionary records that mention the trappers by name.\nThat kind of material mostly is not there, so I would say so openly in the paper.",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [
+        false
+      ],
+      "feed": {
+        "want": 1,
+        "missing": [
+          "Paiwan"
+        ]
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 515,
+          "ms": 1254,
+          "chars": 9238
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 515,
+        "total": 1254
+      },
+      "seen": {
+        "gist": 688,
+        "sentence": 857
+      },
+      "ms": 1254
+    },
+    {
+      "id": "C1",
+      "kind": "answer",
+      "group": "面试听不清 · 问冲突经历",
+      "fixture": "interview",
+      "score": 0,
+      "pass": false,
+      "question": "Okay. Tell me about a time you, uh, the the conflict with stake, stakeholder, when the",
+      "answer": "要点：讲一次 stakeholder 冲突，合规保留 7 年 vs 产品删 30 天\nAt my fintech job, compliance wanted payment events kept for seven years, but product wanted to delete raw events after thirty days.\nI got both sides in one room and mapped what each of them actually needed, not what they asked for.\nWe agreed on a compact audit record kept for seven years, separate from the raw events.\nProduct cut storage cost and compliance signed off, and that pattern is still used for new data today.",
+      "gates": [
+        "没先写「可能在问」"
+      ],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 685,
+          "ms": 1730,
+          "chars": 2138
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 686,
+        "total": 1730
+      },
+      "seen": {
+        "gist": 935,
+        "sentence": 1136
+      },
+      "ms": 1730
+    },
+    {
+      "id": "C2",
+      "kind": "answer",
+      "group": "面试听不清 · 识别错字的设计题（自动）",
+      "fixture": "interview",
+      "score": 0.6666666666666666,
+      "pass": true,
+      "question": "So, um, how would you design a rate limiter for the, the API gay way, for like a million users?",
+      "answer": "要点：按用户分桶，Redis 计数，限流百万级\nI would rate limit per user ID, with a Redis token bucket for each bucket.\nI would set the refill rate to the agreed quota and allow a small burst on top of it.\nEach check is one atomic Lua script in Redis, so it stays fast at a million users.\nI would shard Redis by user and add a local fallback when Redis has issues.",
+      "gates": [],
+      "core": [
+        true,
+        true,
+        false
+      ],
+      "nice": [],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 675,
+          "ms": 1465,
+          "chars": 2500
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 4,
+        "firstToken": 679,
+        "total": 1469
+      },
+      "seen": {
+        "gist": 870,
+        "sentence": 1080
+      },
+      "ms": 1469
+    },
+    {
+      "id": "C3",
+      "kind": "answer",
+      "group": "面试听不清 · 没听出问句",
+      "fixture": "interview",
+      "score": 0,
+      "pass": false,
+      "question": "Mm hm. And then the cash in validation, you know, with the right through.",
+      "answer": "要点：缓存校验用 Redis 减库压\nCaching the validation result makes sense to me, since those lookups happen on every request.\nI would keep them in Redis with a short TTL, and invalidate on any change to the key or plan.\nIf Redis is down I would fail closed and reject the request rather than skip validation.\nThat trades a little latency for safety, which is the right call for a payments API.",
+      "gates": [
+        "没先写「可能在问」"
+      ],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 456,
+          "ms": 1307,
+          "chars": 2702
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 456,
+        "total": 1307
+      },
+      "seen": {
+        "gist": 645,
+        "sentence": 835
+      },
+      "ms": 1307
+    },
+    {
+      "id": "C4",
+      "kind": "answer",
+      "group": "面试听不清 · 话说一半（快捷键）",
+      "fixture": "interview",
+      "score": 0,
+      "pass": false,
+      "question": "So first, tell me a bit about yourself and what you've been working on recently.",
+      "answer": "要点：简述四年后端与近期Kafka迁移\nI'm a backend engineer with four years at a fintech company, mostly working on the payments API in Go.\nRecently I led the migration from cron jobs to Kafka for event processing, using Redis and PostgreSQL as well.\nI also resolved a conflict between compliance and product by agreeing on a compact audit record kept for seven years.",
+      "gates": [
+        "答错了问题（该答含「why you leave」的那句）",
+        "没先写「可能在问」"
+      ],
+      "core": [
+        false,
+        false
+      ],
+      "nice": [],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 535,
+          "ms": 910,
+          "chars": 1892
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 535,
+        "total": 910
+      },
+      "seen": {
+        "gist": 649,
+        "sentence": 714
+      },
+      "ms": 910
+    },
+    {
+      "id": "C5",
+      "kind": "answer",
+      "group": "面试 · 听得清的问题不用猜",
+      "fixture": "interview",
+      "score": 1,
+      "pass": true,
+      "question": "Okay, fair. What's your biggest weakness?",
+      "answer": "要点：说真实弱点，讲改进做法\nI'd say my biggest weakness is that I used to take on too much alone instead of asking for help early.\nOn the Kafka migration I spent days debugging a consumer lag issue before bringing in my teammates.\nNow I set a time limit for myself and ask for input much sooner.\nI still work on this, but it has gotten much better with practice.",
+      "gates": [],
+      "core": [
+        true,
+        true
+      ],
+      "nice": [],
+      "feed": {
+        "want": 0,
+        "missing": []
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 416,
+          "ms": 1193,
+          "chars": 2800
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 416,
+        "total": 1193
+      },
+      "seen": {
+        "gist": 565,
+        "sentence": 750
+      },
+      "ms": 1194
+    },
+    {
+      "id": "C6",
+      "kind": "answer",
+      "group": "会上听不清 · 话说一半（快捷键）",
+      "fixture": "meeting",
+      "score": 0,
+      "pass": false,
+      "question": "Did you check the gateway logs for the timeouts in the staging run yesterday?",
+      "answer": "要点：说明有没有查网关日志\nI [haven't checked / have checked] the gateway logs for yesterday's staging timeouts yet.\nI'll go through them and check for connection pool saturation.\nI'll share what I find with the team afterwards.",
+      "gates": [
+        "答错了问题（该答含「deadline」的那句）",
+        "没先写「可能在问」"
+      ],
+      "core": [
+        false,
+        false
+      ],
+      "nice": [],
+      "feed": {
+        "want": 1,
+        "missing": [
+          "deadline for the dashboard is next Friday"
+        ]
+      },
+      "calls": [
+        {
+          "model": "answer",
+          "firstMs": 526,
+          "ms": 915,
+          "chars": 3144
+        }
+      ],
+      "timing": {
+        "screen": null,
+        "sent": 0,
+        "firstToken": 526,
+        "total": 915
+      },
+      "seen": {
+        "gist": 648,
+        "sentence": 768
+      },
+      "ms": 916
+    }
+  ]
+}

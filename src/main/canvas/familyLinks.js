@@ -6,6 +6,11 @@ import path from 'node:path'
 // 名单里 mc-write、mc-todo 默认关；用户在设置里点「连上画布笔记的库」算明确同意，两条一起打开。断开库不动它们（关在家族设置里）。
 export const LINKS_FILE = '.canvas-notes/联动.json'
 export const CONNECT_LINKS = ['mc-write', 'mc-todo']
+/** 没拨过时照名单里的默认（@cn/family 的 list.ts：mc-write、mc-todo 都是 default: false） */
+export const LINK_DEFAULTS = { 'mc-write': false, 'mc-todo': false }
+
+/** 这个库里这条联动开着没有：每次现读（另两个软件随时会拨）；没拨过照名单默认 */
+export const linkOn = (vault, id) => readLinks(vault)[id] ?? LINK_DEFAULTS[id] ?? false
 
 export function readLinks(vault) {
   let text

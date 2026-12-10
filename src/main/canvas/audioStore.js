@@ -134,7 +134,7 @@ export class AudioStore {
       await gitRun(r, ['symbolic-ref', 'HEAD', 'refs/heads/main'])
     }
     await gitRun(r, ['lfs', 'install', '--local']).catch((e) => {
-      throw new Error(`这台 Mac 上没有 git-lfs（brew install git-lfs）：${e.message}`)
+      throw new Error(`本机未安装 git-lfs（brew install git-lfs）：${e.message}`)
     })
     const attrs = path.join(r, '.gitattributes')
     if (!fs.existsSync(attrs)) fs.writeFileSync(attrs, ATTRS)

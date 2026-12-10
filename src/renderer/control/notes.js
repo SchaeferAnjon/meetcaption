@@ -286,7 +286,7 @@ function notesView(opts = {}) {
     empty.hidden = Boolean(has)
     if (!has) {
       const text = typeof opts.emptyText === 'function' ? opts.emptyText() : opts.emptyText
-      ui.clear(empty).append(ui.emptyState({ icon: 'notebook-pen', title: t('还没有笔记'), description: text || labels().empty }))
+      ui.clear(empty).append(ui.emptyState({ icon: 'notebook-pen', title: t('尚无笔记'), description: text || labels().empty }))
     }
     if (notes) first = false
   }

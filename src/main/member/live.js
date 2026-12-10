@@ -37,8 +37,8 @@ export class MemberLive {
           code: NOTICE.start,
           text:
             e.code === 'network'
-              ? t('连不上会员服务器，这一场先用本地识别，AI 功能可能用不了。')
-              : t(`会员服务器没能开始这一场（{0}），这一场先用本地识别，AI 功能可能用不了。`, e.message),
+              ? t('无法连接会员服务器，本场先使用本地识别，AI 功能可能不可用。')
+              : t(`会员服务器无法开始本场（{0}），本场先使用本地识别，AI 功能可能不可用。`, e.message),
         }
     }
   }
@@ -108,7 +108,7 @@ export class MemberLive {
     try {
       await member.startSession({ startedAt: engine.session?.startedAt })
     } catch (e) {
-      engine.notice('warn', t(`场次加上了，但这一场没能接上会员服务（{0}），下一场就能用。`, e.message), NOTICE.resume)
+      engine.notice('warn', t(`已添加场次，但本场无法连接会员服务（{0}），下一场即可使用。`, e.message), NOTICE.resume)
       return false
     }
     // 开场的时候用户停了记录：这一场退回去

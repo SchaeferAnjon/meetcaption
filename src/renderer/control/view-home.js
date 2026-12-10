@@ -39,7 +39,7 @@ VIEWS.home = {
               'div.callout-body',
               {},
               el('div.callout-title', { text: state.engine.paused ? t(`「{0}」里的{1}已暂停`, projectName(live?.projectId), doing) : t(`正在「{0}」里{1}`, projectName(live?.projectId), doing) }),
-              el('div.callout-desc.num', {}, t('已经开了 '), el('span', { dataset: { elapsed: '' }, text: live?.startedAt ? fmtOffset(now - live.startedAt) : '' })),
+              el('div.callout-desc.num', {}, t('已进行 '), el('span', { dataset: { elapsed: '' }, text: live?.startedAt ? fmtOffset(now - live.startedAt) : '' })),
             ),
             el('button.btn', { type: 'button', onClick: togglePause, disabled: st === 'stopping' }, icon(state.engine.paused ? 'play' : 'pause', 14), state.engine.paused ? t('继续') : t('暂停')),
             el('button.btn', { type: 'button', onClick: stopMeeting, disabled: st === 'stopping' }, icon('square', 14), t('停止')),
@@ -69,7 +69,7 @@ VIEWS.home = {
       const s = state.settings ?? {}
       const hints = []
       if (s.hotkeyToggle) hints.push(el('span', {}, t('字幕和答题框会出现在屏幕上，'), kbd(s.hotkeyToggle, { size: 'sm' }), t(' 显示或隐藏')))
-      if (s.hotkeyRecord) hints.push(el('span', {}, t('在会议软件里按 '), kbd(s.hotkeyRecord, { size: 'sm' }), t(' 直接开始或停止记录')))
+      if (s.hotkeyRecord) hints.push(el('span', {}, t('在会议应用中按 '), kbd(s.hotkeyRecord, { size: 'sm' }), t(' 直接开始或停止记录')))
       if (choice.mode === 'class') {
         if (s.class?.hotkeySlide) hints.push(el('span', {}, kbd(s.class.hotkeySlide, { size: 'sm' }), t(' 截取画面（网课课件）')))
       } else if (s.assist?.enabled && s.assist.hotkeyAsk) hints.push(el('span', {}, kbd(s.assist.hotkeyAsk, { size: 'sm' }), t(' 让 AI 回答刚才的问题')))
@@ -118,16 +118,16 @@ VIEWS.home = {
       const ob = state.onboarding ?? {}
       const s = state.settings ?? {}
       const steps = []
-      if (!ob.asr) steps.push({ title: t('语音识别还没配好'), desc: t('选本地识别，或填上 Soniox、豆包、OpenAI 的密钥，才能出字幕。'), label: t('去设置'), run: () => openSettings('asr') })
+      if (!ob.asr) steps.push({ title: t('未设置语音识别'), desc: t('选本地识别，或填上 Soniox、豆包、OpenAI 的密钥，才能出字幕。'), label: t('打开设置'), run: () => openSettings('asr') })
       if (!ob.ai)
         steps.push({
-          title: t('AI 服务还没连上'),
-          desc: state.llm?.reason ? t(`{0}。翻译、会后纪要和 AI 答题都要用。`, state.llm.reason) : t('用 ChatGPT 账号登录或填 API Key，翻译、会后纪要和 AI 答题才能用。'),
-          label: s.llmProvider === 'chatgpt' ? t('去登录') : t('去设置'),
+          title: t('AI 服务未连接'),
+          desc: state.llm?.reason ? t(`{0}。翻译、会后纪要和 AI 答题都要用。`, state.llm.reason) : t('用 ChatGPT 账户登录或填写 API Key 后，才可使用翻译、会后纪要和 AI 答题。'),
+          label: s.llmProvider === 'chatgpt' ? t('登录') : t('打开设置'),
           run: aiSettings,
         })
       if (!ob.voiceprint && s.captureMic !== false)
-        steps.push({ title: t('还没录声纹'), desc: t('录 30 秒，软件就能分清哪句是你说的，外放时串进麦克风的对方声音也能滤掉。'), label: t('去录声纹'), run: () => openSettings('voiceprint') })
+        steps.push({ title: t('未录制声纹'), desc: t('录制 30 秒，应用就能分清哪句是你说的，外放时串入麦克风的对方声音也能过滤。'), label: t('录制声纹'), run: () => openSettings('voiceprint') })
       if (steps.length) {
         const first = steps[0]
         guide.append(
@@ -138,7 +138,7 @@ VIEWS.home = {
             el(
               'div.callout-body',
               {},
-              el('div.callout-title', { text: steps.length > 1 ? t(`还差 {0} 步就能用全了：{1}`, steps.length, first.title) : first.title }),
+              el('div.callout-title', { text: steps.length > 1 ? t(`还差 {0} 步即可使用全部功能：{1}`, steps.length, first.title) : first.title }),
               el('div.callout-desc', { text: first.desc }),
             ),
             !ob.done ? el('button.btn.btn-sm.btn-ghost', { type: 'button', onClick: () => call('openOnboarding') }, t('打开引导')) : null,
@@ -170,7 +170,7 @@ VIEWS.home = {
       const keep = recentNav.selected()?.dataset.id
       ui.clear(recentList)
       recentTitle.querySelector('span').textContent = recent.length ? t(`最近 3 天 · {0} 场`, recent.length) : t('最近 3 天')
-      if (!recent.length) recentList.append(el('div.list-empty', { text: list.length ? t('最近 3 天没有开会。') : t('还没有会议记录。开完第一场会，这里就能看到。') }))
+      if (!recent.length) recentList.append(el('div.list-empty', { text: list.length ? t('最近 3 天没有开会。') : t('尚无会议记录') }))
       for (const s of recent) recentList.append(meetingRow(s, { showProject: true }))
       recentNav.refresh(keep)
       if (document.activeElement !== recentList) recentNav.select(-1)
@@ -292,7 +292,7 @@ function meetingRow(s, { showProject = false, onOpen } = {}) {
   if (s.answers) acc.push({ icon: 'sparkles', text: String(s.answers), title: t(`{0} 条 AI 回答`, s.answers) })
   if (!s.live) acc.push(el('span.num.meeting-duration', { text: s.durationMs != null ? fmtDuration(s.durationMs) : '' }))
   acc.push(
-    el('span.summary-mark', { class: s.hasSummary ? 'has-summary' : '', title: s.hasSummary ? t('有纪要') : t('还没有纪要') }, icon('file-text', 14)),
+    el('span.summary-mark', { class: s.hasSummary ? 'has-summary' : '', title: s.hasSummary ? t('有纪要') : t('尚无纪要') }, icon('file-text', 14)),
   )
   const row = ui.listItem({
     id: s.id,

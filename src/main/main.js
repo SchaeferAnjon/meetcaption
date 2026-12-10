@@ -44,6 +44,7 @@ import { notesPdf } from './class/notesPdf.js'
 import { MATERIAL_TYPES, importMaterial, materialKind, removeMaterial } from './class/materials.js'
 import { renderPdf } from './class/pdfRender.js'
 import { ClassAsk } from './class/ask.js'
+import { AskAgent, loadAgentModule } from './class/askAgent.js'
 import { VideoService } from './video/service.js'
 import { VideoWorker } from './video/worker.js'
 import { ScreenRecorder } from './recording/recorder.js'
@@ -66,6 +67,11 @@ if (process.env.MEETCAPTION_USERDATA) app.setPath('userData', process.env.MEETCA
 // E2E=1：窗口不上屏、不抢焦点，给 Playwright 在后台驱动（testMode.js）
 guardScreen()
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
+// 隐藏窗口的网页不降优先级。Electron 45 起没显示过的窗口，渲染进程一开始就按「在后台」降优先级（44 不降），
+// 机器一忙它就排不上：新开的隐藏窗口一直停在加载中（空 Electron 45 + show:false 就能复现，44 照常；backgroundThrottling 管不到这个）。
+// MeetCaption 好几样活在隐藏窗口里跑，开会时主窗口也常藏着：采集（Windows 系统声音、两边的麦克风）、录音编码、视频解码、课件 PDF、答题框。
+// test/main-switches.test.js 守着这一行；端到端 scripts/e2e/hidden-window.mjs 真开一个隐藏窗口看加载得出来
+app.commandLine.appendSwitch('disable-renderer-backgrounding')
 // 从源码跑（electron .）时名字是包名，换成「会议字幕」；打好的包用打包时的名字（开发版叫「MeetCaption 开发版」，数据目录、单实例锁都和正式版分开）
 if (isMac && !app.isPackaged) app.setName('会议字幕')
 
@@ -74,6 +80,7 @@ const selfTest = process.argv.find((a) => a.startsWith('--selftest'))
 const uiSelfTest = selfTest?.startsWith('--selftest=ui') ? Number(selfTest.split(':')[1]) || 8 : 0
 if (!selfTest && !app.requestSingleInstanceLock()) app.quit()
 
+let askAgent = null // 问 AI 借画布笔记的 agent（class/askAgent.js）；打包好的 agent 不在时是 null，照旧用 classAsk
 let settings, projects, store, summarizer, classAsk, engine, capture, chatgptAuth, assistant, vpStore, member, memberLive, videoService, screenRec, audioRec, canvas
 
 // meetcaption:// 深链（画布笔记的文件夹首页、画布今日的「开字幕」、笔记里的 ▶ 时间）：Mac 上走 open-url，
@@ -184,7 +191,7 @@ const trash = (dir) => shell.trashItem(dir)
 // 课堂笔记带给模型的截图：缩到 1280 宽再编码，请求小一点
 function slideDataUrl(file) {
   let img = nativeImage.createFromPath(file)
-  if (img.isEmpty()) throw new Error(t('截图读不出来'))
+  if (img.isEmpty()) throw new Error(t('无法读取截图'))
   if (img.getSize().width > 1280) img = img.resize({ width: 1280, quality: 'good' })
   return `data:image/jpeg;base64,${img.toJPEG(80).toString('base64')}`
 }
@@ -208,7 +215,7 @@ function rootNotice() {
   if (!rootFallback) return
   toUi('engine:notice', {
     level: 'warn',
-    text: t(`保存位置「{0}」现在用不了（移动硬盘没插？），这次先存在「{1}」。插上以后到设置里重新选一次保存位置。`, settings.get().saveDir, libraryRoot),
+    text: t(`保存位置「{0}」当前不可用（移动硬盘未连接？），本次先保存到「{1}」。连接后在设置中重新选择保存位置。`, settings.get().saveDir, libraryRoot),
     code: 'save-dir',
   })
 }
@@ -303,7 +310,7 @@ function removeTodo(sessionId, itemId) {
   store.mutate(sessionId, (s) => {
     const items = s.summary?.items ?? []
     const i = items.findIndex((x) => x.id === itemId)
-    if (i < 0) throw new Error(t('找不到这条待办（课上实时笔记里的作业不能单独删）'))
+    if (i < 0) throw new Error(t('找不到这条待办（课上实时笔记中的作业不能单独删除）'))
     items.splice(i, 1)
   })
   emitTodos({ sessionId, itemId })
@@ -465,7 +472,7 @@ function createOverlay() {
   overlayWin.setAlwaysOnTop(true, 'screen-saver')
   overlayWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true })
   overlayWin.setIgnoreMouseEvents(true)
-  overlayWin.setContentProtection(settings.get().hideFromScreenShare || protectHolds > 0)
+  overlayWin.setContentProtection(settings.get().hideFromScreenShare || shotHolds > 0 || recHolds > 0)
   lockNavigation(overlayWin)
   overlayWin.loadFile(path.join(root, 'renderer/overlay/index.html'))
   let saveTimer
@@ -535,7 +542,7 @@ function createAnswer() {
     preload: path.join(root, 'preload/answer.cjs'),
     page: path.join(root, 'renderer/answer/index.html'),
     bounds: s.overlay.answerBounds,
-    contentProtection: s.hideFromScreenShare || protectHolds > 0,
+    contentProtection: s.hideFromScreenShare || shotHolds > 0 || recHolds > 0,
     onBoundsChange: (b) => settings.update({ overlay: { answerBounds: b } }),
     // 默认位置避开主窗口右上角的「停止」和窗口按钮；启动时主窗口还没建，按它默认居中的位置算
     avoid: () => (controlWin && !controlWin.isDestroyed() && controlWin.isVisible() ? controlWin.getBounds() : centeredIn(screen.getPrimaryDisplay().workArea, CONTROL_SIZE)),
@@ -1129,7 +1136,7 @@ async function addMaterials(e, id, files) {
           renderPdf,
           toJpeg: (f) => {
             let img = nativeImage.createFromPath(f)
-            if (img.isEmpty()) throw new Error(t('图片读不出来'))
+            if (img.isEmpty()) throw new Error(t('无法读取图片'))
             if (img.getSize().width > 1600) img = img.resize({ width: 1600, quality: 'good' })
             return img.toJPEG(85)
           },
@@ -1163,7 +1170,7 @@ function changeMaterials(id, fn) {
  * 截的时候我们自己的窗口（主窗口、设置、字幕窗、答题框）临时开内容保护，不进截图，截完恢复。→ { file, at, url } | { error, code }
  */
 async function captureSlide() {
-  if (engine.state !== 'running' || !engine.session) return { error: t('还没开始记录，开始记录后才能截取画面'), code: 'not-running' }
+  if (engine.state !== 'running' || !engine.session) return { error: t('尚未开始记录，开始记录后才能截取画面'), code: 'not-running' }
   const release = holdContentProtection()
   try {
     const shot = await captureScreen({ maxWidth: 1920, quality: 0.85 })
@@ -1179,29 +1186,42 @@ async function captureSlide() {
   }
 }
 
-// 截图、录屏时把我们自己的窗口（主窗口、设置、引导、字幕窗、答题框）挡在画面外：字幕一直在变，录进去会让「画面一变就截一张」不停地截。
-// 截图和录屏可能同时在用，按次数记：都放开了才恢复原来的设置（字幕窗和答题框照「共享屏幕时隐藏」，别的窗口不挡）
-let protectHolds = 0
+// 把我们自己的窗口挡在截屏、录屏外面（系统级，别的截图软件也截不到）。按次数记，都放开了才恢复原来的设置
+// （字幕条和答题框照「共享屏幕时隐藏」，别的窗口不挡）：
+// - 'shot'：「截取画面」截课件那一下（不到一秒），所有窗口都挡；
+// - 'rec'：录屏期间只挡字幕条和答题框。主窗口、设置不挡（2026-12-10 用户定：录屏时要能用 Snipaste 截主窗口）；
+//   它们在最前面时占的那一块由录屏记下来，「画面一变就截一张」跳过那里（recording/controller.js 的 frontWindow）。
+let shotHolds = 0
+let recHolds = 0
 function applyContentProtection() {
   const hide = settings.get().hideFromScreenShare
-  for (const w of [controlWin, settingsWin, onboardingWin]) if (w && !w.isDestroyed()) w.setContentProtection(protectHolds > 0)
-  for (const w of [overlayWin, answerWin]) if (w && !w.isDestroyed()) w.setContentProtection(protectHolds > 0 || hide)
+  for (const w of [controlWin, settingsWin, onboardingWin]) if (w && !w.isDestroyed()) w.setContentProtection(shotHolds > 0)
+  for (const w of [overlayWin, answerWin]) if (w && !w.isDestroyed()) w.setContentProtection(shotHolds > 0 || recHolds > 0 || hide)
 }
-function holdContentProtection() {
-  protectHolds++
+function holdContentProtection(kind = 'shot') {
+  if (kind === 'rec') recHolds++
+  else shotHolds++
   applyContentProtection()
   let released = false
   return () => {
     if (released) return
     released = true
-    protectHolds--
+    if (kind === 'rec') recHolds--
+    else shotHolds--
     applyContentProtection()
   }
 }
-// 录屏中途新开的窗口（设置、引导）也挡上
+// 截课件那一下新开的窗口也挡上
 app.on('browser-window-created', (_e, w) => {
-  if (protectHolds > 0) w.setContentProtection(true)
+  if (shotHolds > 0) w.setContentProtection(true)
 })
+
+// 录屏时我们自己在最前面、录得进去的窗口（主窗口、设置、引导……）的屏幕坐标；字幕条、答题框（挡着）、最小化的、没有回 null
+function frontWindowBounds() {
+  const w = BrowserWindow.getFocusedWindow()
+  if (!w || w.isDestroyed() || w === overlayWin || w === answerWin || !w.isVisible() || w.isMinimized() || w.isContentProtected()) return null
+  return w.getBounds()
+}
 
 // 快捷键、托盘菜单开关录屏：失败了把主窗口叫出来说原因（多半是没给屏幕录制权限）
 async function screenRecFromOutside() {
@@ -1225,7 +1245,7 @@ async function exportNotes(e, sessionId) {
   } catch (err) {
     return { error: err.message }
   }
-  if (!session.summary?.markdown) return { error: session.mode === 'class' ? t('还没生成课堂笔记，先点「生成课堂笔记」') : t('还没生成纪要') }
+  if (!session.summary?.markdown) return { error: session.mode === 'class' ? t('尚未生成课堂笔记，请先点「生成课堂笔记」') : t('尚未生成纪要') }
   const last = settings.get().class.exportDir
   const r = await dialog.showOpenDialog(senderWin(e), {
     title: t('导出到笔记库'),
@@ -1263,12 +1283,12 @@ function refreshNotesHtmlSoon(id) {
 }
 
 function askSegment(segId) {
-  if (!assistOn()) return { ok: false, error: t('AI 答题没打开（设置 → AI 答题）') }
+  if (!assistOn()) return { ok: false, error: t('AI 答题未打开（设置 → AI 答题）') }
   return engine.askSegment(String(segId ?? ''))
 }
 
 function askLast() {
-  if (!assistOn()) return { ok: false, error: t('AI 答题没打开（设置 → AI 答题）') }
+  if (!assistOn()) return { ok: false, error: t('AI 答题未打开（设置 → AI 答题）') }
   const r = engine.askLast()
   if (!r.ok) toUi('engine:notice', { level: 'warn', text: t(`没法回答：{0}`, r.error), code: 'assist-ask' })
   return r
@@ -1281,7 +1301,7 @@ function checkScreenPermission() {
   if (liveMode() === 'class') {
     toUi('engine:notice', {
       level: 'warn',
-      text: t('截取画面要用屏幕录制权限，会议字幕还没有。去「系统设置 → 隐私与安全性 → 录屏与系统录音」打开「会议字幕」，下课后点「重启」生效。'),
+      text: t('截取画面需要屏幕录制权限，会议字幕尚无此权限。在「系统设置 → 隐私与安全性 → 录屏与系统录音」中打开「会议字幕」，下课后点「重启」生效。'),
       code: 'screen-permission',
     })
     return
@@ -1289,7 +1309,7 @@ function checkScreenPermission() {
   if (!s.assist.enabled || !s.assist.withScreen) return
   toUi('engine:notice', {
     level: 'warn',
-    text: t('AI 答题要带屏幕截图，但会议字幕还没有屏幕录制权限，这次回答不带截图。去「系统设置 → 隐私与安全性 → 录屏与系统录音」打开「会议字幕」，重启应用后生效。'),
+    text: t('AI 答题需附带屏幕截图，但会议字幕尚无屏幕录制权限，本次回答不带截图。在「系统设置 → 隐私与安全性 → 录屏与系统录音」中打开「会议字幕」，重启应用后生效。'),
     code: 'screen-permission',
   })
 }
@@ -1424,7 +1444,7 @@ async function startListen() {
         asr.catchUp(backlog.splice(0))
       })
       .catch((e) => toUi('listen:text', { error: e.message }))
-  } else toUi('listen:text', { error: t('本地识别模型没装好，试听只看声音，不出字幕') })
+  } else toUi('listen:text', { error: t('本地识别模型未安装，试听只检测声音，不显示字幕') })
   try {
     if (fake) await fake.start({ system: true, mic: true, sampleRate: 16000, onPcm })
     else {
@@ -1538,7 +1558,7 @@ function trayInstallUpdate() {
 function installUpdate() {
   if (engine.state !== 'idle') return { ok: false, error: t('正在记录，停止后再重启更新') }
   if (engine.notesFlush) return { ok: false, error: t('正在整理最后一段实时笔记，整理完再重启更新') }
-  if (updater?.status().phase !== 'ready' || !updater.install()) return { ok: false, error: t('新版本还没下载好') }
+  if (updater?.status().phase !== 'ready' || !updater.install()) return { ok: false, error: t('新版本尚未下载完成') }
   return { ok: true }
 }
 
@@ -1662,6 +1682,7 @@ function wireIpc() {
     chatgpt: chatgptAuth.status(),
     voiceprint: vpStatus(),
     llm: aiStatus(),
+    askAgent: Boolean(askAgent), // 问 AI 借画布笔记的 agent 那一套在不在（不在时对话框用以前那一套）
     llmProviders: PROVIDERS.filter((p) => !p.hidden),
     member: member?.snapshot() ?? null,
     memberPacks: MEMBER_PACKS,
@@ -1733,7 +1754,7 @@ function wireIpc() {
       defaultId: 1,
       cancelId: 1,
       message: t('删除这场会议的记录？'),
-      detail: t('文件夹会移到废纸篓 / 回收站，还能找回。'),
+      detail: t('文件夹将移到废纸篓 / 回收站，可以恢复。'),
     })
     if (response !== 0) return false
     const projectId = store.projectOf(id)
@@ -2027,11 +2048,27 @@ function wireIpc() {
   ipcMain.handle('assist:askSegment', (_e, segId) => askSegment(segId))
   ipcMain.handle('assist:regenerate', (_e, id) => assistant.regenerate(id))
   // 问 AI（课堂、会议、面试的实时页右栏和结束后的详情页）：答案通过 ask:update 一点点来
-  ipcMain.handle('ask:start', (_e, o) => classAsk.ask({ sessionId: String(o?.sessionId ?? ''), question: o?.question, quote: o?.quote ?? null, replaceId: o?.replaceId ?? null }).catch((e) => ({ ok: false, error: e.message })))
-  ipcMain.handle('ask:stop', (_e, sessionId) => classAsk.stop(String(sessionId ?? '')))
+  // 借画布笔记的 agent 的那一套（askAgent 在时）：谁来答、开关、对话、两颗按钮、撤回、插进上课记录、快捷回复
+  const needAgent = () => {
+    if (!askAgent) throw new Error(t('这一版的问 AI 没带画布笔记的 agent'))
+    return askAgent
+  }
+  ipcMain.handle('ask:engines', (_e, sessionId) => (askAgent ? askAgent.engines(String(sessionId ?? '')) : null))
+  ipcMain.handle('ask:setPick', (_e, p) => (needAgent().setPick(p), toUi('ask:prefs', null)))
+  ipcMain.handle('ask:setOmni', (_e, on) => (needAgent().setOmni(on), toUi('ask:prefs', null)))
+  ipcMain.handle('ask:setNote', (_e, on) => (needAgent().setNote(on), toUi('ask:prefs', null)))
+  ipcMain.handle('ask:chat', (_e, sessionId) => needAgent().chat(String(sessionId ?? '')))
+  ipcMain.handle('ask:new', (_e, sessionId) => needAgent().newChat(String(sessionId ?? '')))
+  ipcMain.handle('ask:switch', (_e, sessionId, id) => needAgent().switchOlder(String(sessionId ?? ''), id))
+  ipcMain.handle('ask:history', (_e, sessionId) => needAgent().history(String(sessionId ?? '')))
+  ipcMain.handle('ask:confirm', (_e, id, ok) => needAgent().confirm(id, ok))
+  ipcMain.handle('ask:revert', (_e, sessionId, hash) => needAgent().revert(String(sessionId ?? ''), hash))
+  ipcMain.handle('ask:insert', (_e, sessionId, msgId) => needAgent().insert(String(sessionId ?? ''), msgId))
+  ipcMain.handle('ask:start', (_e, o) => (askAgent ?? classAsk).ask({ sessionId: String(o?.sessionId ?? ''), question: o?.question, quote: o?.quote ?? null, replaceId: o?.replaceId ?? null }).catch((e) => ({ ok: false, error: e.message })))
+  ipcMain.handle('ask:stop', (_e, sessionId) => (askAgent ?? classAsk).stop(String(sessionId ?? '')))
   ipcMain.handle('ask:status', (_e, sessionId) => {
     try {
-      return classAsk.status(String(sessionId ?? ''))
+      return (askAgent ?? classAsk).status(String(sessionId ?? ''))
     } catch (e) {
       return { ready: false, reason: e.message }
     }
@@ -2194,7 +2231,7 @@ function wireEngine() {
         initLibrary()
         rootNotice()
       } catch (e) {
-        toUi('engine:notice', { level: 'error', text: t(`新的保存位置用不了：{0}`, e.message), code: 'save-dir' })
+        toUi('engine:notice', { level: 'error', text: t(`新的保存位置不可用：{0}`, e.message), code: 'save-dir' })
       }
       emitProjects()
       emitSessions({})
@@ -2213,6 +2250,30 @@ function exitNow(code) {
   app.exit(code)
 }
 
+/**
+ * 截一个窗口的页面。Electron 45 起从没显示过的窗口（测试模式 E2E=1 窗口不上屏）capturePage 报 UnknownVizError（44 能截）：
+ * 这时走 Chromium 自己的截图（CDP Page.captureScreenshot，Playwright 截隐藏窗口用的也是它）。
+ */
+async function capturePageOrCdp(wc) {
+  try {
+    const img = await wc.capturePage()
+    if (!img.isEmpty()) return img
+  } catch (e) {
+    if (!/Viz/i.test(e.message)) throw e
+  }
+  wc.debugger.attach('1.3')
+  try {
+    // 隐藏的窗口不出新帧：先让页面当自己在前台、重画一帧，再截
+    await wc.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
+    wc.invalidate()
+    await new Promise((r) => setTimeout(r, 300))
+    const { data } = await wc.debugger.sendCommand('Page.captureScreenshot', { format: 'png', fromSurface: true })
+    return nativeImage.createFromBuffer(Buffer.from(data, 'base64'))
+  } finally {
+    wc.debugger.detach()
+  }
+}
+
 /** --selftest=ui 的窗口截图：每个窗口的页面一张 PNG，另写 windows.json（位置、大小、窗口外观、屏幕可用区域）。 */
 async function saveUiShots(dir) {
   fs.mkdirSync(dir, { recursive: true })
@@ -2221,7 +2282,7 @@ async function saveUiShots(dir) {
   for (const [name, w] of Object.entries(wins)) {
     if (!w || w.isDestroyed()) continue
     try {
-      const img = await w.webContents.capturePage()
+      const img = await capturePageOrCdp(w.webContents)
       fs.writeFileSync(path.join(dir, `${name}.png`), img.toPNG())
       out[name] = { ...w.getBounds(), visible: w.isVisible(), size: img.getSize() }
     } catch (e) {
@@ -2324,7 +2385,8 @@ app.whenReady().then(async () => {
   setUiLang(settings.get().uiLang, app.getPreferredSystemLanguages()[0] ?? app.getLocale())
   capture = new RendererCapture({ preload: path.join(root, 'preload/capture.cjs'), page: path.join(root, 'renderer/capture/index.html') })
   chatgptAuth = new ChatGPTAuth({ file: path.join(app.getPath('userData'), 'chatgpt-auth.json'), safeStorage })
-  assistant = new Assistant({ complete: llm, captureScreen, screenReady: () => screenPermission() === 'granted' })
+  // 两段出：小模型先写要点和第一两句，答题模型接着补全（assist/assistant.js）
+  assistant = new Assistant({ complete: llm, captureScreen, screenReady: () => screenPermission() === 'granted', quick: true })
   vpStore = new VoiceprintStore(path.join(app.getPath('userData'), 'voiceprint.json'))
   // 测试模式可以把心跳调快（MEETCAPTION_HEARTBEAT_MS），端到端测试不用等 30 秒
   member = new Member({ file: path.join(app.getPath('userData'), 'member.json'), heartbeatMs: (E2E && Number(process.env.MEETCAPTION_HEARTBEAT_MS)) || 30_000 })
@@ -2396,14 +2458,15 @@ app.whenReady().then(async () => {
     store,
     makeRecorder: () => new ScreenRecorder(),
     makeWorker: () => new VideoWorker(),
-    protect: () => holdContentProtection(),
+    protect: () => holdContentProtection('rec'),
+    frontWindow: () => frontWindowBounds(),
     permission: () => screenPermission(),
   })
 
   if (useFakes) engine.useFakeSources(fakeFiles)
 
   // 画布笔记联动：录音（连了库才录）、写库（canvas/）
-  audioRec = new AudioRecording({ engine, store, enabled: () => settings.get().recordAudio !== false && Boolean(canvas?.vault()), makeEncoder: () => new OpusEncoder() })
+  audioRec = new AudioRecording({ engine, store, enabled: () => settings.get().recordAudio !== false && Boolean(canvas?.writable()), makeEncoder: () => new OpusEncoder() })
   canvas = new CanvasLink({
     engine,
     store,
@@ -2431,7 +2494,35 @@ app.whenReady().then(async () => {
       console.error('[canvas] refresh', e.message)
     }
   })
+  try {
+    if (canvas.adoptOldLink()) console.error('[canvas] 0.6.16 以前连过的库：家族联动 mc-write 拨开了')
+  } catch (e) {
+    console.error('[canvas] adopt', e.message) // 库读写不了：下次启动再试，不挡启动
+  }
   if (canvas.vault()) await canvas.connect().catch((e) => console.error('[canvas] connect', e.message))
+  // 问 AI 借画布笔记的 agent（2026-11-25 方案 B）：打包好的 src/agent/dist/agent.mjs 在才有（公开仓库没有画布笔记的代码，照旧用 classAsk）
+  // MEETCAPTION_NO_AGENT=1：测以前那一套（scripts/e2e/ask-chat.mjs，公开仓库就是那样）
+  const agentMod = process.env.MEETCAPTION_NO_AGENT === '1' ? null : await loadAgentModule().catch((e) => (console.error('[ask] 画布笔记的 agent 加载不了，问 AI 用以前那一套', e), null))
+  if (agentMod)
+    askAgent = new AskAgent({
+      mod: agentMod,
+      store,
+      settings,
+      llm,
+      search,
+      canSearch,
+      aiStatus: (at) => aiStatus(effective(settings.get(), at), at),
+      source: (id) => (engine.state !== 'idle' && engine.session?.id === id ? { session: engine.session, segments: engine.snapshot().segments } : null),
+      projectOf: (s) => projects.get(s.projectId),
+      canvas,
+      // 对话放进画布笔记的设置目录（画布笔记打开那篇上课记录时看得到）：测试模式只认 MEETCAPTION_NOTES_DATA，不碰真的
+      notesDir: E2E ? process.env.MEETCAPTION_NOTES_DATA || null : isMac && fs.existsSync(path.join(app.getPath('appData'), 'canvas-notes')) ? path.join(app.getPath('appData'), 'canvas-notes') : null,
+      ownDir: app.getPath('userData'),
+      emit: (e) => toUi('ask:event', e),
+      loadImage: slideDataUrl,
+      onSaved: refreshNotesHtmlSoon,
+      onTodos: (id) => emitTodos({ sessionId: id }),
+    })
   if (app.isPackaged && !E2E && !selfTest) app.setAsDefaultProtocolClient('meetcaption')
 
   if (selfTest && !uiSelfTest) {
@@ -2466,7 +2557,7 @@ app.whenReady().then(async () => {
     toUi('update:state', st)
     if (st.phase === updatePhase) return // 下载进度每秒一次，托盘菜单只在阶段变了时重建
     updatePhase = st.phase
-    if (st.phase === 'ready') toUi('engine:notice', { level: 'info', text: t('新版本 {0} 已下载好，重启就能用。', st.version), code: 'update-ready' })
+    if (st.phase === 'ready') toUi('engine:notice', { level: 'info', text: t('新版本 {0} 已下载，重启后即可使用。', st.version), code: 'update-ready' })
     updateTrayMenu()
   })
   // 装新版时先关窗口再退出（Mac 上连 before-quit 都在窗口关完以后才发）：主窗口点关闭只是藏起来，这时要真关
