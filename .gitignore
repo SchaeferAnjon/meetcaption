@@ -12,4 +12,5 @@ scripts/asr-bench/models/
 scripts/asr-bench/out/
 scripts/asr-bench/venv/
 .playwright-mcp/
-design/
+# 只挡根目录的设计稿（不写成 design/：导出到公开仓库根上时会把 packages/design 也挡掉）
+/design/

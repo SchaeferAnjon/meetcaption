@@ -1,0 +1,42 @@
+{
+  "name": "@cn/design",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./tokens.css": "./src/tokens.css",
+    "./ui.css": "./src/ui.css",
+    "./notes.css": "./src/notes.css",
+    "./themes.css": "./src/themes.css",
+    "./settings": "./src/settings.tsx",
+    "./settings.css": "./src/settings.css",
+    "./settings-search": "./src/settings-search.ts",
+    "./glow": "./src/glow.tsx",
+    "./glow.css": "./src/glow.css",
+    "./codicon-svg": "./src/codicon-svg.ts",
+    "./codicons-all": "./src/codicons-all.gen.ts",
+    "./drag-end": "./src/drag-end.ts",
+    "./dismiss": "./src/dismiss.ts",
+    "./sash": "./src/sash.tsx",
+    "./sash.css": "./src/sash.css",
+    "./glass": "./src/glass.ts",
+    "./wall": "./src/wall.ts",
+    "./wall.css": "./src/wall.css",
+    "./stickers/*": "./stickers/*"
+  },
+  "dependencies": {
+    "@cn/family": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19",
+    "@vscode/codicons": "0.0.45",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
