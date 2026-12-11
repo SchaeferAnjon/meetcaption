@@ -20,8 +20,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
+      # 钉在 2026-07 的版本（VB-CABLE 第 43 版 win7 驱动）：v1 在 2026-11-30 换成第 46 版 win10 驱动、还重启音频服务，
+      # 之后这一步装好的虚拟声卡上录系统声音全静音，0.6.15 原样重跑也一样（2026-12-11 查过）
       - name: Virtual sound card (VB-CABLE)
-        uses: LABSN/sound-ci-helpers@v1
+        uses: LABSN/sound-ci-helpers@e9d6ba52163a3283714a68412036ddf33f78d49c
       - name: Start Windows Audio
         shell: pwsh
         run: |
