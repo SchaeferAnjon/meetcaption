@@ -9,6 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
+import { CONTROL_HEADER } from '../../src/main/assist/answerBounds.js'
 
 const require = createRequire(import.meta.url)
 const { _electron } = require('playwright')
@@ -155,6 +156,15 @@ try {
     `用完了：横幅「场次用完了 · 翻译和答题先暂停，字幕和录音照常」（心跳说用完后 ${((Date.now() - t3) / 1000).toFixed(1)} 秒）`,
   )
   check((await notice('场次用完了').locator('button', { hasText: '购买场次' }).count()) === 1, '横幅上有「去买场次」')
+  // 横幅在工具行下面，没把「让 AI 回答」往下挤：它还在主窗口顶上那一条里，答题框的默认位置盖不到它
+  // （以前横幅在工具行上面，Windows 真桌面上答题框正好压住「让 AI 回答」）
+  const askBottom = await win.locator('.live-bar button', { hasText: '让 AI 回答' }).evaluate((b) => b.getBoundingClientRect().bottom)
+  const inset = await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => /\/control\//.test(x.webContents.getURL()))
+    return w.getContentBounds().y - w.getBounds().y
+  })
+  const bannerTop = await notice('场次用完了').evaluate((n) => n.getBoundingClientRect().top)
+  check(askBottom + inset <= CONTROL_HEADER && bannerTop >= askBottom, `横幅在工具行下面：「让 AI 回答」底边离主窗口顶边 ${Math.round(askBottom + inset)}，答题框默认从 ${CONTROL_HEADER} 往下放，盖不到；横幅从 ${Math.round(bannerTop)} 开始`)
   await sleep(5000)
   check((await pricingOpen()) === 0, '等了 5 秒，收费页没有自己打开')
   // 测试模式把「显示窗口」「用浏览器打开」记在 mcScreen：开始记录时字幕窗、答题框照常出来（显示窗口（不抢焦点）），主窗口不该被叫到前面（显示窗口）
@@ -176,6 +186,19 @@ try {
   check((await buy.innerText()).includes('购买 1 场'), `点了才打开收费页，选好单买 1 场（按钮：${(await buy.innerText()).trim()}）`)
   await sleep(400) // 收费页淡入 150ms，等它出全了再截
   await shot('4-收费页')
+  // 收费页开着时心跳照来（这里 1 秒一次，平时 30 秒）：心跳只变这一场剩多少时间，收费页不重画，
+  // 正在输的授权码不被清掉、光标还在框里，「购买」还是原来那个按钮（以前每次心跳整页重画，Windows 上点「购买」点不中）
+  const codeBox = win.locator('.pricing-code-input')
+  await codeBox.fill('MC-ABCD')
+  const buyBefore = await buy.elementHandle()
+  const hb0 = srv.calls.filter((c) => c === 'POST /v1/session/heartbeat').length
+  check(await until(() => srv.calls.filter((c) => c === 'POST /v1/session/heartbeat').length >= hb0 + 2, 10_000), '收费页开着时又来了两次心跳')
+  await sleep(300)
+  const kept = await codeBox.inputValue()
+  const focused = await codeBox.evaluate((x) => document.activeElement === x)
+  const sameBtn = await buyBefore.evaluate((x) => x.isConnected)
+  check(kept === 'MC-ABCD' && focused && sameBtn, `心跳以后收费页没重画：输了一半的授权码还在（${JSON.stringify(kept)}）、光标还在框里（${focused}）、「购买」还是原来那个按钮（${sameBtn}）`)
+  await codeBox.fill('')
 
   // 5. 点购买：结账网址交给浏览器（测试模式不真开），在「浏览器」里付完；轮询到付款，这一场马上接回云识别
   await buy.click()

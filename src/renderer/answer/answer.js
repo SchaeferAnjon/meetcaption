@@ -207,7 +207,8 @@ const colorsOn = () => bi().prefs(config).colors
 
 function questionPop(a) {
   const qs = a.trans?.question ?? []
-  const last = qs.at(-1)
+  const at = askedAt(qs.map((x) => x.text))
+  const last = qs[at]
   const nodes = [el('span', 'pop-k', t('提问原文'))]
   if (!last) return [...nodes, el('span', 'plain', a.question)]
   const r = bi().render(last, { colors: colorsOn(), terms: false })
@@ -219,13 +220,20 @@ function questionPop(a) {
     zh.append(r.zh)
     nodes.push(el('br'), zh)
   }
-  const before = qs.slice(0, -1).map((x) => x.text).join(' ')
+  const before = qs.slice(0, at).map((x) => x.text).join(' ')
   if (before) nodes.push(el('span', 'pop-src', t(`前面还说了：{0}`, before)))
   return nodes
 }
 
-// 最后一句才是真正问的：原文一行，译文回来以后在下面再一行，和主窗口里的对照一样
-const lastSentence = (q) => String(q ?? '').split(/(?<=[.?!。？！])\s*/).filter((x) => x.trim()).at(-1) ?? ''
+// 真正问的是最后一个问句（老师问完常补一句「Take a minute.」）；一个问句都没有就是最后一句。原文一行，译文回来以后在下面再一行，和主窗口里的对照一样
+function askedAt(sentences) {
+  for (let i = sentences.length - 1; i >= 0; i--) if (/[?？]\s*$/.test(String(sentences[i] ?? ''))) return i
+  return sentences.length - 1
+}
+const askedSentence = (q) => {
+  const all = String(q ?? '').split(/(?<=[.?!。？！])\s*/).filter((x) => x.trim())
+  return all[askedAt(all)] ?? ''
+}
 
 // 正文：一句一个单元。译文回来以前标签在句首、整段连排；回来以后和主窗口一样，一句原文（按意群着色）下面一句译文
 function buildBody(c, a) {
@@ -256,15 +264,16 @@ function buildBody(c, a) {
   c.body.classList.toggle('pairs', c.units.some((u) => u.sen?.tr))
 }
 
-// 提问：最后一句原文（按意群着色），译文回来以后下面一行彩色译文
+// 提问：问的那一句原文（按意群着色），译文回来以后下面一行彩色译文
 function buildQuestion(c, a) {
-  const last = a.trans?.question?.at(-1)
+  const qs = a.trans?.question ?? []
+  const last = qs[askedAt(qs.map((x) => x.text))]
   if (last?.tr) {
     const r = bi().render(last, { colors: colorsOn(), terms: false })
     c.qText.replaceChildren(r.en)
     c.qTr.replaceChildren(r.zh ?? last.tr)
   } else {
-    c.qText.textContent = last?.text || lastSentence(a.question)
+    c.qText.textContent = last?.text || askedSentence(a.question)
     c.qTr.replaceChildren()
   }
   c.qTr.hidden = !last?.tr

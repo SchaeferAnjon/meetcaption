@@ -151,6 +151,11 @@
   padding: 10px 16px 0;
 }
 
+/* 开会时横幅在工具行下面（view-live.js），下面紧跟字幕和右栏，留出和上面一样的空 */
+.live-bar + .notices {
+  padding-bottom: 10px;
+}
+
 .notice {
   align-items: center;
 }

@@ -79,6 +79,7 @@ function openPricing({ pack } = {}) {
   let codeMsg = ''
   let codeBusy = false
   let buyError = ''
+  let shown = '' // 上次画的时候会员数据里收费页用到的部分
 
   const close = () => {
     document.removeEventListener('keydown', onKey, true)
@@ -117,6 +118,7 @@ function openPricing({ pack } = {}) {
     codeBusy = false
     codeMsg = failed(r) ? r.error || t('没能激活') : ''
     if (!failed(r)) {
+      codeInput.value = ''
       ui.toast({ title: t('授权码已激活'), message: t(`本机正在使用此授权码，剩余 {0} 场`, r.info?.balance ?? 0), type: 'success' })
       if (!isMember()) await call('updateSettings', { plan: 'member' })
     }
@@ -143,6 +145,7 @@ function openPricing({ pack } = {}) {
   function render() {
     const m = state.member ?? {}
     const info = m.info
+    shown = JSON.stringify([m.info, m.buying])
     const giftLeft = info && info.kind !== 'paid' && info.trialGranted !== false ? Math.max(0, info.balance) : 0
     const packs = state.memberPacks
     const pack = packs.find((p) => p.id === packId) ?? packs[1] ?? packs[0]
@@ -236,8 +239,11 @@ function openPricing({ pack } = {}) {
       items: [t('本地识别在你电脑上跑，免费、断网也能出字'), t('DeepSeek、通义、Kimi、豆包、智谱、OpenAI 等 10 家'), t('有 ChatGPT Plus 可以直接登录，不另花钱'), t('句子直接发给服务商，不经过我们')],
     })
 
-    // 授权码
+    // 授权码：重画时接着用上次输的、光标留在框里（激活没成功也不用重输）
+    const typed = codeInput?.value ?? ''
+    const typing = codeInput != null && document.activeElement === codeInput
     codeInput = el('input.input.pricing-code-input', { type: 'text', placeholder: t('输入授权码（MC-XXXX-XXXX-XXXX）'), spellcheck: 'false', autocomplete: 'off' })
+    codeInput.value = typed
     codeInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing) activate()
     })
@@ -307,6 +313,7 @@ function openPricing({ pack } = {}) {
       codeRow,
       faq,
     )
+    if (typing) codeInput.focus({ preventScroll: true })
   }
 
   async function withBusy(btn, fn) {
@@ -318,7 +325,12 @@ function openPricing({ pack } = {}) {
     }
   }
 
-  const unsub = on('member', () => render())
+  // 记录中每 30 秒一次心跳也发会员更新，只变这一场剩多少时间：收费页上显示的没变就不重画
+  // （以前整页重画，正在输的授权码被清掉，按下去的「购买」被换成新按钮、点不中）
+  const unsub = on('member', () => {
+    const m = state.member ?? {}
+    if (JSON.stringify([m.info, m.buying]) !== shown) render()
+  })
   render()
   document.querySelector('.app')?.append(backdrop) ?? document.body.append(backdrop)
   document.addEventListener('keydown', onKey, true)

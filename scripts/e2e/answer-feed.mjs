@@ -215,6 +215,9 @@ try {
   const hot = srv.chats.slice(n0).find((b) => /实时答题助手/.test(b.messages[0].content))
   check(/对方的问题：[^\n]*learning rate have to shrink/.test(userOf(hot)) && /老师刚问了一个问题/.test(hot.messages[0].content), '快捷键答的是老师那句，不是后面同学问的')
   await until(async () => (await win.locator('article.answer:not(.is-streaming)').count()) >= 1, 10_000)
+  // 答题框的「问：」只放问的那一句：老师问完又补了句「Take a minute.」，问句是前面那句（以前放最后一句，写成「问：Take a minute.」）
+  const qLines = () => ans.locator('.card .q-src').allInnerTexts()
+  check(await until(async () => (await qLines()).some((x) => /learning rate have to shrink over time\?$/.test(x.trim()))), `答题框「问：」写老师问的那句，不是后面补的「Take a minute.」（${JSON.stringify(await qLines())}）`)
   const n1 = srv.chats.length
   await line('going to be on the midterm').click()
   check(await until(() => srv.chats.slice(n1).some((b) => /一位同学刚问了老师/.test(b.messages[0].content))), '点同学那句：照样答，提示词写的是「一位同学刚问了老师一个问题」')

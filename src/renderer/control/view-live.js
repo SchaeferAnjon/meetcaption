@@ -127,6 +127,11 @@ VIEWS.live = {
     const side = el('aside.live-answers', { 'aria-label': t('右栏') }, sideHead, notesBody, answersBody, askBody)
     const split = el('div.live-split', {}, left, side)
     ctx.body.append(bar, summaryLine, framesLine, split)
+    // 开会时横幅（快捷键被占用、最后一场、场次用完了…）放在工具行下面：工具行离窗口顶边的距离就固定了，
+    // 答题框默认位置照这个距离躲开它右端的「让 AI 回答」（answerBounds.js 的 CONTROL_HEADER）。以前横幅在工具行上面，把它挤到答题框底下点不着
+    const noticeBox = document.getElementById('notices')
+    bar.after(noticeBox)
+    ctx.dispose(() => document.getElementById('header').after(noticeBox))
 
     const nodes = new Map() // 段落 id → 行
     const slideNodes = new Set()
