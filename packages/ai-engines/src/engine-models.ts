@@ -7,7 +7,7 @@
  * - Gemini CLI：ACP 的 session/new 回的 models（availableModels，github.com/google-gemini/gemini-cli 的 acp 那一层）；要登录了才有
  */
 import { homedir } from 'node:os'
-import { spawn } from 'node:child_process'
+import { killProbe, spawnProbe } from './probe'
 import { effortOption, type ModelOption } from './shared'
 import { cliEnv } from './cli'
 import { geminiLoggedIn } from './engines'
@@ -53,7 +53,7 @@ export function claudeModelOptions(list: unknown): ModelOption[] {
 export function claudeModels(exe: string, timeoutMs = 20_000): Promise<{ models: ModelOption[]; version?: string }> {
   return new Promise((resolve, reject) => {
     const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--setting-sources=', '--strict-mcp-config', '--tools', '', '--no-session-persistence']
-    const child = spawn(exe, args, { cwd: homedir(), env: cliEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = spawnProbe(exe, args, { cwd: homedir(), env: cliEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
     const id = `cn-models-${Date.now()}`
     let buf = ''
     let stderr = ''
@@ -64,7 +64,7 @@ export function claudeModels(exe: string, timeoutMs = 20_000): Promise<{ models:
       clearTimeout(timer)
       child.stdin!.end()
       // 关了标准输入它自己会退；不退就杀掉
-      setTimeout(() => child.kill('SIGTERM'), 500).unref()
+      setTimeout(() => killProbe(child, 'SIGTERM'), 500).unref()
       f()
     }
     const timer = setTimeout(() => done(() => reject(new Error(t('Claude Code {s} 秒未返回模型', { s: Math.round(timeoutMs / 1000) })))), timeoutMs)
@@ -154,7 +154,7 @@ export function acpModelOptions(r: { models?: unknown; configOptions?: unknown }
 
 /** 起一个 ACP 程序握手（initialize），给 session/new 就再开一个会话（不发话），拿到就关 */
 export async function acpHandshake(exe: string, args: string[], o: { session?: string; env?: Record<string, string>; timeoutMs?: number } = {}): Promise<{ init: Record<string, unknown>; session?: Record<string, unknown> }> {
-  const p = new RpcProcess(exe, args, { cwd: o.session ?? homedir(), env: cliEnv(o.env ?? {}) })
+  const p = new RpcProcess(exe, args, { cwd: o.session ?? homedir(), env: cliEnv(o.env ?? {}), probe: true })
   try {
     const init = await p.request<Record<string, unknown>>('initialize', { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: APP }, o.timeoutMs ?? 20_000)
     if (!o.session) return { init }

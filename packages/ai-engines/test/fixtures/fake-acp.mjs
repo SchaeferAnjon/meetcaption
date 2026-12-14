@@ -51,6 +51,7 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
   if (m.method === 'initialize') return send({ id: m.id, result: { protocolVersion: Number(process.env.FAKE_ACP_PROTOCOL ?? 1), agentCapabilities: { mcpCapabilities: { http: process.env.FAKE_ACP_NO_HTTP ? false : true }, promptCapabilities: { image: true } } } })
   if (m.method === 'session/new') {
     mcp = m.params.mcpServers
+    if (process.env.FAKE_ACP_NEW_ERROR) return send({ id: m.id, error: { code: -32000, message: process.env.FAKE_ACP_NEW_ERROR } })
     if (process.env.FAKE_ACP_NO_LOGIN) return send({ id: m.id, error: { code: -32000, message: 'Gemini API key is missing or not configured.' } })
     const sessionId = `s${++sessions}`
     cwds.set(sessionId, m.params.cwd)
@@ -75,6 +76,7 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
     current.set(m.params.sessionId, { model: m.params.modelId })
     return send({ id: m.id, result: {} })
   }
+  if (m.method === 'session/prompt' && process.env.FAKE_ACP_STEER) return steer(m)
   if (m.method === 'session/prompt') {
     const sid = m.params.sessionId
     const prompt = m.params.prompt[0].text
@@ -150,4 +152,50 @@ async function gate(sid) {
     done.push(`${command ?? `${call.kind} ${diff ? basename(diff.path) : ''}`.trim()} ${ok ? '做了' : '没做'}`)
   }
   return done.join('；')
+}
+
+/**
+ * 立即发送（FAKE_ACP_STEER=1，照 OpenCode 1.19.3 ACP 真跑）：答着时同一个会话再来 session/prompt，这一步做完、下一步之前读进去（不回显）；
+ * 第一问「改 f1..fN」一步一个 execute（隔 FAKE_STEP_MS），「fK 别动」跳过；读进去的那几问和第一问一起返回。
+ * 写总结时（FAKE_SUMMARY_MS）才来的：第一问先返回，再接着做一步，答完返回它
+ */
+const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms))
+const running = new Map()
+async function steer(m) {
+  const sid = m.params.sessionId
+  const text = m.params.prompt[0].text
+  const act = running.get(sid)
+  if (act) return void act.inbox.push({ id: m.id, text })
+  const st = { inbox: [] }
+  running.set(sid, st)
+  const up = (update) => send({ method: 'session/update', params: { sessionId: sid, update } })
+  let k = 0
+  const step = async (c) => {
+    const id = `x${++k}`
+    up({ sessionUpdate: 'tool_call', toolCallId: id, title: c, kind: 'execute', status: 'pending', rawInput: { command: c } })
+    await sleepMs(Number(process.env.FAKE_STEP_MS ?? 150))
+    up({ sessionUpdate: 'tool_call_update', toolCallId: id, status: 'completed' })
+  }
+  const n = Number(/改 f1\.\.f(\d)/.exec(text)?.[1] ?? 0)
+  const skip = new Set()
+  const read = []
+  for (let i = 1; i <= n; i++) {
+    for (const q of st.inbox.splice(0)) {
+      read.push(q)
+      for (const x of q.text.matchAll(/f(\d) 别动/g)) skip.add(Number(x[1]))
+      chunk(sid, `收到：${q.text}；`)
+    }
+    if (!skip.has(i)) await step(`echo done >> f${i}.txt`)
+  }
+  chunk(sid, `做完了，跳过 ${[...skip].join(',') || '无'}。`)
+  await sleepMs(Number(process.env.FAKE_SUMMARY_MS ?? 0))
+  const late = st.inbox.splice(0)
+  if (!late.length) running.delete(sid)
+  for (const q of [{ id: m.id }, ...read]) send({ id: q.id, result: { stopReason: 'end_turn' } })
+  for (const q of late) {
+    chunk(sid, `收到：${q.text}；`)
+    await step('echo extra >> f1.txt')
+    send({ id: q.id, result: { stopReason: 'end_turn' } })
+  }
+  running.delete(sid)
 }

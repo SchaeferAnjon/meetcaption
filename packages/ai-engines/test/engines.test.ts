@@ -144,20 +144,20 @@ describe('Codex 引擎（app-server）', () => {
     opened.push(e)
     const r = await turn(e)
     expect(r.text).toBe(
-      `线程 th1；配置 mcp_servers={canvas={url="http://127.0.0.1:1/mcp",bearer_token_env_var="CN_MCP_TOKEN",default_tools_approval_mode="approve"}}；令牌 在环境变量里；我们的工具 accept；它自己改文件 decline；它自己跑命令 decline；沙箱 read-only；批准 never；上网搜 disabled；关掉的 ${CODEX_LOCKED.filter((a) => a !== '-c').join(',')}；系统提示 系统提示：做个好助手`,
+      `线程 th1；配置 mcp_servers={canvas={url="http://127.0.0.1:1/mcp",bearer_token_env_var="CN_MCP_TOKEN",default_tools_approval_mode="approve"}}；令牌 在环境变量里；我们的工具 accept；它自己改文件 decline；它自己跑命令 decline；沙箱 read-only；批准 never；上网搜 disabled；关掉的 ${CODEX_LOCKED.filter((a) => a !== '-c').join(',')}；系统提示 系统提示：做个好助手；模型 gpt-6.1-terra；effort 没给`,
     )
     expect(r.deltas).not.toContain('串了')
     expect(r.session).toBe('th1')
     expect((await turn(e, 'th1')).session).toBe('th1')
   })
 
-  it('CN-91：这一问的模型和 effort 放在 turn/start 上；没选就都不传（Codex 用它自己的默认）', async () => {
+  it('CN-91：这一问的模型和 effort 放在 turn/start 上；没选模型用 model/list 里标默认的那个（不走 config.toml 的，task-irkps），没选 effort 不传', async () => {
     const e = codexEngine(process.execPath, [fixture('fake-codex.mjs')])
     opened.push(e)
     const r = await e.run({ prompt: '讲一下', system: '系统', cwd, model: 'gpt-6-luna', effort: 'low', signal: new AbortController().signal, onText: () => undefined })
     expect(r.text).toContain('；模型 gpt-6-luna；effort low')
     const plain = await e.run({ prompt: '讲一下', system: '系统', cwd, signal: new AbortController().signal, onText: () => undefined })
-    expect(plain.text).not.toContain('；模型')
+    expect(plain.text).toContain('；模型 gpt-6.1-terra；effort 没给')
   })
 
   it('CN-91：模型列表问 app-server 的 model/list（翻页取全、藏起来的不要、默认的排第一），每个模型带自己那几档 effort', async () => {

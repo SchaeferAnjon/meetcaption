@@ -1,0 +1,196 @@
+/*
+ * 弹出提示（toast.tsx，偏好「提示弹在左栏底部」，task-ga8e5）：在左栏最下面往上叠，样子同左栏「已选 N 个」那一条
+ * （--pop、--shadow-up、圆角 8、最矮 36）。画布笔记、画布今日、画布订阅用 themes.css 的变量；ParaRead 用会议字幕那套
+ * （--bg-popover、--text…），每样都给了它的退路。规范 DESIGN.md「组件 › 弹出提示」。
+ */
+.cn-toasts {
+  --ts-bg: var(--pop, var(--bg-popover, #fff));
+  --ts-t1: var(--t1, var(--text, #1d1d1f));
+  --ts-t3: var(--t3, var(--text-3, #8a8a90));
+  --ts-fill: var(--fill, var(--fill-2, rgba(0, 0, 0, 0.05)));
+  --ts-fill2: var(--fill2, var(--fill-3, rgba(0, 0, 0, 0.08)));
+  --ts-shadow: var(--shadow-up, var(--shadow-pop, 0 0 0 1px rgba(0, 0, 0, 0.1), 0 12px 32px -8px rgba(0, 0, 0, 0.25)));
+  --ts-solid: var(--solid, var(--text, #1d1d1f));
+  --ts-solid-t: var(--solid-t, var(--bg, #fff));
+  --ts-ok: var(--green, #1f8a4c);
+  --ts-err: var(--red, #cf3440);
+  --ts-warn: var(--yellow, #a86b00);
+  --ts-info: var(--acc, var(--accent, #2f6fde));
+  position: fixed;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  pointer-events: none;
+  overflow: visible;
+  font-family: var(--font-sans, inherit);
+  -webkit-app-region: no-drag;
+}
+
+.cn-toast {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 9px 8px 9px 12px;
+  border-radius: 8px;
+  background: var(--ts-bg);
+  box-shadow: var(--ts-shadow);
+  color: var(--ts-t1);
+  font-size: 12px;
+  line-height: 18px;
+  pointer-events: auto;
+  animation: cn-toast-in var(--dur-slow, 180ms) var(--ease, ease-out);
+  transition:
+    opacity var(--dur, 150ms) var(--ease, ease-out),
+    transform var(--dur, 150ms) var(--ease, ease-out);
+}
+.cn-toast.has-x {
+  padding-right: 30px;
+}
+.cn-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+}
+/* 叠高了左栏放不下的旧提示 */
+.cn-toast.cut {
+  visibility: hidden;
+  pointer-events: none;
+}
+@keyframes cn-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.cn-toast-ic {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ts-ok);
+}
+.cn-toast[data-tone='error'] > .cn-toast-ic {
+  color: var(--ts-err);
+}
+.cn-toast[data-tone='warn'] > .cn-toast-ic {
+  color: var(--ts-warn);
+}
+.cn-toast[data-tone='info'] > .cn-toast-ic {
+  color: var(--ts-info);
+}
+
+/* 主句放得下时按钮在同一行右边；放不下按钮折到下一行靠右（图标一直在第一行左边） */
+.cn-toast-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 8px;
+  row-gap: 4px;
+}
+.cn-toast-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.cn-toast-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.cn-toast-text.cut.click {
+  cursor: pointer;
+}
+.cn-toast-sub {
+  margin-top: 1px;
+  color: var(--ts-t3);
+  overflow-wrap: anywhere;
+}
+
+.cn-toast-acts {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  margin-top: -3px;
+  margin-bottom: -3px;
+}
+.cn-toast-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ts-t1);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cn-toast-img {
+  flex: none;
+  display: block;
+  -webkit-user-drag: none;
+}
+.cn-toast-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cn-toast-btn:hover:not(:disabled) {
+  background: var(--ts-fill);
+}
+.cn-toast-btn:active {
+  background: var(--ts-fill2);
+}
+.cn-toast-btn.primary {
+  background: var(--ts-solid);
+  color: var(--ts-solid-t);
+}
+.cn-toast-btn.primary:hover {
+  opacity: 0.88;
+}
+.cn-toast-btn:focus-visible,
+.cn-toast-x:focus-visible {
+  outline: 2px solid var(--acc-ring, var(--ts-info));
+  outline-offset: 1px;
+}
+.cn-toast-btn > svg {
+  flex: none;
+}
+
+.cn-toast-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ts-t3);
+  cursor: pointer;
+}
+.cn-toast-x:hover {
+  background: var(--ts-fill);
+  color: var(--ts-t1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-toast {
+    animation: none;
+    transition: none;
+  }
+}

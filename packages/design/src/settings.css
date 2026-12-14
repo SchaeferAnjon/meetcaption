@@ -108,7 +108,8 @@
 .set {
   width: min(960px, calc(100vw - 40px));
   height: min(740px, calc(100vh - 60px));
-  grid-template-columns: 200px minmax(0, 1fr);
+  /* 侧栏 200；设置是中间的标签、中间又窄时（A 里右栏网页开着，中间只剩四百来宽）侧栏跟着让到 36%，右边那一页别只剩两百 */
+  grid-template-columns: min(200px, 36%) minmax(0, 1fr);
   position: relative;
 }
 .set-nav {
@@ -175,11 +176,12 @@
   padding-top: 0;
 }
 .set-nav .si {
-  height: 28px;
+  /* 一行 28；侧栏让窄时长页名折成两行，跟着长高，不压到下一项 */
+  min-height: 28px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
+  padding: 4px 10px;
   border-radius: 6px;
   border: 0;
   background: none;
@@ -556,60 +558,7 @@
   }
 }
 
-/* ---------- 底下的提示条：一句说这次改了会怎样，带「撤回」，4 秒后收起 ---------- */
-.sa-toast {
-  position: fixed;
-  left: 50%;
-  bottom: 16px;
-  transform: translate(-50%, 8px);
-  opacity: 0;
-  pointer-events: none;
-  transition: 0.18s;
-  background: var(--solid);
-  color: var(--solid-t);
-  border-radius: 10px;
-  padding: 8px 8px 8px 14px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 12px;
-  white-space: nowrap;
-  max-width: calc(100% - 32px);
-  z-index: 90;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-}
-.sa-toast.show {
-  opacity: 1;
-  transform: translate(-50%, 0);
-  pointer-events: auto;
-}
-.sa-toast > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sa-toast:not(.with-act) {
-  padding-right: 14px;
-}
-.sa-toast .ci.ok {
-  color: color-mix(in srgb, var(--green) 70%, var(--solid-t));
-}
-.sa-toast button {
-  border: 0;
-  background: rgba(127, 127, 127, 0.22);
-  color: inherit;
-  border-radius: 6px;
-  height: 24px;
-  padding: 0 10px;
-  font-size: 12px;
-  flex: none;
-}
-.sa-toast button:hover {
-  background: rgba(127, 127, 127, 0.34);
-}
-/* A 里设置是中间的一个标签：提示条贴在这个标签的底下 */
-.set-tab .sa-toast {
-  position: absolute;
-}
+/* 提示（已保存 · 会怎样 · 撤销）：2026-12-10 起用全软件那一份 @cn/design/toast，弹在左栏最下面（toast.css） */
 
 /* 整行宽的输入框后面跟按钮（远程地址、听写密钥） */
 .sa-inline {
@@ -732,6 +681,41 @@
 /* 只有字的一行：说明不压到右边那一列 */
 .sa-row.info .sa-txt {
   max-width: calc(100% - 244px);
+}
+
+/*
+ * 右边这一页窄（A 里设置是中间的标签、右栏网页开着时只剩两三百宽）：一行改成上下排，名字和说明一整行，控件在下面靠左。
+ * 以前照样左边字、右边 220 一列，字那一栏被挤到 0，一个字一行竖着折（0.5.21 插件设置整页右栏，task-29yit）。
+ * 量的是这一页自己的宽（容器查询），不是窗口宽：B 的居中弹窗、A 的标签、画布今日都一样
+ */
+.set-body {
+  container: set-body / inline-size;
+}
+@container set-body (max-width: 520px) {
+  .sa-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .sa-row .sa-cc {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .sa-row .sa-cc > .sa-sel,
+  .sa-row .sa-cc > .sa-seg {
+    width: min(220px, 100%);
+  }
+  /* 插件自己放宽了的分段（视频那几页 300 宽）也不出这一页 */
+  .sa-row .sa-cc > *,
+  .sa-row .sa-cc .sa-seg {
+    max-width: 100%;
+  }
+  .sa-row.info .sa-txt {
+    max-width: none;
+  }
+  .sa-head {
+    padding-right: 0;
+    flex-wrap: wrap;
+  }
 }
 
 /* ---------- 外观页的几块（画布笔记、画布今日一个样子）：页里的小标题、主题卡和小窗口、界面风格两张大图、窗口背景缩略图 ---------- */

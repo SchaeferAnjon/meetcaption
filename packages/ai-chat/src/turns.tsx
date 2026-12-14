@@ -10,12 +10,13 @@
 import type { ReactNode, Ref } from 'react'
 import { MatMsg } from './composer'
 import { Icon, useChat, useUi } from './context'
-import { ByLogo } from './engine-logo'
-import type { StepView } from './host'
+import type { AnswerUsed, Remembered, StepView } from './host'
 import type { Material } from './materials'
 import { MentionText } from './mention'
 import type { Mention } from './mentions'
 import { StepRow } from './steps'
+import { type Mid, withMids } from './mid'
+import { AnswerHead, RememberedLine } from './used'
 import './turns.css'
 
 export interface UserTurnProps {
@@ -99,6 +100,8 @@ export interface AnswerTurnProps {
   /** 谁答的那一家的标志（不给按 by 的名字认画布笔记那十家） */
   logo?: ReactNode
   steps?: readonly StepView[]
+  /** AI 干活时立即发送的那几句，插在步骤中间（task-irkps） */
+  mids?: readonly Mid[]
   /** 还没出字时那一行（「正在想…」）；不给不画 */
   thinking?: string | null
   /** 正文（Markdown 原文） */
@@ -113,6 +116,13 @@ export interface AnswerTurnProps {
   before?: ReactNode
   /** 正文下面的：出错、回答下面那排、记进笔记的进度 */
   children?: ReactNode
+  /** 这次回答用了什么（回答头「指令 4 · 记忆 2」，点开一张小卡，used.tsx）；onUsed：小卡里点了一行 */
+  used?: AnswerUsed | null
+  onUsed?(key: string): void
+  /** AI 这一轮记下的（正文下面「已记住：……  撤销 · 管理」） */
+  remembered?: readonly Remembered[] | null
+  onRememberedUndo?(id: string): void
+  onRememberedManage?(): void
 }
 
 export function AnswerTurn(p: AnswerTurnProps) {
@@ -120,20 +130,8 @@ export function AnswerTurn(p: AnswerTurnProps) {
   const h = p.head
   return (
     <div className="am" data-testid={p.testId} data-msg={p.msg} data-src={p.src} onContextMenu={p.onContextMenu}>
-      {h && (h.read || h.by) && (
-        <div className="read">
-          {h.read && <Icon name={h.icon ?? 'check'} size={12} {...(h.ok ? { className: 'ok' } : {})} />}
-          {h.read && <span className="rd">{h.read}</span>}
-          {h.by && (
-            <span className="by">
-              {h.read ? ' · ' : ''}
-              {p.logo ?? <ByLogo by={h.by} />}
-              {h.by}
-            </span>
-          )}
-        </div>
-      )}
-      {p.steps?.map((s) => (
+      <AnswerHead {...(h ?? {})} {...(p.logo ? { logo: p.logo } : {})} used={p.used ?? null} {...(p.onUsed ? { onUsed: p.onUsed } : {})} />
+      {withMids(p.steps, p.mids, (s) => (
         <StepRow key={s.id} s={s} />
       ))}
       {p.thinking && <div className="thinking">{p.thinking}</div>}
@@ -143,6 +141,7 @@ export function AnswerTurn(p: AnswerTurnProps) {
           {chat.renderMarkdown(p.text, { conv: p.conv, ...(p.steps ? { steps: p.steps } : {}) })}
         </div>
       )}
+      {p.remembered?.length ? <RememberedLine items={p.remembered} onUndo={(id) => p.onRememberedUndo?.(id)} onManage={() => p.onRememberedManage?.()} /> : null}
       {p.children}
     </div>
   )

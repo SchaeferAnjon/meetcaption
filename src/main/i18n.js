@@ -1,5 +1,5 @@
 // 界面语言：设置里的 uiLang（auto 跟系统）定下来是哪一种，主进程自己的提示（通知、错误）和各窗口都用这一张表。
-// 表在 src/i18n/<语言>.json，以简体中文原文为键；简体中文不用表。改了界面语言，各窗口重新加载。
+// 表在 src/i18n/<语言>.json，以简体中文原文为键；简体中文不用表。改了界面语言，各窗口重新载入。
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

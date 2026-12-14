@@ -3,12 +3,14 @@
  * 思路参照 Claudian 的 src/core/rpc/JSONRPCTransport.ts（MIT，见 THIRD_PARTY_NOTICES.md）。
  */
 import { type ChildProcess, spawn } from 'node:child_process'
+import { killProbe, spawnProbe } from './probe'
 import { t } from './shared/i18n'
 
 type Pending = { resolve(v: unknown): void; reject(e: Error): void; timer?: NodeJS.Timeout }
 
 export class RpcProcess {
   private child: ChildProcess
+  private probe: boolean
   private seq = 0
   private pending = new Map<number, Pending>()
   private buf = ''
@@ -21,11 +23,13 @@ export class RpcProcess {
   constructor(
     command: string,
     args: string[],
-    opts: { cwd: string; env: NodeJS.ProcessEnv },
+    /** probe：握一下手就关的（probe.ts：单独一个进程组，关的时候、软件退出时连子进程一起杀） */
+    opts: { cwd: string; env: NodeJS.ProcessEnv; probe?: boolean },
     /** Codex app-server 的消息不带 "jsonrpc": "2.0" */
     private withHeader = true,
   ) {
-    this.child = spawn(command, args, { cwd: opts.cwd, env: opts.env, stdio: ['pipe', 'pipe', 'pipe'] })
+    this.probe = !!opts.probe
+    this.child = (this.probe ? spawnProbe : spawn)(command, args, { cwd: opts.cwd, env: opts.env, stdio: ['pipe', 'pipe', 'pipe'] })
     this.child.stdout!.setEncoding('utf8')
     this.child.stdout!.on('data', (d: string) => this.onData(d))
     this.child.stderr!.setEncoding('utf8')
@@ -129,6 +133,7 @@ export class RpcProcess {
     if (this.closed) return
     this.closed = true
     this.child.stdin?.end()
-    this.child.kill('SIGTERM')
+    if (this.probe) killProbe(this.child, 'SIGTERM')
+    else this.child.kill('SIGTERM')
   }
 }

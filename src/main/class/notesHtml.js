@@ -9,6 +9,7 @@ import { jpegSize, pageRef } from './materials.js'
 import { t } from '../i18n.js'
 import { ANSWER_WORDS, classHeadRe } from '../templateWords.js'
 import { isRecSlide, recordingAt } from '../recording/clips.js'
+import '../../renderer/shared/cjk-emphasis.js'
 
 // 这一场里第 ms 毫秒能不能让视频跳过去：视频模式都能；记录时录了屏的，只有落在某段录屏里的能。→ ms | null
 export function seekableAt(session) {
@@ -36,6 +37,9 @@ const md = new Marked({
     },
   },
 })
+
+// 中文标点挨着 ** 也能加粗（renderer/shared/cjk-emphasis.js，和主窗口、画布笔记同一份规则）
+md.use(globalThis.cjkEmphasis.marked)
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 

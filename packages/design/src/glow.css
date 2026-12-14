@@ -12,7 +12,7 @@
   pointer-events: none;
 }
 
-/* ---------- 整块：四条边各一条 48 宽的细条，在角上 45° 斜着接，斜线两边 40% 的宽度里两条边交叉淡入淡出 ---------- */
+/* ---------- 整块、一圈都是四条边各一条细条（整块 48 宽，一圈 12 宽），在角上 45° 斜着接，斜线两边 40% 的宽度里两条边交叉淡入淡出 ---------- */
 .ai-glow-edge {
   --f: 48px;
   --glow-fall: #000 0, rgba(0, 0, 0, 0.7) 2px, rgba(0, 0, 0, 0.48) 6px, rgba(0, 0, 0, 0.28) 14px, rgba(0, 0, 0, 0.13) 24px, rgba(0, 0, 0, 0.05) 36px, transparent 48px;
@@ -27,13 +27,13 @@
     opacity: 0;
   }
 }
-.ai-glow-edge .s {
+:is(.ai-glow-edge, .ai-glow-ring) .s {
   position: absolute;
   overflow: hidden;
   mask-repeat: no-repeat;
 }
-.ai-glow-edge .s-t,
-.ai-glow-edge .s-b {
+:is(.ai-glow-edge, .ai-glow-ring) .s-t,
+:is(.ai-glow-edge, .ai-glow-ring) .s-b {
   left: 0;
   right: 0;
   height: var(--f);
@@ -43,8 +43,8 @@
     var(--f) 100%;
   mask-position: left, center, right;
 }
-.ai-glow-edge .s-l,
-.ai-glow-edge .s-r {
+:is(.ai-glow-edge, .ai-glow-ring) .s-l,
+:is(.ai-glow-edge, .ai-glow-ring) .s-r {
   top: 0;
   bottom: 0;
   width: var(--f);
@@ -54,36 +54,36 @@
     100% var(--f);
   mask-position: top, center, bottom;
 }
-.ai-glow-edge .s-t {
+:is(.ai-glow-edge, .ai-glow-ring) .s-t {
   top: 0;
   mask-image: linear-gradient(to top right, transparent 30%, #000 70%), linear-gradient(#000, #000), linear-gradient(to bottom right, #000 30%, transparent 70%);
 }
-.ai-glow-edge .s-b {
+:is(.ai-glow-edge, .ai-glow-ring) .s-b {
   bottom: 0;
   mask-image: linear-gradient(to bottom right, transparent 30%, #000 70%), linear-gradient(#000, #000), linear-gradient(to bottom left, transparent 30%, #000 70%);
 }
-.ai-glow-edge .s-l {
+:is(.ai-glow-edge, .ai-glow-ring) .s-l {
   left: 0;
   mask-image: linear-gradient(to bottom left, transparent 30%, #000 70%), linear-gradient(#000, #000), linear-gradient(to bottom right, #000 30%, transparent 70%);
 }
-.ai-glow-edge .s-r {
+:is(.ai-glow-edge, .ai-glow-ring) .s-r {
   right: 0;
   mask-image: linear-gradient(to bottom right, transparent 30%, #000 70%), linear-gradient(#000, #000), linear-gradient(to top right, transparent 30%, #000 70%);
 }
-.ai-glow-edge .d {
+:is(.ai-glow-edge, .ai-glow-ring) .d {
   position: absolute;
   inset: 0;
 }
-.ai-glow-edge .s-t .d {
+:is(.ai-glow-edge, .ai-glow-ring) .s-t .d {
   mask-image: linear-gradient(to bottom, var(--glow-fall));
 }
-.ai-glow-edge .s-b .d {
+:is(.ai-glow-edge, .ai-glow-ring) .s-b .d {
   mask-image: linear-gradient(to top, var(--glow-fall));
 }
-.ai-glow-edge .s-l .d {
+:is(.ai-glow-edge, .ai-glow-ring) .s-l .d {
   mask-image: linear-gradient(to right, var(--glow-fall));
 }
-.ai-glow-edge .s-r .d {
+:is(.ai-glow-edge, .ai-glow-ring) .s-r .d {
   mask-image: linear-gradient(to left, var(--glow-fall));
 }
 .ai-glow-edge .base,
@@ -108,33 +108,33 @@
   transition: opacity 0.3s;
 }
 /* 一道光：长长一条淡尾巴，越往前越亮，光头前面也是软的 */
-.ai-glow-edge .beam {
+:is(.ai-glow-edge, .ai-glow-ring) .beam {
   position: absolute;
   left: 0;
   top: 0;
   will-change: transform;
   transition: opacity 0.2s;
 }
-.ai-glow-edge .s-t .beam,
-.ai-glow-edge .s-b .beam {
+:is(.ai-glow-edge, .ai-glow-ring) .s-t .beam,
+:is(.ai-glow-edge, .ai-glow-ring) .s-b .beam {
   height: 100%;
   width: var(--glow-len, 400px);
 }
-.ai-glow-edge .s-l .beam,
-.ai-glow-edge .s-r .beam {
+:is(.ai-glow-edge, .ai-glow-ring) .s-l .beam,
+:is(.ai-glow-edge, .ai-glow-ring) .s-r .beam {
   width: 100%;
   height: var(--glow-len, 400px);
 }
-.ai-glow-edge .s-t .beam {
+:is(.ai-glow-edge, .ai-glow-ring) .s-t .beam {
   background: linear-gradient(to right, transparent, var(--glow-0) 35%, var(--glow-1) 70%, var(--glow-2) 92%, transparent);
 }
-.ai-glow-edge .s-r .beam {
+:is(.ai-glow-edge, .ai-glow-ring) .s-r .beam {
   background: linear-gradient(to bottom, transparent, var(--glow-0) 35%, var(--glow-1) 70%, var(--glow-2) 92%, transparent);
 }
-.ai-glow-edge .s-b .beam {
+:is(.ai-glow-edge, .ai-glow-ring) .s-b .beam {
   background: linear-gradient(to left, transparent, var(--glow-0) 35%, var(--glow-1) 70%, var(--glow-2) 92%, transparent);
 }
-.ai-glow-edge .s-l .beam {
+:is(.ai-glow-edge, .ai-glow-ring) .s-l .beam {
   background: linear-gradient(to top, transparent, var(--glow-0) 35%, var(--glow-1) 70%, var(--glow-2) 92%, transparent);
 }
 .ai-glow-edge.seal .seal {
@@ -157,31 +157,22 @@
   transition: opacity 0.6s ease-in;
 }
 
-/* ---------- 一样东西自己边上的一圈：往里 12px 柔化 ---------- */
+/* ---------- 一样东西自己边上的一圈：四条 12 宽的细条（同整块），往里 12px 柔化，一道光沿四边走（task-3pz4m，以前是锥形渐变绕中心转） ---------- */
 .ai-glow-ring {
-  --glow-fall-s: #000 0, rgba(0, 0, 0, 0.6) 1px, rgba(0, 0, 0, 0.32) 3px, rgba(0, 0, 0, 0.14) 6px, rgba(0, 0, 0, 0.05) 9px, transparent 12px;
+  --f: 12px;
+  --glow-fall: #000 0, rgba(0, 0, 0, 0.6) 1px, rgba(0, 0, 0, 0.32) 3px, rgba(0, 0, 0, 0.14) 6px, rgba(0, 0, 0, 0.05) 9px, transparent 12px;
   position: absolute;
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
   z-index: 1;
-  mask-image: linear-gradient(to bottom, var(--glow-fall-s)), linear-gradient(to top, var(--glow-fall-s)), linear-gradient(to right, var(--glow-fall-s)), linear-gradient(to left, var(--glow-fall-s));
 }
-.ai-glow-ring .rot {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--glow-d, 400px);
-  height: var(--glow-d, 400px);
-  transform: translate(-50%, -50%);
-  will-change: transform;
-  background: conic-gradient(from 0deg, transparent 0deg 170deg, var(--glow-0) 240deg, var(--glow-1) 310deg, var(--glow-2) 348deg, transparent 360deg);
-  transition: opacity 0.2s;
-}
+/* 停成一圈：整圈一样亮，同样往里柔化 */
 .ai-glow-ring .stat {
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--glow) 48%, transparent);
+  mask-image: linear-gradient(to bottom, var(--glow-fall)), linear-gradient(to top, var(--glow-fall)), linear-gradient(to right, var(--glow-fall)), linear-gradient(to left, var(--glow-fall));
   opacity: 0;
   transition: opacity 0.2s;
 }
@@ -189,8 +180,8 @@
 .ai-glow-ring.fade .stat {
   opacity: 1;
 }
-.ai-glow-ring.settle .rot,
-.ai-glow-ring.fade .rot {
+.ai-glow-ring.settle .beam,
+.ai-glow-ring.fade .beam {
   opacity: 0;
 }
 .ai-glow-ring.fade {
@@ -204,7 +195,7 @@
     animation: none;
   }
   .ai-glow-edge .beam,
-  .ai-glow-ring .rot {
+  .ai-glow-ring .beam {
     display: none;
   }
   .ai-glow-edge .base {

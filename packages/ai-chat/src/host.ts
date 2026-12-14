@@ -9,7 +9,7 @@
  */
 import type { AiPick, EngineInfo } from '@cn/ai-engines/shared'
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
-import type { Mention } from './mentions'
+import type { AtItem, Mention } from './mentions'
 
 /**
  * 共用组件只许用的 CSS 变量：画布笔记（@cn/design 的 tokens.css、themes.css）和 ParaRead（src/renderer/src/styles/tokens.css）都定义了的 73 个。
@@ -36,9 +36,13 @@ export type ThemeVar = (typeof THEME_VARS)[number]
  * 回答下面那排的按钮图标由宿主随动作交进来（answer-bar 的 AbIcon），不在这张表里。
  */
 export const ICON_NAMES = [
-  'add', 'ai', 'arrow-down', 'arrow-swap', 'arrow-up', 'check', 'chevron-down', 'chevron-right', 'chip', 'close', 'comment', 'comment-discussion',
-  'copy', 'discard', 'edit', 'ellipsis', 'error', 'eye', 'file-code', 'file-media', 'file-pdf', 'file-text', 'git-compare', 'globe', 'layout', 'loading', 'note', 'play',
+  'add', 'ai', 'arrow-down', 'arrow-swap', 'arrow-up', 'check', 'chevron-down', 'chevron-right', 'chip', 'circle-slash', 'close', 'comment', 'comment-discussion',
+  'copy', 'discard', 'edit', 'ellipsis', 'error', 'eye', 'file-code', 'file-media', 'file-pdf', 'file-text', 'git-compare', 'globe', 'history', 'layout', 'loading', 'note', 'play',
   'primitive-square', 'question', 'quote', 'refresh', 'reply', 'settings', 'settings-gear', 'terminal',
+  // 回答头「指令 4 · 记忆 2」和点开那张小卡、回答下面「已记住」（used.tsx）
+  'account', 'book', 'folder', 'lightbulb', 'pass-filled',
+  // AI 干活时立即发送（task-irkps）：只能排队那一行的 info、插进对话那一句读到以后的 insert
+  'info', 'insert',
 ] as const
 export type IconName = (typeof ICON_NAMES)[number]
 
@@ -170,6 +174,11 @@ export interface ChatHost {
   openQuoteSource?(url: string, text: string): void
   /** 点 @ 点名的那颗胶囊（输入框里、发出去的那条里）：打开那篇；不给点了没反应 */
   openMention?(m: Mention): void
+  /**
+   * @ 候选的来源：打「@几个字」时库里能点名的那几篇（名字里有这几个字，名字打头的在前）。
+   * 宿主给了，每个 AI 输入框（右栏 AI、旁支、读 PDF / HTML、视频问框）都弹同一份列表；输入框自己给了 at 的用自己的，at 给 null 的没有 @
+   */
+  atItems?(q: string): AtItem[]
 }
 
 /** 旁支答完那排要的：最后一条回答原文、问它的那句、挂在哪一处、块头链回哪条回答、在不在答、发一句、插进主对话、在笔记里看 */
@@ -199,4 +208,37 @@ export interface WebImg {
   head?: string
   url: string
   title: string
+}
+
+/**
+ * 这次回答用了用户自己的什么（回答头「指令 2 · 记忆 1」，点开一张小卡，used.tsx；task-9pkxa 设计页 A5）：宿主算好交进来，组件只画。
+ * 只列用户自己的（task-5qtcl，2026-12-13 用户同意）：软件自带、没改过的内置提示词和格式规则每次都带，不算、不列（去设置里看）；
+ * 一样都没有时宿主给 rules、memories 都是 0，回答头不出这颗按钮。
+ * rows：一样一行，kind 定图标和名字（custom 自定义指令、folder 文件夹指令、prompt 用户改过的一段内置提示词、memory 用到的记忆），lines 是开头一句（记忆是每一条）；
+ * rules 是「指令」数（自定义指令 + 文件夹指令 + 改过的提示词），memories 是「记忆」数
+ */
+export interface UsedRow {
+  kind: 'custom' | 'folder' | 'prompt' | 'memory'
+  /** 点了跳到设置里的哪一段（宿主认：custom、folder:<路径>、prompt:<id>、memory） */
+  key: string
+  /** folder：文件夹（「课程 / 机器学习」）；prompt：提示词的名字（宿主翻好的） */
+  name?: string
+  /** 改过的提示词：名字后面标「已修改」（prompt 行都是改过的） */
+  mod?: boolean
+  /** 记忆：这次带了几条（lines 只列最近几条） */
+  count?: number
+  lines: string[]
+}
+export interface AnswerUsed {
+  rules: number
+  memories: number
+  rows: UsedRow[]
+}
+
+/** AI 这一轮记下的一条（回答下面「已记住：……  撤销 · 管理」） */
+export interface Remembered {
+  id: string
+  text: string
+  /** 撤销过了 */
+  undone?: boolean
 }

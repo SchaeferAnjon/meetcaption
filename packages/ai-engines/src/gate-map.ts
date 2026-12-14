@@ -68,11 +68,15 @@ export function inDir(cmd: string, cwd: string, root: string): string {
   return plain(abs) === plain(root) ? cmd : `cd ${shellQuote(abs)} && ${cmd}`
 }
 
-/** 改一个文件的那一步：新建 Write、改 Edit、删 rm、改名挪地方 mv */
-function fileStep(kind: string, path: string, to?: string | null): GateStep {
+/**
+ * 改一个文件的那一步：新建 Write、改 Edit、删 rm、改名挪地方 mv。
+ * how：改了什么（有就带上，画布笔记看删掉的图片、挂着手写的卡，task-7e7ls）：diff（统一 diff，Codex、OpenCode）或 old / new（Gemini 前后全文）
+ */
+function fileStep(kind: string, path: string, to?: string | null, how: { diff?: unknown; old?: unknown; new?: unknown } = {}): GateStep {
   if (kind === 'delete') return { tool: 'Bash', input: { command: `rm ${shellQuote(path)}` } }
   if (to) return { tool: 'Bash', input: { command: `mv ${shellQuote(path)} ${shellQuote(to)}` } }
-  return { tool: kind === 'add' ? 'Write' : 'Edit', input: { file_path: path } }
+  const said = typeof how.diff === 'string' && how.diff ? { diff: how.diff } : typeof how.old === 'string' && typeof how.new === 'string' ? { old_string: how.old, new_string: how.new } : {}
+  return { tool: kind === 'add' ? 'Write' : 'Edit', input: { file_path: path, ...(kind === 'add' ? {} : said) } }
 }
 
 // ---------------------------------------------------------------- Codex
@@ -91,8 +95,8 @@ export function codexGate(method: string, params: Obj, item: Obj | undefined, ro
     return [{ tool: 'Bash', input: { command: inDir(cmd, str(params.cwd, item?.cwd), root) } }]
   }
   if (method === 'item/fileChange/requestApproval') {
-    const changes = (Array.isArray(item?.changes) ? item.changes : []) as { path?: unknown; kind?: { type?: unknown; move_path?: unknown } }[]
-    const steps = changes.flatMap((c) => (typeof c.path === 'string' && c.path ? [fileStep(String(c.kind?.type ?? 'update'), c.path, typeof c.kind?.move_path === 'string' ? c.kind.move_path : null)] : []))
+    const changes = (Array.isArray(item?.changes) ? item.changes : []) as { path?: unknown; kind?: { type?: unknown; move_path?: unknown }; diff?: unknown }[]
+    const steps = changes.flatMap((c) => (typeof c.path === 'string' && c.path ? [fileStep(String(c.kind?.type ?? 'update'), c.path, typeof c.kind?.move_path === 'string' ? c.kind.move_path : null, { diff: c.diff })] : []))
     // 要往一个目录写（grantRoot）、或者看不到改哪些文件：照它说的目录问
     const grant = str(params.grantRoot)
     if (grant) steps.push({ tool: 'Edit', input: { file_path: grant } })
@@ -144,7 +148,7 @@ export function geminiGate(call: AcpCall, known: AcpCall | undefined, root: stri
   if (call.kind === 'edit') {
     const d = diffs(call)[0]
     const path = str(d?.path, paths(call)[0], paths(known)[0])
-    return fileStep(obj(d?._meta).kind === 'add' ? 'add' : 'update', path)
+    return fileStep(obj(d?._meta).kind === 'add' ? 'add' : 'update', path, null, { old: d?.oldText, new: d?.newText })
   }
   return acpOther(call, known)
 }
@@ -157,7 +161,7 @@ export function geminiGate(call: AcpCall, known: AcpCall | undefined, root: stri
 export function opencodeGate(call: AcpCall, known: AcpCall | undefined, root: string): GateStep {
   const raw = { ...obj(known?.rawInput), ...obj(call.rawInput) }
   if (call.kind === 'execute') return { tool: 'Bash', input: { command: inDir(stripEnvPrefix(str(raw.command, call.title)), str(raw.cwd, raw.workdir), root) } }
-  if (call.kind === 'edit') return fileStep(/^@@ -0,0 /m.test(str(raw.diff)) ? 'add' : 'update', str(raw.filepath, raw.filePath, raw.file_path, paths(call)[0], paths(known)[0]))
+  if (call.kind === 'edit') return fileStep(/^@@ -0,0 /m.test(str(raw.diff)) ? 'add' : 'update', str(raw.filepath, raw.filePath, raw.file_path, paths(call)[0], paths(known)[0]), null, { diff: raw.diff })
   if (/external_directory/.test(str(call.title))) return { tool: 'Read', input: { file_path: str(raw.filepath, raw.parentDir, paths(call)[0]) } }
   return acpOther(call, known)
 }

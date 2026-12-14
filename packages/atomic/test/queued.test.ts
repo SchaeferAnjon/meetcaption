@@ -32,4 +32,15 @@ describe('先写临时文件再改名', () => {
     await writeFileAtomic(p, '一样\n')
     expect(statSync(p).mtimeMs).toBe(before)
   })
+
+  it('读、改、写（data 是函数）：同时来 40 次，每次都读到前一次写完的，一次都不丢；返回 null 不写', async () => {
+    const p = join(root, 'd/计数.json')
+    const add = () => writeQueued(p, (cur) => `${Number(cur?.toString() ?? 0) + 1}`, { mkdir: true })
+    await Promise.all(Array.from({ length: 40 }, add))
+    expect(readFileSync(p, 'utf8')).toBe('40')
+    const before = statSync(p).mtimeMs
+    await new Promise((r) => setTimeout(r, 20))
+    await writeQueued(p, () => null)
+    expect(statSync(p).mtimeMs).toBe(before)
+  })
 })

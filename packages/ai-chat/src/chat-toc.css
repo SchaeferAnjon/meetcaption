@@ -15,8 +15,13 @@
   overflow-wrap: anywhere;
 }
 .msgs-box.toc > .msgs {
-  /* 一直显示滚动条（系统设置）时滚动条占了 --sbw（chat-toc.tsx 量的），从内边距里扣掉，字到横线照样 10 */
-  padding-right: calc(46px - var(--sbw, 0px));
+  /* 一直显示滚动条（系统设置）时滚动条占了 --sbw（chat-toc.tsx 量的），从内边距里扣掉，字到横线照样 10；
+     宽到一行超过 40em 时左右一样空（chat.css .msgs，task-5rk3i），整栏居中 */
+  padding-right: max(calc(46px - var(--sbw, 0px)), calc((100% - 40em) / 2));
+}
+/* 有目录时回答下面那一排往右伸到横线左边 10（右内边距 46），见 chat.css 的 --msgs-over */
+.msgs-box.toc > .msgs {
+  --msgs-over: max(0px, calc((100cqw - 40em) / 2 - 46px + var(--sbw, 0px)));
 }
 /* 右栏拉窄到 360 以下：横线往右挪 6（离栏右边 14），字照样离横线 10；省下的 6 留给回答里一行放不下的（草稿卡的文件名，r13） */
 .msgs-box {

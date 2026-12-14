@@ -1,0 +1,45 @@
+/* 排着的几问（queued.tsx）：附图下面、输入框的字上面自己占一整块，一问一行 12px --text-3；「撤销」退回输入框 */
+.ai-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin-bottom: 6px;
+}
+.ai-queue-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--t3, var(--text-3));
+}
+.ai-queue-row > svg {
+  flex: none;
+}
+.ai-queue-tx {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-queue-undo {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0 4px;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--acc-t, var(--accent-text));
+  cursor: pointer;
+}
+.ai-queue-undo:hover {
+  background: var(--fill, var(--fill-1));
+}
+/* 「立即发送」「撤销」两颗挨着（原型 3.5） */
+.ai-queue-row .ai-queue-undo + .ai-queue-undo {
+  margin-left: -2px;
+}

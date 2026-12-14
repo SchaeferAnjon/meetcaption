@@ -63,7 +63,9 @@ VIEWS.meeting = {
 
     const menuBtn = iconButton('ellipsis', t('会议操作'), () => meetingActions(menuBtn))
     // 写进过画布笔记的库：跳到那一篇（MeetCaption 联动，canvas-notes://open）
-    const canvasBtn = el('button.btn.btn-sm', { type: 'button', onClick: () => api.canvasContinue(id, ctx.params.at ?? 0) }, icon('notebook-pen', 14), el('span', { text: t('在画布笔记里继续') }))
+    // 图标是画布笔记的彩色 App 图标（task-a7qv9，偏好「去画布笔记用彩色图标」，家族共用的那一份经问 AI 的打包带进来）
+    const cnIcon = window.mcChat?.familyIcons?.['canvas-notes']
+    const canvasBtn = el('button.btn.btn-sm', { type: 'button', onClick: () => api.canvasContinue(id, ctx.params.at ?? 0) }, cnIcon ? ui.appIcon(cnIcon, 14) : icon('notebook-pen', 14), el('span', { text: t('在画布笔记里继续') }))
 
     function isLive() {
       return state.engine.state !== 'idle' && state.live?.sessionId === id
@@ -211,7 +213,7 @@ VIEWS.meeting = {
           { label: t('移到别的项目…'), icon: 'folder', onSelect: () => moveMenu(projectBtn) },
           { label: t('改标题'), icon: 'pencil', onSelect: () => (titleInput.focus(), titleInput.select()) },
           { label: t('打开文件夹'), icon: 'external-link', onSelect: () => call('openFolder', id) },
-          { label: t('在画布笔记里继续'), icon: 'notebook-pen', onSelect: () => api.canvasContinue(id, ctx.params.at ?? 0) },
+          { label: t('在画布笔记里继续'), icon: 'notebook-pen', img: cnIcon, onSelect: () => api.canvasContinue(id, ctx.params.at ?? 0) },
           { label: t('拷贝字幕记录'), icon: 'copy', onSelect: () => copyText(transcriptText(s), t('字幕记录已拷贝')) },
           s?.summary?.markdown && { label: isClass() ? t('拷贝课堂笔记') : t('拷贝纪要'), icon: 'copy', onSelect: () => copyText(s.summary.markdown, isClass() ? t('课堂笔记已拷贝') : t('纪要已拷贝')) },
           isClass() && s?.summary?.markdown && { label: t('导出到笔记库…'), icon: 'folder-output', onSelect: () => exportNotes(menuBtn) },
@@ -505,10 +507,10 @@ VIEWS.meeting = {
           title: t('尚无图文笔记'),
           description: s.materials?.length ? t('把老师讲的点对到课件上：课件页插在讲到的地方，框出他对着讲的那几行，旁边是讲了什么、时间和原话。') : t('没加课件时只放课上的截图。先在「课堂笔记」里加上老师的课件，效果好得多。'),
         })
-      // 只换工具栏，别把框架拿下来再放回去（会重新加载、滚动位置丢掉）
+      // 只换工具栏，别把框架拿下来再放回去（会重新载入、滚动位置丢掉）
       if (body && body === htmlFrame && htmlFrame.parentNode === panel && htmlBar?.parentNode === panel) htmlBar.replaceWith(bar)
       else {
-        // 框架从页面上拿下来过（切了标签、重新做没成），放回去会照旧地址重新加载：先换成记下的选择，不然目录回到框架刚建出来时的样子
+        // 框架从页面上拿下来过（切了标签、重新做没成），放回去会照旧地址重新载入：先换成记下的选择，不然目录回到框架刚建出来时的样子
         if (body && body === htmlFrame) htmlFrame.setAttribute('src', notesToc.address(store, htmlFrame.dataset.src))
         fill(panel, bar, body)
       }
@@ -837,7 +839,7 @@ VIEWS.meeting = {
       const list = glossary(s)
       ui.clear(panel)
       if (!list.length) {
-        panel.append(ui.emptyState({ icon: 'book-open', title: t('没有术语'), description: t('开会时字幕中的专业词会附带解释，都汇总在这里。可在设置中打开「术语解释」。') }))
+        panel.append(ui.emptyState({ icon: 'book-open', title: t('没有术语'), description: t('开会时字幕中的专业词会附带解释，都汇总在这里。可在设置中开启「术语解释」。') }))
         return
       }
       const box = el('div.glossary.selectable')
@@ -888,7 +890,7 @@ VIEWS.meeting = {
         const r = await call('videoExportSrt', id, variant)
         if (r == null) return
         if (failed(r)) return ui.toast({ title: t('没能导出'), message: r?.error, type: 'error' })
-        ui.toast({ title: t(`已存好「{0}」`, r.name), message: variant === 'both' ? (has ? t('原文和译文两行，放在视频旁边，播放器会自动加载') : t('放在视频旁边，播放器会自动加载')) : variant === 'orig' ? t('只有原文，放在视频旁边') : t('只有译文，放在视频旁边'), type: 'success', duration: 6000 })
+        ui.toast({ title: t(`已保存「{0}」`, r.name), message: variant === 'both' ? (has ? t('原文和译文两行，放在视频旁边，播放器会自动加载') : t('放在视频旁边，播放器会自动加载')) : variant === 'orig' ? t('只有原文，放在视频旁边') : t('只有译文，放在视频旁边'), type: 'success', duration: 6000 })
       }
       ui.menu(
         anchor,

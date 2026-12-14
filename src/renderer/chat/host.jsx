@@ -2,7 +2,7 @@
 // 图标照 ICON_NAMES 对到 MeetCaption 自己的 Lucide 子集（shared/icons.js），样子用 MeetCaption 的 tokens.css。
 // 问 AI 的 AI 在设置里定（会员或自带 Key），对话里不换家、不全能、不收图：ChatHost 里那几样交空的。
 import { useLayoutEffect, useRef } from 'react'
-import { setI18n } from '@cn/ai-engines/shared'
+import { fillParams, setI18n } from '@cn/ai-engines/shared'
 import { setAiChatHost } from '@cn/ai-chat/context'
 import { linkTimes } from './times.js'
 
@@ -45,8 +45,6 @@ const ICONS = {
   terminal: 'code',
 }
 
-const fill = (s, p) => (p ? s.replace(/\{(\w+)\}/g, (m, k) => (k in p && p[k] != null ? String(p[k]) : m)) : s)
-
 /** 回答正文：MeetCaption 自己的 Markdown 和 KaTeX（core.js 的 renderMarkdown，公式先换占位符再交给 marked）；包在 .cn-md 里，样子和画布笔记的回答正文一样（@cn/ai-chat/chat.css） */
 function Markdown({ text, env }) {
   const ref = useRef(null)
@@ -71,7 +69,8 @@ export function setAgentHost(env, sid) {
  * 第一次画之前交一次。
  */
 export function installHost(env) {
-  const t = (key, p) => fill(env.t(key), p)
+  // 译文里的 {n|单数|复数} 按 n 选（共用包的 fillParams，和 ParaRead 同一套）
+  const t = (key, p) => fillParams(env.t(key), p, window.UI_LANG)
   setI18n({ t, list: (items) => items.join(env.t('、')) })
   const icon = (name, o = {}) => {
     const n = ICONS[name] ?? name

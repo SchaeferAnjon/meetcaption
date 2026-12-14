@@ -13,12 +13,12 @@ type CodexSample = { request: { method: string; params: Record<string, unknown> 
 type AcpSample = { request: { params: { toolCall: AcpCall } }; known: AcpCall | null }
 
 describe('换成 stepDanger 认的那一步', () => {
-  it('Codex：拆掉 /bin/zsh -lc 那层；改文件从 item/started 的 changes 里拿路径（新建 Write、改 Edit）', () => {
+  it('Codex：拆掉 /bin/zsh -lc 那层；改文件从 item/started 的 changes 里拿路径（新建 Write、改 Edit，改的带上 diff）', () => {
     const got = samples<CodexSample>('codex-0.163.0.json').map((s) => codexGate(s.request.method, s.request.params, s.item ?? undefined, ROOT))
     expect(got).toEqual([
       [{ tool: 'Bash', input: { command: 'ls -1' } }],
       [{ tool: 'Write', input: { file_path: `${ROOT}/note.md` } }],
-      [{ tool: 'Edit', input: { file_path: `${ROOT}/a.txt` } }],
+      [{ tool: 'Edit', input: { file_path: `${ROOT}/a.txt`, diff: expect.stringMatching(/^-a$/m) } }],
       [{ tool: 'Bash', input: { command: 'rm junk.txt' } }],
       [{ tool: 'Bash', input: { command: 'git push origin main' } }],
     ])
@@ -44,7 +44,7 @@ describe('换成 stepDanger 认的那一步', () => {
     expect(got).toEqual([
       { tool: 'Bash', input: { command: 'ls -1' } },
       { tool: 'Write', input: { file_path: `${ROOT}/note.md` } },
-      { tool: 'Edit', input: { file_path: `${ROOT}/a.txt` } },
+      { tool: 'Edit', input: { file_path: `${ROOT}/a.txt`, diff: expect.stringMatching(/^-a\n\+b$/m) } },
       { tool: 'Bash', input: { command: 'rm junk.txt' } },
       { tool: 'Bash', input: { command: 'git push origin main' } },
       { tool: 'Write', input: { file_path: `${OUT}/x.txt` } },
@@ -57,7 +57,8 @@ describe('换成 stepDanger 认的那一步', () => {
     expect(got).toEqual([
       { tool: 'Bash', input: { command: 'ls -1' } },
       { tool: 'Write', input: { file_path: `${ROOT}/note.md` } },
-      { tool: 'Edit', input: { file_path: `${ROOT}/a.txt` } },
+      // 改了什么也带上（前后全文）：画布笔记看删掉的图片、挂着手写的卡（task-7e7ls）
+      { tool: 'Edit', input: { file_path: `${ROOT}/a.txt`, old_string: 'a\n', new_string: 'b\n' } },
       { tool: 'Bash', input: { command: 'rm junk.txt' } },
       { tool: 'Bash', input: { command: 'git push origin main' } },
       { tool: 'Bash', input: { command: `cd ${OUT} && touch y.txt` } },

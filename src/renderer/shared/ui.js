@@ -137,6 +137,14 @@
     return node;
   }
 
+  /** 别的软件的彩色 App 图标（task-a7qv9）：和图标同一个大小，不跟着字色 */
+  function appIcon(src, size) {
+    const img = el('img.app-ic', { attrs: { src, alt: '', draggable: 'false' } });
+    img.width = size;
+    img.height = size;
+    return img;
+  }
+
   function icon(name, size, opts) {
     if (typeof ui.icon === 'function' && ui.icon !== icon) return ui.icon(name, size, opts);
     return doc.createElement('span');
@@ -806,7 +814,9 @@
           list.appendChild(pendingSection);
           pendingSection = null;
         }
-        const lead = it.tint && !it.icon ? el('span.menu-swatch', { dataset: { tint: it.tint } })
+        // img：一张图代替图标（别的软件的彩色 App 图标，「在画布笔记里继续」，task-a7qv9）
+        const lead = it.img ? appIcon(it.img, 16)
+          : it.tint && !it.icon ? el('span.menu-swatch', { dataset: { tint: it.tint } })
           : it.icon ? (it.tint ? iconBox(it.icon, it.tint, { size: 'sm' }) : icon(it.icon, 16)) : null;
         const end = [];
         if (it.hint) end.push(el('span', { text: it.hint }));
@@ -1055,11 +1065,39 @@
 
   // toast('已复制') 或 toast({ title, message, type: 'success'|'error'|'warning'|'info'|'loading', duration, action: { label, onClick } })
   // → { el, update(opts), close() }
+  // 放哪（2026-12-10 偏好「提示弹在左栏底部」，task-ga8e5，和画布笔记、画布今日、ParaRead、画布订阅同一条规矩，
+  // 数字照 packages/design/src/toast-store.ts 的 toastBox；这里没有打包器、引不了那份 React 组件，先照着摆）：
+  // 侧栏最下面、底下那块（.sidebar-footer）上面 8，左右各让 8，往上叠；侧栏收起时贴窗口左下角（离左、离底 8），宽和收起前的侧栏一样
+  let sideW = 0;
+  function placeToasts() {
+    if (!toastHost || !toastHost.isConnected || !toastHost.children.length) return;
+    const side = doc.querySelector('.app-sidebar');
+    const r = side && getComputedStyle(side).visibility !== 'hidden' ? side.getBoundingClientRect() : null;
+    if (r && r.width >= 120) {
+      sideW = r.width;
+      const foot = side.querySelector('.sidebar-footer');
+      const ft = foot && foot.getBoundingClientRect().height ? foot.getBoundingClientRect().top : r.bottom;
+      toastHost.style.left = `${r.left + 8}px`;
+      toastHost.style.width = `${r.width - 16}px`;
+      toastHost.style.bottom = `${innerHeight - (Math.min(ft, r.bottom) - 8)}px`;
+      toastHost.style.maxHeight = `${Math.min(ft, r.bottom) - 8 - (r.top + 8)}px`;
+      toastHost.dataset.folded = '';
+    } else {
+      toastHost.style.left = '8px';
+      toastHost.style.width = `${(sideW || 248) - 16}px`;
+      toastHost.style.bottom = '8px';
+      toastHost.style.maxHeight = `${innerHeight - 16}px`;
+      toastHost.dataset.folded = '1';
+    }
+    requestAnimationFrame(placeToasts);
+  }
+
   function toast(input) {
     if (!toastHost || !toastHost.isConnected) {
       toastHost = el('div.toast-host', { 'aria-live': 'polite', role: 'status' });
       doc.body.appendChild(toastHost);
     }
+    const idle = !toastHost.children.length;
     let o = typeof input === 'string' ? { title: input } : { ...input };
     const node = el('div.toast');
     let timer = 0;
@@ -1105,9 +1143,11 @@
     node.addEventListener('mouseenter', () => clearTimeout(timer));
     node.addEventListener('mouseleave', arm);
     render();
-    toastHost.appendChild(node);
+    // 新的在最下面（host 是 column-reverse，放在最前），旧的往上叠；最多留 3 条，多了拿掉最旧的
+    toastHost.prepend(node);
+    if (idle) placeToasts();
     const live = toastHost.querySelectorAll('.toast:not(.is-leaving)');
-    if (live.length > 3) live[0].remove();
+    if (live.length > 3) live[live.length - 1].remove();
     return {
       el: node,
       close,
@@ -1526,6 +1566,7 @@
     hotkey,
     spinner,
     iconBox,
+    appIcon,
     toggle,
     segmented,
     select,

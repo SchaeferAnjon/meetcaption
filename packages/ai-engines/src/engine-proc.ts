@@ -2,9 +2,9 @@
  * 跑一次命令行、等它跑完（task-m55m7：拉模型、自查、更新都用）：给一段标准输入、限时，超时整个杀掉，标准输出和错误都收回来。
  * 子进程的环境用 cliEnv（PATH 补全，和真问 AI 时一样）。
  */
-import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { cliEnv } from './cli'
+import { killProbe, spawnProbe } from './probe'
 
 export interface ProcResult {
   /** 退出码；被杀、起不来是 null */
@@ -25,7 +25,7 @@ export function runProc(exe: string, args: string[], o: { input?: string; timeou
     let stderr = ''
     let timedOut = false
     let settled = false
-    const child = spawn(exe, args, { cwd: o.cwd ?? homedir(), env: o.env ?? cliEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = spawnProbe(exe, args, { cwd: o.cwd ?? homedir(), env: o.env ?? cliEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
     const finish = (r: Omit<ProcResult, 'stdout' | 'stderr' | 'timedOut'>) => {
       if (settled) return
       settled = true
@@ -34,7 +34,7 @@ export function runProc(exe: string, args: string[], o: { input?: string; timeou
     }
     const timer = setTimeout(() => {
       timedOut = true
-      child.kill('SIGKILL')
+      killProbe(child)
     }, o.timeoutMs ?? 30_000)
     child.stdout!.setEncoding('utf8')
     child.stdout!.on('data', (d: string) => {

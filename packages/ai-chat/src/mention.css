@@ -3,55 +3,53 @@
  * 胶囊：1px --line 细边、圆角 4（DESIGN.md 圆角档：小色块），字 13 同对话正文，12 的图标 --t2，字 --t1；底色在输入框里（--card 底）是 --fill2，发出去那条的气泡本身是 --fill2，那里用 --card。
  */
 
-/* ---------- 输入框里：textarea 和两层叠在同一格 ---------- */
-.aiin .aiin-tx {
+/* ---------- 输入框里：textarea 和两层叠在同一格（.ment-host：AI 输入框的 .aiin-tx、视频问框的 .ak-tx） ---------- */
+.ment-host {
   position: relative;
 }
 /* 有胶囊时 textarea 的字透明（下面那层画），光标照旧 */
-.aiin .aiin-tx.ment textarea {
+.ment-host.ment textarea {
   position: relative;
   z-index: 1;
   color: transparent;
   caret-color: var(--t1, var(--text));
 }
-.aiin .mlayer {
+.ment-host .mlayer {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
-.aiin .mlayer.hit {
+.ment-host .mlayer.hit {
   z-index: 2;
 }
-/* 和 textarea 一样排：13/1.5、内边距 2、保留空白和换行、长词折断 */
-.aiin .mlayer > div {
+/* 和 textarea 一样排：字体、行高、内边距由 MentionLayers 照 textarea 抄（这里是没量到之前的样子）；保留空白和换行、长词折断 */
+.ment-host .mlayer > div {
   box-sizing: border-box;
   padding: 2px;
   font: 13px/1.5 var(--sans, var(--font-sans));
-  letter-spacing: normal;
-  word-spacing: normal;
   text-indent: 0;
   text-transform: none;
   white-space: pre-wrap;
   overflow-wrap: break-word;
   color: var(--t1, var(--text));
 }
-.aiin .mlayer.hit > div {
+.ment-host .mlayer.hit > div {
   color: transparent;
 }
 /* 组字的那一段：textarea 自己的下划线看不见了，这里补一道 */
-.aiin .mlayer .ime {
+.ment-host .mlayer .ime {
   text-decoration: underline;
   text-decoration-color: var(--t3, var(--text-3));
   text-underline-offset: 3px;
 }
 /* 胶囊：字的位置不动（不加内边距），底和细边画在 ::before 上、左右各外扩 2（空格约 3.6 宽，和两边的字留一道缝），图标盖在 @ 上。
    底色 --fill2 + 1px --line：输入框是 --card 底，--fill 太淡看不出是一颗（设计复审） */
-.aiin .mchip-in {
+.ment-host .mchip-in {
   position: relative;
   z-index: 0;
 }
-.aiin .mchip-in::before {
+.ment-host .mchip-in::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -60,10 +58,10 @@
   background: var(--fill2, var(--fill-2));
   box-shadow: inset 0 0 0 1px var(--line, var(--stroke-soft));
 }
-.aiin .mchip-in .at {
+.ment-host .mchip-in .at {
   color: transparent;
 }
-.aiin .mchip-in .ic {
+.ment-host .mchip-in .ic {
   position: absolute;
   left: 0;
   top: 0;
@@ -72,7 +70,7 @@
   align-items: center;
   color: var(--t2, var(--text-2));
 }
-.aiin .mlayer .mhit {
+.ment-host .mlayer .mhit {
   pointer-events: auto;
   cursor: pointer;
   border-radius: 4px;
@@ -126,6 +124,11 @@
   -webkit-backdrop-filter: var(--blur, var(--blur-pop));
   backdrop-filter: var(--blur, var(--blur-pop));
   box-shadow: var(--shadow-up, var(--shadow-pop));
+}
+/* 上面放不下：贴在输入框下面 */
+.aiin-at.down {
+  top: calc(100% + 6px);
+  bottom: auto;
 }
 .aiin-at button {
   display: flex;

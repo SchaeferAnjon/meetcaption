@@ -10,12 +10,13 @@
  * 找哪些目录最早参照了 Claudian（github.com/yishentu/claudian，MIT，版权 (c) 2025 Yishen Tu）的
  * src/core/process/env.ts 和 cliBinaryLocator.ts，许可声明见仓库根目录 THIRD_PARTY_NOTICES.md。
  */
-import { type ChildProcess, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir, userInfo } from 'node:os'
 import { basename, delimiter, dirname, join } from 'node:path'
 import type { CliId as EngineId } from './shared'
 import { t } from './shared/i18n'
+import { killProbe, spawnProbe } from './probe'
 
 export const COMMAND: Record<EngineId, string> = { claude: 'claude', codex: 'codex', gemini: 'gemini', opencode: 'opencode' }
 
@@ -208,7 +209,7 @@ export function loginShellPath(o: { shell?: string; env?: NodeJS.ProcessEnv; tim
     let out = ''
     let settled = false
     // 告诉 .zshrc 这是在取环境（想跳过慢的初始化可以认这个变量），不弹 oh-my-zsh 的升级提示
-    const child: ChildProcess = spawn(shell, ['-ilc', cmd], { env: { ...env, CN_RESOLVING_ENVIRONMENT: '1', DISABLE_AUTO_UPDATE: 'true' }, stdio: ['ignore', 'pipe', 'ignore'], detached: true })
+    const child: ChildProcess = spawnProbe(shell, ['-ilc', cmd], { env: { ...env, CN_RESOLVING_ENVIRONMENT: '1', DISABLE_AUTO_UPDATE: 'true' }, stdio: ['ignore', 'pipe', 'ignore'] })
     const finish = (dirs: string[]) => {
       if (settled) return
       settled = true
@@ -216,11 +217,7 @@ export function loginShellPath(o: { shell?: string; env?: NodeJS.ProcessEnv; tim
       resolve([...new Set(dirs)])
     }
     const timer = setTimeout(() => {
-      try {
-        process.kill(-child.pid!, 'SIGKILL')
-      } catch {
-        child.kill('SIGKILL') // 进程组已经没了
-      }
+      killProbe(child)
       finish([])
     }, o.timeoutMs ?? 5000)
     child.stdout!.setEncoding('utf8')
@@ -285,9 +282,9 @@ export function checkCli(path: string, timeoutMs = 20_000): Promise<CliCheck> {
       checked.set(path, { key, result: r })
       resolve(r)
     }
-    const child = spawn(path, ['--version'], { env: cliEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawnProbe(path, ['--version'], { env: cliEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
     const timer = setTimeout(() => {
-      child.kill('SIGKILL')
+      killProbe(child)
       finish({ ok: false, why: t('运行 {name} --version {s} 秒无响应', { name, s: +(timeoutMs / 1000).toFixed(1) }) })
     }, timeoutMs)
     child.stdout!.setEncoding('utf8')

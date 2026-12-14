@@ -1,0 +1,32 @@
+/* 立即发送的那一句（mid.tsx，原型 proto-a.html 3.4）：同问的那句的泡（.um），挤在这一问的步骤中间、靠右；下面一行 12 --t3 的小字 */
+/* 前面带 div、父层：盖过画布笔记 ai.css 的 .ai:not(.reading-ai) .um-wrap（gap 6），和原型一样 4 */
+.am > div.um-wrap.mid,
+.sa > div.um-wrap.mid {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  width: fit-content;
+  max-width: 85%;
+  margin: 6px 0 8px auto;
+}
+.um-wrap.mid .um {
+  max-width: 100%;
+}
+.um-wrap.mid .midcap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--t3, var(--text-3));
+}
+.um-wrap.mid .midcap svg {
+  flex: none;
+}
+/* AI 还没读到：泡只留描边、字 --t2（同 Claude Code「还没开始处理的消息显示成灰色」） */
+.um-wrap.mid.pending .um {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line2, var(--stroke));
+  color: var(--t2, var(--text-2));
+}

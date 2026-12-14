@@ -6,18 +6,39 @@
  * 别的软件的 Markdown（marked、react-markdown 出来的 p、ul、pre……）包在 .cn-md 里。
  */
 
-/* 消息列表：上下 14、左右 16，一条一条隔 12 */
+/*
+ * 消息列表：上下 14、左右 16，一条一条隔 12。
+ * 一行最长 40em（task-5rk3i，界面字号 13 时 520、约 37 个汉字）：AI 占满整个窗口、右栏拉得很宽时左右多空出来，整栏居中；
+ * 右栏平常 380 宽碰不到这个上限。跟着「AI 对话字号」一起放大，一行的字数不变
+ */
 .msgs {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 14px 16px;
+  padding: 14px max(16px, calc((100% - 40em) / 2));
   display: flex;
   flex-direction: column;
   gap: 12px;
   /* 对话里没空格的一长串（问的话、回答里的代码、网址）放不下就在任意处断，不撑宽对话列表；
      要横着滚的（代码块、表格）、一行省略的（步骤行）各自另说 */
   overflow-wrap: anywhere;
+}
+/*
+ * 40em 只管字的行宽：回答下面那一排（answer-bar 的 .cn-ab）往右伸进多出来的右内边距，伸到栏平常的右边（这里 16，有目录 46 见 chat-toc.css），
+ * 右栏拉宽了快捷回复就排得开，不因为字居中了还收进 ⋯。--msgs-over 在 .msgs 上按外面 .msgs-box 的宽（100cqw，chatbox）算成像素往下传；
+ * 只在引了这份 chat.css（有 40em 上限）的宿主里伸，画布订阅自己的 .msgs 不伸
+ */
+@property --msgs-over {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+.msgs-box > .msgs {
+  --msgs-over: max(0px, calc((100cqw - 40em) / 2 - 16px));
+}
+.msgs .cn-ab {
+  width: auto;
+  margin-right: calc(-1 * var(--msgs-over, 0px));
 }
 /* 上面还有滚出去的（follow.tsx 记的 data-above）：上沿 20 渐隐；滚到顶就不隐 */
 .msgs[data-above] {
@@ -55,6 +76,7 @@
 .cn-md :is(h2, h3, h4, h5, h6) {
   font-size: 14px;
 }
+
 .md .md-list,
 .cn-md :is(ul, ol) {
   margin: 0;
@@ -205,4 +227,76 @@
 .md .mblock .katex,
 .cn-md .katex-display .katex {
   font-size: 1.1em;
+}
+
+/*
+ * AI 回答的排版（task-5rk3i，设计页「AI 回答排版和出图」建议的数值，正文 14、行高 1.7 时）：段和段之间 12，
+ * 大标题（#、##）16、上面空 26，小标题（### 往下）15、上面空 19，标题下面 6；列表缩进 20、项和项之间 4；整行公式上下 13、字大 1.12 倍；
+ * 回答里的图上下 15。全按正文字号的倍数写：「AI 对话字号」（⌘+）放大缩小时间距一起走。
+ * 画布笔记的 AI 回答是 .md.md-ans（md-render 认链接的那种，白板卡、导出那些用户自己的字不吃这一套），别的软件的回答是 .cn-md。
+ * 放在最后、选择器至少和上面那些（.md .md-p、.md .md-list 去掉上下边距）一样高：以前那几条把「块和块之间空 8」吃掉了，段和段、段和列表粘在一起
+ */
+.md.md-ans > *,
+.cn-md.cn-md > * {
+  margin-block: 0;
+}
+.md.md-ans > * + *,
+.cn-md.cn-md > * + * {
+  margin-top: 0.85em;
+}
+.md.md-ans > .md-h1,
+.md.md-ans > .md-h2,
+.cn-md.cn-md > :is(h1, h2) {
+  font-size: 1.15em;
+}
+.md.md-ans > .md-h3,
+.cn-md.cn-md > :is(h3, h4, h5, h6) {
+  font-size: 1.05em;
+}
+.md.md-ans > * + :is(.md-h1, .md-h2),
+.cn-md.cn-md > * + :is(h1, h2) {
+  margin-top: 1.6em;
+}
+.md.md-ans > * + .md-h3,
+.cn-md.cn-md > * + :is(h3, h4, h5, h6) {
+  margin-top: 1.3em;
+}
+.md.md-ans > .md-h + *,
+.cn-md.cn-md > :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-top: 0.45em;
+}
+.md.md-ans > .md-list,
+.cn-md.cn-md > :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.md.md-ans .md-list li + li,
+.cn-md.cn-md li + li {
+  margin-top: 0.3em;
+}
+/* 和上下的字隔开：相邻两块的空白取大的那个（块和块之间的上下边距会合并） */
+.md.md-ans > .mblock,
+.cn-md.cn-md > :is(.katex-display, .math-display, p:has(> .katex-display:only-child)) {
+  margin-block: 0.9em;
+}
+.md.md-ans > .md-fig,
+.cn-md.cn-md > .md-fig {
+  margin-block: 1.1em;
+}
+/* 整行公式：居中，字大 1.12 倍（KaTeX 默认 1.21 倍太大，以前 1.1） */
+.md.md-ans .mblock .katex,
+.cn-md.cn-md .katex-display .katex {
+  font-size: 1.12em;
+}
+/* 公式里的中文（\text{}、\underbrace 下的标注）跟正文同一套无衬线：KaTeX 自己的字体里没有汉字，不然落到系统配的宋体上 */
+.md .katex .cjk_fallback,
+.cn-md .katex .cjk_fallback {
+  font-family: var(--font-sans);
+}
+.md.md-ans > :first-child,
+.cn-md.cn-md > :first-child {
+  margin-top: 0;
+}
+.md.md-ans > :last-child,
+.cn-md.cn-md > :last-child {
+  margin-bottom: 0;
 }

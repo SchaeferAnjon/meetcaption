@@ -8,7 +8,7 @@ AI 对话框的界面那一层，画布笔记、ParaRead 和 MeetCaption（2026-
 |---|---|---|
 | `./host` | `THEME_VARS` `ICON_NAMES` `UiHost` `ChatHost` `ChatEngine` `ChatPick` `ChatAiState` `StepView` `AiErrorView` `AiErrorAct` `KeyId` | 宿主接口 |
 | `./context` | `setAiChatHost` `AiChatProvider` `useUi` `useChat` `uiNow` `Icon` | 交宿主、取宿主 |
-| `./composer` | `AiInput` `useComposer` `Composer` `Mat` `Lead` `useConvPick` `AiPicks` `PicksProps` `OmniProps` `omniTip` `MatMsg` `sendText` `matsHint` `QuoteCap` | 输入框（顶上一排材料、贴多图、底行「+ · 谁来答 · 模型 · effort · 发送」、下面全能那一行、开旁支时缩成一行）、发出去带材料的那一条、回答里选一段的「引用 · 拷贝」浮条 |
+| `./composer` | `AiInput` `useComposer` `Composer` `Mat` `Lead` `useConvPick` `AiPicks` `PicksProps` `OmniProps` `OmniLine` `omniTip` `MatMsg` `sendText` `matsHint` `QuoteCap` | 输入框（顶上一排材料、贴多图、底行「+ · 谁来答 · 模型 · effort · 发送」、下面「记笔记 · 旁支 ｜ 全能模式」那一排、开旁支时缩成一行）、发出去带材料的那一条、回答里选一段的「引用 · 拷贝」浮条 |
 | `./mentions` | `Mention` `MentionKind` `AtItem` `MENTION_ICON` `tokenOf` `mentionRanges` `liveMentions` `atQuery` `eraseMention` `snapOut` | @ 点名的文档：字里照旧是「@标题」，哪几段是胶囊、退格整颗删、光标跳过胶囊（纯函数，存对话的类型也引） |
 | `./mention` | `MentionChip` `MentionText` `MentionLayers` `AtMenu` | 胶囊（发出去那条里、输入框里叠在 textarea 上下的两层）和 @ 候选 |
 | `./materials` | `Material` `markOf` `numberOf` `renumberMarks` `shiftMarks` `withMaterials` `countLine` `imageNames` `checkMaterials` `MAX_MATERIALS` `PASTED_NAME` | 材料和字里的编号 ①②（纯函数，主进程也引） |
@@ -96,7 +96,7 @@ setAiChatHost(ui, chat)
 
 ## ParaRead 怎么接
 
-2026-11-23 已接上：宿主 `apps/pararead/src/renderer/src/lib/aiChatHost.tsx`，对话那一格 `components/ChatPanel.tsx`（`UserTurn`、`AnswerTurn`、`AnswerBar`、`ChatToc`、`AskBox`、`AiInput`、`Greeting`、`QuickRow`；没用旁支）。2026-11-25 样子和画布笔记统一：空对话、回答正文（`.cn-md`）、回答下面那排（接着问、还是不懂、换个方式讲是 replies，存为笔记是 acts）、想了什么那一行都用包里的样子，`styles/aichat.css` 只剩主题变量映射和 ParaRead 自己那几样；无 Key 的对照图 `scripts/e2e/chat-shots.mjs`。ParaRead 那家的标志走 `engineLogo`，全能模式那一行的话用 `OmniProps.say` 换成 ParaRead 的说法；`.eng-logo` 的格子样子在画布笔记的 app.css 里，ParaRead 在 `styles/aichat.css` 补了一份。
+2026-11-23 已接上：宿主 `apps/pararead/src/renderer/src/lib/aiChatHost.tsx`，对话那一格 `components/ChatPanel.tsx`（`UserTurn`、`AnswerTurn`、`AnswerBar`、`ChatToc`、`AskBox`、`AiInput`、`Greeting`、`QuickRow`；没用旁支）。2026-11-25 样子和画布笔记统一：空对话、回答正文（`.cn-md`）、回答下面那排（接着问、还是不懂、换个方式讲是 replies，存为笔记是 acts）、想了什么那一行都用包里的样子，`styles/aichat.css` 只剩主题变量映射和 ParaRead 自己那几样；无 Key 的对照图 `scripts/e2e/chat-shots.mjs`。ParaRead 那家的标志走 `engineLogo`，全能模式的悬停提示、灰着时那句用 `OmniProps.say` 换成 ParaRead 的说法（2026-12-11 起输入框下面「记笔记 · 旁支 ｜ 全能模式」一排、开关后面不跟一句，`say.on` / `say.off` 只给单独的 `OmniLine` 用，画布今日「问 AI」小框）；`.eng-logo` 的格子样子在画布笔记的 app.css 里，ParaRead 在 `styles/aichat.css` 补了一份。
 
 1. `apps/pararead` 的 package.json 加 `"@cn/ai-chat": "workspace:*"`（还有 `@cn/ai-engines`）。
 2. 界面启动时 `setAiChatHost(ui, chat)`：`t` 把 `{name}` 换成它自己的写法（ParaRead 的 `t()` 是 `{0}`），`icon` 照 `ICON_NAMES` 做 lucide 对照，`ChatHost` 接 `window.api`。

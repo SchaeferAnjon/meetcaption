@@ -7,7 +7,7 @@
  * - @ 候选（AtMenu）：第一条一出来就亮着，Tab、↵ 都选它；输入法还在组字时这两个键是输入法的，底下那行说先选好字。
  * 点了打开走宿主的 ChatHost.openMention。
  */
-import { Fragment, type ReactNode, type RefObject, useLayoutEffect, useState } from 'react'
+import { type CSSProperties, Fragment, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import { Icon, useChat, useUi } from './context'
 import { type AtItem, MENTION_ICON, type Mention, mentionRanges } from './mentions'
 import './mention.css'
@@ -40,19 +40,33 @@ export function MentionText(p: { text: string; mentions?: readonly Mention[]; pl
 }
 
 /**
- * 输入框里的两层（textarea 下面画字和胶囊、上面接胶囊上的鼠标）。和 textarea 同一个格子、同样的字和内边距，
- * 宽照 textarea 的 clientWidth（有滚动条时让出它），跟着 textarea 滚。ime：输入法正在组的那一段（下面画一道下划线，textarea 的字透明看不见它自己的）
+ * 输入框里的两层（textarea 下面画字和胶囊、上面接胶囊上的鼠标）。和 textarea 同一个格子；字体、行高、内边距照 textarea 算出来的样式
+ * （AI 输入框、旁支、视频问框的 textarea 各不一样，照抄才对得齐），宽照 textarea 的 clientWidth（有滚动条时让出它），跟着 textarea 滚。
+ * ime：输入法正在组的那一段（下面画一道下划线，textarea 的字透明看不见它自己的）
  */
 export function MentionLayers(p: { ta: RefObject<HTMLTextAreaElement | null>; text: string; mentions: readonly Mention[]; ime: { from: number; to: number } | null }) {
   const chat = useChat()
-  const [box, setBox] = useState<{ w: number; top: number } | null>(null)
+  const [box, setBox] = useState<{ w: number; top: number; css: CSSProperties; key: string } | null>(null)
   useLayoutEffect(() => {
     const ta = p.ta.current
     if (!ta) return
     const sync = () => {
       const w = ta.clientWidth
       const top = ta.scrollTop
-      setBox((b) => (b && b.w === w && b.top === top ? b : { w, top }))
+      const cs = getComputedStyle(ta)
+      const css: CSSProperties = {
+        padding: `${cs.paddingTop} ${cs.paddingRight} ${cs.paddingBottom} ${cs.paddingLeft}`,
+        margin: `${cs.borderTopWidth} 0 0 ${cs.borderLeftWidth}`,
+        fontFamily: cs.fontFamily,
+        fontSize: cs.fontSize,
+        fontWeight: cs.fontWeight,
+        lineHeight: cs.lineHeight,
+        letterSpacing: cs.letterSpacing,
+        wordSpacing: cs.wordSpacing,
+        tabSize: cs.tabSize,
+      }
+      const key = JSON.stringify(css)
+      setBox((b) => (b && b.w === w && b.top === top && b.key === key ? b : { w, top, css, key }))
     }
     sync()
     ta.addEventListener('scroll', sync)
@@ -103,7 +117,7 @@ export function MentionLayers(p: { ta: RefObject<HTMLTextAreaElement | null>; te
     out.push('​')
     return out
   }
-  const style = box ? { width: box.w, transform: `translateY(${-box.top}px)` } : undefined
+  const style = box ? { ...box.css, width: box.w, transform: `translateY(${-box.top}px)` } : undefined
   return (
     <>
       <div className="mlayer paint" aria-hidden="true">
@@ -120,11 +134,45 @@ export function MentionLayers(p: { ta: RefObject<HTMLTextAreaElement | null>; te
   )
 }
 
-/** @ 候选：图标、标题、下面一行小字；亮着的那条 Tab / ↵ 选上；组字时底下那行说先选好字 */
+/**
+ * @ 候选：图标、标题、下面一行小字；亮着的那条 Tab / ↵ 选上；组字时底下那行说先选好字。
+ * 默认贴在输入框上面；上面放不下（视频问框开在窗口顶上、旁支在对话区上半截）就贴在下面，两边都放不下时在宽裕的那边限高、里面滚。
+ * 放不放得下按看得见的那一片量（窗口和外面会裁掉内容的那几层），不按整个窗口
+ */
 export function AtMenu(p: { items: readonly AtItem[]; on: number; composing: boolean; onPick(i: number): void; onHover(i: number): void }) {
   const { t } = useUi()
+  const ref = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState<{ down: boolean; max: number | null }>({ down: false, max: null })
+  useLayoutEffect(() => {
+    const el = ref.current
+    const host = el?.offsetParent
+    if (!el || !host) return
+    const h = el.scrollHeight
+    const box = host.getBoundingClientRect()
+    // 看得见的那一片：窗口，再和外面每一层会裁掉内容的（滚动的对话区、旁支那一块）取交集
+    let top = 0
+    let bottom = innerHeight
+    for (let a = host.parentElement; a; a = a.parentElement) {
+      const o = getComputedStyle(a)
+      if (o.overflowY === 'visible' && o.overflowX === 'visible') continue
+      const r = a.getBoundingClientRect()
+      top = Math.max(top, r.top)
+      bottom = Math.min(bottom, r.bottom)
+    }
+    const gap = 6 + 8
+    const above = box.top - top - gap
+    const below = bottom - box.bottom - gap
+    const down = h > above && below > above
+    const room = down ? below : above
+    const next = { down, max: h > room ? Math.max(80, room) : null }
+    setFit((f) => (f.down === next.down && f.max === next.max ? f : next))
+  }, [p.items.length])
+  // 限了高时亮着的那条滚进来（scrollIntoView 在这一版 Chromium 返回 Promise，不能当 effect 的返回值）
+  useLayoutEffect(() => {
+    if (fit.max !== null) void ref.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [p.on, fit.max])
   return (
-    <div className="aiin-at" role="listbox" aria-label={t('引用笔记')} data-testid="at-menu" onMouseDown={(e) => e.preventDefault()}>
+    <div ref={ref} className={'aiin-at' + (fit.down ? ' down' : '')} style={fit.max === null ? undefined : { maxHeight: fit.max, overflowY: 'auto' }} role="listbox" aria-label={t('引用笔记')} data-testid="at-menu" onMouseDown={(e) => e.preventDefault()}>
       {p.items.map((n, i) => (
         <button key={n.path} type="button" role="option" aria-selected={i === p.on} className={i === p.on ? 'on' : ''} onMouseMove={() => i !== p.on && p.onHover(i)} onClick={() => p.onPick(i)}>
           <span className="ib">

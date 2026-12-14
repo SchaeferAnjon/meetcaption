@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { type LoopChat, type LoopMsg, runToolLoop, toolCalls, toolProtocol, visibleText } from '../src/tool-loop'
+import { createInbox } from '../src/inbox'
 
 const TOOLS = [{ name: 'class_captions', description: '取字幕', inputSchema: { type: 'object', properties: { from: { type: 'string' } } } }]
 
@@ -130,5 +131,52 @@ describe('runToolLoop', () => {
       { type: 'text', text: 'p' },
       { type: 'image', dataUrl: 'data:image/jpeg;base64,AAA' },
     ])
+  })
+})
+
+describe('立即发送（task-irkps）', () => {
+  const inboxOf = () => {
+    const seen: string[] = []
+    const inbox = createInbox((id) => seen.push(id))
+    return { inbox, seen }
+  }
+  it('第一个工具调着时来的话：接在这一批工具结果后面（结果在前、话在后），报读到了', async () => {
+    const seen: LoopMsg[][] = []
+    const { inbox, seen: read } = inboxOf()
+    const text = await runToolLoop({
+      chat: fakeChat(['<tool>{"name":"class_captions","args":{"from":"1"}}</tool>', '好，跳过第 3 篇。'], seen),
+      system: 's',
+      prompt: '挪 5 篇',
+      tools: TOOLS,
+      call: async () => {
+        inbox.push({ id: 'm1', text: '停，第 3 篇别挪' })
+        return { text: '结果一' }
+      },
+      inbox,
+      signal: new AbortController().signal,
+      onText: () => undefined,
+    })
+    expect(text).toBe('好，跳过第 3 篇。')
+    const sent = seen[1]!.at(-1)!.content as string
+    expect(sent.indexOf('结果一')).toBeLessThan(sent.indexOf('<user_interjection>用户在你干活时又说：停，第 3 篇别挪</user_interjection>'))
+    expect(read).toEqual(['m1'])
+  })
+  it('最后一步时来的话（模型这次没写工具、要答完了）：不收尾，同一轮接着问、接着答', async () => {
+    const seen: LoopMsg[][] = []
+    const { inbox, seen: read } = inboxOf()
+    let n = 0
+    const chat: LoopChat = async (o) => {
+      seen.push(JSON.parse(JSON.stringify(o.messages)) as LoopMsg[])
+      if (n++ === 0) {
+        inbox.push({ id: 'm2', text: '再加一篇' })
+        return '整理完了。'
+      }
+      return '加好了。'
+    }
+    const text = await runToolLoop({ chat, system: 's', prompt: '整理', tools: TOOLS, call: async () => ({ text: '' }), inbox, signal: new AbortController().signal, onText: () => undefined })
+    expect(text).toBe('整理完了。\n\n加好了。')
+    expect(seen[1]!.at(-1)!.content).toContain('用户在你干活时又说：再加一篇')
+    expect(read).toEqual(['m2'])
+    expect(inbox.close()).toEqual([])
   })
 })

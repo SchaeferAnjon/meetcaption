@@ -10,6 +10,7 @@ import askfree from '../icons/askfree.png'
 import getnewword from '../icons/getnewword.png'
 import typeright from '../icons/typeright.png'
 import dispatch from '../icons/dispatch.png'
+import canvasNotesSmall from '../icons/canvas-notes-small.svg'
 
 export const FAMILY_ICONS: Record<string, string> = {
   'canvas-notes': canvasNotes,
@@ -24,3 +25,14 @@ export const FAMILY_ICONS: Record<string, string> = {
   'typeright': typeright,
   'dispatch': dispatch,
 }
+
+/**
+ * 小尺寸（14 到 24 像素：按钮、菜单、提示条里的图标）用的简化版：大图留白多、细节糊成一团，照 macOS 小尺寸 App 图标另画一张（task-a7qv9）。
+ * 没有简化版的软件用 FAMILY_ICONS 那张。各软件「去画布笔记」的入口都用这一张，不各自拷一份
+ */
+export const FAMILY_ICONS_SMALL: Record<string, string> = {
+  'canvas-notes': canvasNotesSmall,
+}
+
+/** 这个软件在 px 像素大小时用哪张图 */
+export const familyIcon = (id: string, px: number): string | undefined => (px <= 24 ? (FAMILY_ICONS_SMALL[id] ?? FAMILY_ICONS[id]) : FAMILY_ICONS[id])

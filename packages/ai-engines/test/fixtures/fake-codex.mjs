@@ -60,6 +60,7 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
     opened = { sandbox: m.params.sandbox, approval: m.params.approvalPolicy, config: m.params.config }
     return send({ id: m.id, result: { thread: { id: `${m.params.threadId}-fork` }, sandbox: m.params.sandbox } })
   }
+  if (m.method === 'turn/start' && process.env.FAKE_CODEX_STEER) return steer(m)
   if (m.method === 'turn/start') {
     const threadId = m.params.threadId
     // turn/start 上带的批准方式管这一问和后面几问（和真的一样）
@@ -133,4 +134,52 @@ async function gate(threadId) {
     done.push(`${cmd ?? `改 ${(s.item?.changes ?? []).map((c) => basename(c.path)).join(',')}`} ${ok ? '做了' : '没做'}`)
   }
   return `批准 ${opened.approval}；${done.join('；')}`
+}
+
+/**
+ * 立即发送（FAKE_CODEX_STEER=1，照 0.163.0 真跑：答着时再 turn/start 并进这一轮、回同一个 turn id，马上报 userMessage）：
+ * 第一问「改 f1..fN」一步一个命令（隔 FAKE_STEP_MS），每一步之前看收到的话，「fK 别动」就跳过；做完写总结（FAKE_SUMMARY_MS）再 turn/completed。
+ * 这一轮结束以后来的 turn/start 开新的一轮（新 id），做一步就完。回答里写用的模型
+ */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+let active = null
+let turns = 0
+async function steer(m) {
+  const threadId = m.params.threadId
+  const text = m.params.input[0].text
+  const item = (method, turnId, it) => send({ method, params: { threadId, turnId, item: it } })
+  if (active) {
+    send({ id: m.id, result: { turn: { id: active.id } } })
+    item('item/started', active.id, { type: 'userMessage', id: `um${++id}`, content: [{ type: 'text', text, text_elements: [] }] })
+    active.said.push(text)
+    return
+  }
+  const turn = { id: `u${++turns}`, said: [] }
+  active = turn
+  send({ id: m.id, result: { turn: { id: turn.id } } })
+  const delta = (d) => send({ method: 'item/agentMessage/delta', params: { threadId, turnId: turn.id, itemId: 'i1', delta: d } })
+  const n = Number(/改 f1\.\.f(\d)/.exec(text)?.[1] ?? 0)
+  const skip = new Set()
+  const cmd = async (c, i) => {
+    item('item/started', turn.id, { type: 'commandExecution', id: `c${turn.id}-${i}`, command: c, status: 'inProgress' })
+    await sleep(Number(process.env.FAKE_STEP_MS ?? 150))
+    item('item/completed', turn.id, { type: 'commandExecution', id: `c${turn.id}-${i}`, command: c, status: 'completed', exitCode: 0 })
+  }
+  delta(`模型 ${m.params.model ?? '没给'}；`)
+  if (!n) await cmd('echo extra >> f1.txt', 0)
+  for (let i = 1; i <= n; i++) {
+    for (const s of turn.said.splice(0)) {
+      for (const k of s.matchAll(/f(\d) 别动/g)) skip.add(Number(k[1]))
+      delta(`收到：${s}；`)
+    }
+    if (!skip.has(i)) await cmd(`echo done >> f${i}.txt`, i)
+  }
+  delta(`做完了，跳过 ${[...skip].join(',') || '无'}。`)
+  await sleep(Number(process.env.FAKE_SUMMARY_MS ?? 0))
+  for (const s of turn.said.splice(0)) {
+    delta(`收到：${s}；`)
+    await cmd('echo extra >> f1.txt', 9)
+  }
+  active = null
+  send({ method: 'turn/completed', params: { threadId, turn: { id: turn.id, status: 'completed' } } })
 }

@@ -25,12 +25,15 @@ export const MENTION_ICON = { doc: 'file-text', board: 'layout', pdf: 'file-pdf'
 /** 字里的那一段 */
 export const tokenOf = (m: Pick<Mention, 'title'>) => '@' + m.title
 
-/** 前面：开头或空白（同 atQuery）；后面：结尾、空白或标点（「@周记，帮我看看」也算） */
-const before = (c: string | undefined) => c === undefined || /\s/.test(c)
+/**
+ * @ 前面：开头、空白，或不是英文字母、数字、「_ . - + @」的字（中文输入法不打空格：「看看@情」也算；「mail@周记」这类邮箱不算）。
+ * 后面：结尾、空白或标点（「@周记，帮我看看」也算）
+ */
+const before = (c: string | undefined) => c === undefined || !/[A-Za-z0-9_.+@＠-]/.test(c)
 const after = (c: string | undefined) => c === undefined || !/[\p{L}\p{N}_]/u.test(c)
 
 /**
- * 字里哪几段是胶囊：每个点名的「@标题」，前面是开头或空白、后面不接着字母数字才算（「@情绪识别调研究」不算）；
+ * 字里哪几段是胶囊：每个点名的「@标题」，前面是开头、空白或中文这类字（不是英文字母数字）、后面不接着字母数字才算（「@情绪识别调研究」不算）；
  * 重叠时长的优先（「@周记」和「@周记 2026」都点了）
  */
 export function mentionRanges(text: string, mentions: readonly Mention[]): { from: number; to: number; m: Mention }[] {
@@ -53,10 +56,16 @@ export function liveMentions(text: string, mentions: readonly Mention[]): Mentio
   return mentions.filter((m, i) => hit.has(m) && mentions.findIndex((x) => x.path === m.path && x.title === m.title) === i)
 }
 
-/** 光标前面正在打的「@几个字」：@ 在开头或空白后面，到光标为止没有空白；不是就 null */
+/**
+ * 光标前面正在打的「@几个字」：@ 前面同胶囊（开头、空白、中文这类字），到光标为止没有空白；不是就 null。
+ * 中文输入法打出的全角「＠」也算（选上以后字里写成半角「@标题」）
+ */
 export function atQuery(text: string, caret: number): { from: number; q: string } | null {
-  const m = /(?:^|\s)@([^\s@]*)$/.exec(text.slice(0, caret))
-  return m ? { from: caret - m[1]!.length - 1, q: m[1]! } : null
+  const head = text.slice(0, caret)
+  const m = /[@＠]([^\s@＠]*)$/.exec(head)
+  if (!m) return null
+  const from = caret - m[1]!.length - 1
+  return before(head[from - 1]) ? { from, q: m[1]! } : null
 }
 
 /**

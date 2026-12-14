@@ -477,3 +477,29 @@
   outline: none;
   box-shadow: 0 0 0 2px var(--acc-ring, var(--accent-ring));
 }
+
+/* ---------- 记进笔记的旁支，在笔记里照右栏的样子画（SideCard，task-f4tbd）：同一块 .side-inl，没有输入框；折起来只剩头一行 ---------- */
+.cm-side-cards {
+  display: block;
+}
+.side-card .qa {
+  max-height: none;
+  overflow: visible;
+}
+.side-card .turn + .turn {
+  margin-top: 10px;
+}
+.side-card.folded {
+  padding-bottom: 2px;
+}
+.side-card.grow {
+  animation: side-card-grow 1.4s ease-out;
+}
+@keyframes side-card-grow {
+  from {
+    background: var(--acc-soft, color-mix(in srgb, var(--acc, var(--accent)) 12%, transparent));
+  }
+  to {
+    background: transparent;
+  }
+}

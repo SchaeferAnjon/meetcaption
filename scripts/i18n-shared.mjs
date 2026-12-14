@@ -45,7 +45,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     console.log(`${lang}：缺 ${missing.length} 条，ParaRead 有 ${can.length} 条${cant.length ? `，没有：${cant.join(' | ')}` : ''}`)
     if (check || !can.length) continue
     for (const k of can) dict[k] = pr[k]
-    fs.writeFileSync(file, JSON.stringify(dict, null, 1) + '\n')
+    fs.writeFileSync(file, JSON.stringify(dict, null, 2) + '\n')
   }
   process.exit(check && left ? 1 : 0)
 }

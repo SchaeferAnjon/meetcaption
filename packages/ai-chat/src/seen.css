@@ -63,6 +63,12 @@
   flex: none;
   color: var(--acc, var(--accent));
 }
+/* 那一句前面的小字「当前」（画布笔记）：11 --t3，和名字隔 6（.seen-main 的 gap） */
+.seen-lead {
+  flex: none;
+  font-size: 11px;
+  color: var(--t3, var(--text-3));
+}
 .seen-nm {
   min-width: 0;
   overflow: hidden;
@@ -234,4 +240,47 @@
 }
 .seen-go:hover {
   text-decoration: underline;
+}
+/* 中间换了一篇：名字淡入 0.32 秒（从 --acc-t 回到 --t2），系统「减弱动态效果」开着时不动 */
+.seen-nm.fresh {
+  animation: seen-fresh 0.32s ease-out;
+}
+@keyframes seen-fresh {
+  from {
+    opacity: 0;
+    color: var(--acc-t, var(--accent-text));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seen-nm.fresh {
+    animation: none;
+  }
+}
+/* 展开的单子最后的动作（「切换到《X》的 AI ⌥⌘J」）：和上面一行一样的格子，图标、字强调色，快捷键 --t3 靠右；悬停 --fill */
+.seen-det .seen-act {
+  padding: 0;
+  margin-left: -6px;
+}
+.seen-act button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  text-align: left;
+  color: var(--acc-t, var(--accent-text));
+}
+.seen-act button:hover {
+  background: var(--fill, var(--fill-2));
+}
+.seen-act .seen-ic {
+  flex: none;
+  margin-top: 3px;
+}
+.seen-act kbd {
+  flex: none;
+  font: inherit;
+  color: var(--t3, var(--text-3));
 }

@@ -10,6 +10,10 @@ import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, use
 import { createPortal } from 'react-dom'
 import { AiError } from '../ai-error'
 import { AiInput, MatMsg, type PicksProps, sendText, useComposer } from '../composer'
+import { type Mid, midSendable, withMids } from '../mid'
+import { QueuedAsks } from '../queued'
+import { MentionText } from '../mention'
+import type { Mention } from '../mentions'
 import { Icon, useChat, useUi } from '../context'
 import { useFollow } from '../follow'
 import type { ChatHost, IconName, StepView } from '../host'
@@ -27,8 +31,33 @@ export interface SideMsgView {
   text: string
   error?: string
   mats?: Material[]
+  /** 这一问 @ 点名的文档（画成胶囊） */
+  mentions?: Mention[]
   engine?: string
   steps?: StepView[]
+  /** AI 干活时立即发送的那几句（task-irkps） */
+  mids?: Mid[]
+}
+
+/**
+ * 旁支在答时的两种发法（task-irkps 方向 A，和主对话同一套）：排着的几句和怎么排由宿主管（跟着这条旁支存，收起再开还在）。
+ * 回车、发送键照旧走 onSend（宿主看在答没答、这家能不能立即发送，决定插进去还是排队）；不给就照旧答着时发不出
+ */
+export interface SideWays {
+  /** 只能排队时这家的名字（Gemini） */
+  only?: string | null
+  /** 这家立即发送能带图（Claude Code）：带图的那句也能插，不然只能排队 */
+  images?: boolean
+  /** 带图时只能排队的这家的名字（问框顶上写「Codex 带图时仅支持排队」） */
+  noImages?: string | null
+  queued: { text: string; mats: Material[] }[]
+  onQueue(text: string, mats: Material[], mentions: Mention[]): void
+  /** 排着的那句点「立即发送」（只能排队时不给） */
+  onNow?: ((i: number) => void) | null
+  /** 撤销：拿走那一句（退回输入框） */
+  onUndo(i: number): { text: string; mats: Material[] } | null
+  /** 停止：AI 还没读到的立即发送和排着的几句全拿走（退回输入框） */
+  takeBack(): { text: string; mats: Material[] }[]
 }
 
 export interface SideView {
@@ -61,8 +90,11 @@ export interface SideInlineProps {
   place?: string
   /** 插进文档那块的块头链回哪段对话的哪条回答（旁支挂着的那条）；不给不带链接 */
   link?: { key: string; msg: number }
-  onSend(text: string, mats: Material[]): void
+  /** mentions：输入框里 @ 点名的文档（交给 AI，问的那条里画成胶囊） */
+  onSend(text: string, mats: Material[], mentions: Mention[]): void
   onStop(): void
+  /** AI 在答时的两种发法（task-irkps）；不给照旧答着时发不出 */
+  ways?: SideWays | null
   onClose(): void
   /** 「+」：这句再开一条 */
   onNew(): void
@@ -179,11 +211,24 @@ export function SideInline(p: SideInlineProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tail, p.running])
 
-  function send() {
+  function send(how?: 'queue') {
     const mats = c.plain()
     const text = sendText(c.text, mats)
+    const mentions = c.mentions
     c.clear()
-    p.onSend(text, mats)
+    if (how === 'queue' && p.ways) p.ways.onQueue(text, mats, mentions)
+    else p.onSend(text, mats, mentions)
+  }
+
+  /** 退回输入框的几句（撤销、停止）：放在前面，打着的字接在后面 */
+  function giveBack(items: { text: string; mats: Material[] }[]) {
+    if (!items.length) return
+    const text = items.map((a) => a.text).join('\n\n')
+    c.restore(c.text.trim() ? `${text}\n\n${c.text}` : text, [...items.flatMap((a) => a.mats), ...c.plain()])
+  }
+  const stop = () => {
+    giveBack(p.ways?.takeBack() ?? [])
+    p.onStop()
   }
 
   /** 出错那条（最后一条、没在答）：再问一次 = 同一句重发，换个问法 = 那句放回旁支的输入框；换一家照 AiError 自己的 */
@@ -191,7 +236,7 @@ export function SideInline(p: SideInlineProps) {
     const q = side.msgs[i - 1]
     if (p.running || q?.role !== 'user') return {}
     return {
-      onRetry: () => p.onSend(q.text, q.mats ?? []),
+      onRetry: () => p.onSend(q.text, q.mats ?? [], q.mentions ?? []),
       onRephrase: () => {
         c.setText(q.text)
         requestAnimationFrame(() => c.ta.current?.focus())
@@ -301,11 +346,11 @@ export function SideInline(p: SideInlineProps) {
         {side.msgs.map((m, i) =>
           m.role === 'user' ? (
             <div key={m.id} className="sq">
-              {m.mats?.length ? <MatMsg text={m.text} mats={m.mats} /> : <span>{m.text}</span>}
+              {m.mats?.length ? <MatMsg text={m.text} mats={m.mats} {...(m.mentions ? { mentions: m.mentions } : {})} /> : <span>{m.mentions?.length ? <MentionText text={m.text} mentions={m.mentions} /> : m.text}</span>}
             </div>
           ) : (
             <div key={m.id} className="sa" data-testid="side-msg">
-              {m.steps?.map((s) => (
+              {withMids(m.steps, m.mids, (s) => (
                 <StepRow key={s.id} s={s} />
               ))}
               {m.text ? (
@@ -330,7 +375,7 @@ export function SideInline(p: SideInlineProps) {
               ...(p.place ? { place: p.place } : {}),
               ...(p.link ? { link: p.link } : {}),
               busy: p.running,
-              send: (text) => p.onSend(text, []),
+              send: (text) => p.onSend(text, [], []),
               onPut: () => p.onPut(lastAnswer(side, chat)),
               ...(p.onNote ? { onNote: p.onNote } : {}),
             })
@@ -371,15 +416,17 @@ export function SideInline(p: SideInlineProps) {
             picks={{ ...p.picks, engine: false }}
             running={p.running}
             sendDisabled={asked && !c.text.trim() && !c.mats.length}
-            onSend={send}
-            onStop={p.onStop}
+            onSend={() => send()}
+            onStop={stop}
+            queue={p.ways ? { onQueue: () => send('queue'), only: p.ways.only ?? null, noImages: p.ways.noImages ?? null } : null}
+            above={p.ways ? <QueuedAsks items={p.ways.queued.map((a) => ({ text: a.text, ...(midSendable(a.mats, !!p.ways!.images) ? {} : { fixed: true }) }))} onCancel={(i) => giveBack([p.ways!.onUndo(i)].flatMap((x) => (x ? [x] : [])))} onNow={p.running ? (p.ways.onNow ?? null) : null} testid="side-queued" /> : null}
             onNotice={p.onNotice}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return
               if (e.key === 'Enter' && !e.shiftKey && !e.metaKey) {
                 e.preventDefault()
-                // 还没问过：空着回车就是「讲讲这句」；问过以后空着不发（发送键也灰着）
-                if (!p.running && (!asked || c.text.trim() || c.mats.length)) send()
+                // 还没问过：空着回车就是「讲讲这句」；问过以后空着不发（发送键也灰着）；在答时有字就立即发送或排队（宿主定）
+                if (p.running ? p.ways && (c.text.trim() || c.mats.length) : !asked || c.text.trim() || c.mats.length) send()
               }
             }}
           />

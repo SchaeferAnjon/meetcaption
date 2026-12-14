@@ -13,7 +13,7 @@ import { trackDrag } from '@cn/design/drag-end'
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { type AiPick, CLAUDE_DEFAULT, convPick, DEFAULT_EFFORT, ENGINE_LABEL, type EngineId, type EngineInfo, hasEffort, isEngineId, pickLabel, pickReq, t as tNow } from '@cn/ai-engines/shared'
-import { AiPicker, engineFamily } from './ai-picker'
+import { AiPicker, engineFamily, PickMenu } from './ai-picker'
 import { countLine, MAX_MATERIALS, markOf, type Material, numberOf, renumberMarks, shiftMarks } from './materials'
 import { type AtItem, atQuery, eraseMention, liveMentions, type Mention, snapOut, tokenOf } from './mentions'
 import { AtMenu, MentionLayers, MentionText } from './mention'
@@ -304,8 +304,14 @@ export interface AiInputProps {
   running: boolean
   sendDisabled?: boolean
   sendTip?: string
+  /** 发送键、回车。AI 在答时（running）宿主照 queue 决定这一句是立即发送还是排队 */
   onSend(): void
   onStop(): void
+  /**
+   * AI 干活时的两种发法（task-irkps 方向 A）：给了它，AI 在答时问框顶上一行写「↵ 立即发送　Tab 排队」，有字时发送键是描边的停止 + 实心的立即发送（⌄ 菜单里能选排队），
+   * Tab 排队（@、/ 菜单开着时照旧先给菜单）；only 是只能排队的引擎名（Gemini）：那一行写「Gemini 仅支持排队　↵ 排队」，发送键不带 ⌄。不给照旧（答着时只有停止）
+   */
+  queue?: SendWays | null
   onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>): void
   onChange?(text: string): void
   onNotice(text: string): void
@@ -316,16 +322,18 @@ export interface AiInputProps {
   above?: ReactNode
   /** 输入框正下面一句：发不出去、排着队时写为什么（「另一段对话在用 AI · 去看看」） */
   below?: ReactNode
+  /** 输入框正上方那一条：这段对话的子 Agent（subagents.tsx 的 SubAgentBar，宿主给；没有子 Agent 时不给） */
+  agents?: ReactNode
   /** 输入框里的字只有预填的（或空着）：PDF 那边按 esc 时据此决定连图一起取消（CN-97） */
   own?: boolean
   /** 上面的消息区：输入框长高（材料一排出来）时，原来停在最底下的跟着贴底，不被切掉一截 */
   list?: RefObject<HTMLElement | null>
-  /** 输入框下面那一行的全能模式开关（AI 对话、读 PDF 有；旁支不放，跟主对话） */
+  /** 输入框下面那一排的全能模式开关（AI 对话、读 PDF 有；旁支不放，跟主对话） */
   omni?: OmniProps | null
-  /** 全能模式上面那一排「记笔记 ·《记进哪篇》▾ ｜ 旁支」（AI 对话记笔记开关，shared/ai-note.ts）；旁支里不放 */
+  /** 同一排前面的「记笔记 ·《记进哪篇》▾ · 旁支」（AI 对话记笔记开关，shared/ai-note.ts）；旁支里不放 */
   note?: NoteLineProps | null
   /**
-   * @ 点名文档（@文档胶囊）：打「@几个字」时列哪几篇（最多列 8 篇，已经点了的不再列）；不给就没有 @。
+   * @ 点名文档（@文档胶囊）：打「@几个字」时列哪几篇（最多列 8 篇，已经点了的不再列）；不给用宿主的 ChatHost.atItems（各处同一份），给 null 没有 @。
    * 候选第一条亮着，Tab、↵ 选上，选上的在字里是一颗胶囊；↵ 选的时候不发送。点胶囊打开走 ChatHost.openMention
    */
   at?: ((q: string) => AtItem[]) | null
@@ -338,6 +346,212 @@ export interface AiInputProps {
   images?: boolean
   /** 扩展点：AI 现在用不了（MeetCaption 场次用完）：字打不进去、发不出去 */
   disabled?: boolean
+}
+
+/**
+ * @ 点名文档（@文档胶囊）的一套：候选菜单、胶囊那两层、键盘（↑↓ 选、Tab / ↵ 选上、esc 收起、退格整颗删）、光标走不进胶囊、输入法组字。
+ * AI 输入框（AiInput）和视频问框的输入框都用它。at：不给用宿主的 ChatHost.atItems，null 是没有 @。
+ * 返回的 onKeyDown 接住了就是 true（菜单的键、删胶囊），外面别再处理这一下；onChange 在把字交给 c.setText 以后调；events 铺在 textarea 上。
+ * onText：退格整颗删掉胶囊时字变了（不走 textarea 的 onChange），告诉外面
+ */
+export function useAt(c: Composer, given: ((q: string) => AtItem[]) | null | undefined, root: RefObject<HTMLElement | null>, onText?: (text: string) => void) {
+  const chat = useChat()
+  const at = given === undefined ? (chat.atItems ?? null) : given
+  /** 光标在哪（@ 候选按光标前面那段认）、上一次在哪（光标进了胶囊往哪头挪） */
+  const [caret, setCaret] = useState(0)
+  const prevCaret = useRef(0)
+  /** 输入法开始组字的地方（组着字时 ↵ 和 Tab 是输入法的） */
+  const [ime, setIme] = useState<number | null>(null)
+  const [atOn, setAtOn] = useState(0)
+  /** esc 收起的那一次 @（从哪儿起的）：接着打字也不再弹，换一个 @ 再弹 */
+  const [atShut, setAtShut] = useState<number | null>(null)
+  const query = at ? atQuery(c.text, Math.min(caret, c.text.length)) : null
+  const atItems = query && at ? at(query.q).filter((x) => !c.mentions.some((m) => m.path === x.path)).slice(0, 8) : []
+  const atOpen = !!query && atItems.length > 0 && atShut !== query.from
+  const atAt = Math.min(atOn, Math.max(0, atItems.length - 1))
+  useEffect(() => setAtOn(0), [query?.from, query?.q])
+  // 收起的那一次 @ 不在了（删掉了、发出去清空了、换了一个 @）：下一次 @ 照常弹。
+  // 以前只在打字时看：发出去清空（不走 onChange）以后 atShut 一直留着，开头再打 @ 不弹
+  useEffect(() => {
+    if (atShut !== null && query?.from !== atShut) setAtShut(null)
+  }, [atShut, query?.from])
+  // @ 菜单：点输入框外面（网页里也算）、窗口失焦收起，同 esc：这一次 @ 接着打字也不再弹（公共的 useDismiss；esc 归输入框的键盘处理）
+  useDismiss(atOpen, [root], () => query && setAtShut(query.from), { esc: false })
+  const putCaret = (n: number) => {
+    prevCaret.current = n
+    setCaret(n)
+  }
+  const pickAt = (i: number) => {
+    const n = atItems[i]
+    if (!n || !query) return
+    const { sub, ...m } = n
+    void sub
+    c.mention(m, query.from, query.from + 1 + query.q.length)
+    // 光标落在「@标题 」的空格后面（c.mention 也放在那里）
+    putCaret(query.from + 1 + m.title.length + 1)
+  }
+  const composingKey = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
+    if (composingKey(e)) return false
+    if (atOpen) {
+      const n = atItems.length
+      if (e.key === 'ArrowDown') return (e.preventDefault(), setAtOn((atAt + 1) % n), true)
+      if (e.key === 'ArrowUp') return (e.preventDefault(), setAtOn((atAt - 1 + n) % n), true)
+      const plain = !e.shiftKey && !e.metaKey && !e.altKey && !e.ctrlKey
+      if ((e.key === 'Enter' || e.key === 'Tab') && plain) return (e.preventDefault(), pickAt(atAt), true)
+      // esc 只收这个菜单，不往下传（不关 AI 那一格、不清字、不停下在答的 AI）
+      if (e.key === 'Escape') return (e.preventDefault(), e.stopPropagation(), setAtShut(query!.from), true)
+    }
+    // 退格、Delete 碰到胶囊：整个删掉
+    const el = e.currentTarget
+    if ((e.key === 'Backspace' || e.key === 'Delete') && c.mentions.length && el.selectionStart === el.selectionEnd && !e.metaKey && !e.altKey) {
+      const r = eraseMention(c.text, c.mentions, el.selectionStart, e.key === 'Backspace' ? 'back' : 'forward')
+      if (r) {
+        e.preventDefault()
+        c.setText(r.text, r.at)
+        putCaret(r.at)
+        onText?.(r.text)
+        return true
+      }
+    }
+    return false
+  }
+  const onSelect = (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
+    const el = e.currentTarget
+    let n = el.selectionStart
+    if (c.mentions.length && el.selectionStart === el.selectionEnd) {
+      const out = snapOut(el.value, c.mentions, n, prevCaret.current)
+      if (out !== n) {
+        el.setSelectionRange(out, out)
+        n = out
+      }
+    }
+    prevCaret.current = n
+    if (n !== caret) setCaret(n)
+  }
+  const ments = c.mentions.length > 0
+  return {
+    /** 菜单开着（esc 归它） */
+    open: atOpen,
+    menu: atOpen ? <AtMenu items={atItems} on={atAt} composing={ime !== null} onPick={pickAt} onHover={setAtOn} /> : null,
+    layers: ments ? <MentionLayers ta={c.ta} text={c.text} mentions={c.mentions} ime={ime === null ? null : { from: ime, to: caret }} /> : null,
+    onKeyDown,
+    onChange: (el: HTMLTextAreaElement) => putCaret(el.selectionStart),
+    events: {
+      onSelect,
+      onCompositionStart: (e: React.CompositionEvent<HTMLTextAreaElement>) => setIme(e.currentTarget.selectionStart),
+      onCompositionEnd: () => setIme(null),
+    },
+  }
+}
+
+/** AI 干活时的两种发法（AiInputProps.queue） */
+export interface SendWays {
+  /** 排队（Tab、⌄ 菜单里的「排队」） */
+  onQueue(): void
+  /** 只能排队时这家的名字（Gemini）；能立即发送时不给 */
+  only?: string | null
+  /** 这一问没有步骤、插不进去（只聊天的一问，ParaRead 全能模式关着时）：只能排队，但不是这家做不到，不写「仅支持排队」 */
+  queueOnly?: boolean
+  /**
+   * 带图的那句只能排队时这家的名字（task-irkps 第二轮：Codex、OpenCode 插话只送字，Claude Code 能带图）：框里有图时那一行写「Codex 带图时仅支持排队」、
+   * 实心那颗是排队；能带图、或只能排队的不给
+   */
+  noImages?: string | null
+}
+
+/**
+ * AI 在答时问框最上面那一行（原型 .ai-runbar）：两种发法的键，12/18 --t3、键 --t2；只能排队的引擎前面 info 图标和「Gemini 仅支持排队」，键靠右。
+ * 视频框一块问（只回答、没有步骤）也用它，写「↵ 排队」
+ */
+export function RunBar(p: { only?: string | null; queueOnly?: boolean; noImages?: string | null }) {
+  const { t } = useUi()
+  const only = p.queueOnly || !!p.only || !!p.noImages
+  return (
+    <div className="ai-runbar" data-testid="ai-runbar">
+      {(p.only || p.noImages) && (
+        <span className="only" data-testid="ai-runbar-only">
+          <Icon name="info" size={12} />
+          <span>{p.only ? t('{name} 仅支持排队', { name: p.only }) : t('{name} 带图时仅支持排队', { name: p.noImages! })}</span>
+        </span>
+      )}
+      <span className="keys">
+        {only ? (
+          <span>
+            <kbd>↵</kbd>
+            {t('排队', { ctx: '发送' })}
+          </span>
+        ) : (
+          <>
+            <span>
+              <kbd>↵</kbd>
+              {t('立即发送')}
+            </span>
+            <span>
+              <kbd>Tab</kbd>
+              {t('排队', { ctx: '发送' })}
+            </span>
+          </>
+        )}
+      </span>
+    </div>
+  )
+}
+
+/** AI 在答、框里有字时的发送键：描边的停止 + 实心的立即发送（右边 ⌄ 出菜单「立即发送 ↵ / 排队 Tab」）；只能排队时实心那颗是排队、不带 ⌄ */
+function SendGroup(p: { ways: SendWays; onSend(): void; onStop(): void }) {
+  const { t } = useUi()
+  const [menu, setMenu] = useState(false)
+  const more = useRef<HTMLButtonElement>(null)
+  const pick = (f: () => void) => () => {
+    setMenu(false)
+    f()
+  }
+  return (
+    <span className="sendgrp" data-testid="ai-sendgrp">
+      <button className="send stop2" aria-label={t('停止')} data-tip={t('停止')} data-side="above" onClick={p.onStop}>
+        <Icon name="primitive-square" size={12} />
+      </button>
+      {p.ways.only || p.ways.queueOnly ? (
+        <button className="send" aria-label={t('排队', { ctx: '发送' })} data-tip={t('排队', { ctx: '发送' })} data-side="above-left" data-testid="ai-queue-btn" onClick={p.onSend}>
+          <Icon name="arrow-up" size={14} />
+        </button>
+      ) : (
+        <span className="split">
+          <button className="send" aria-label={t('立即发送')} data-tip={t('立即发送')} data-side="above" data-testid="ai-steer-btn" onClick={p.onSend}>
+            <Icon name="arrow-up" size={14} />
+          </button>
+          <button ref={more} className={'more' + (menu ? ' open' : '')} aria-label={t('更多发送选项')} data-tip={menu ? undefined : t('更多发送选项')} data-side="above-left" aria-haspopup="menu" aria-expanded={menu} data-testid="ai-send-more" onMouseDown={(e) => e.preventDefault()} onClick={() => setMenu((v) => !v)}>
+            <Icon name="chevron-down" size={12} />
+          </button>
+        </span>
+      )}
+      {menu && (
+        <PickMenu anchor={more} width={168} label={t('更多发送选项')} up right onClose={() => setMenu(false)}>
+          <div className="send-menu" data-testid="ai-send-menu">
+            <button className="it" role="menuitem" onMouseDown={(e) => e.preventDefault()} onClick={pick(p.onSend)}>
+              <span className="ck">
+                <Icon name="arrow-up" size={14} />
+              </span>
+              <span className="nm">{t('立即发送')}</span>
+              <span className="r">
+                <kbd>↵</kbd>
+              </span>
+            </button>
+            <button className="it" role="menuitem" onMouseDown={(e) => e.preventDefault()} onClick={pick(p.ways.onQueue)}>
+              <span className="ck">
+                <Icon name="history" size={14} />
+              </span>
+              <span className="nm">{t('排队', { ctx: '发送' })}</span>
+              <span className="r">
+                <kbd>Tab</kbd>
+              </span>
+            </button>
+          </div>
+        </PickMenu>
+      )}
+    </span>
+  )
 }
 
 /** 开着的 AI 输入框：右键「问 AI 这张图」附进看得见的那个（网页图拖进对话） */
@@ -396,76 +610,21 @@ export function AiInput(p: AiInputProps) {
   }, [p.list, !!p.slim])
   const hint = p.hintNow ?? (c.mats.length ? matsHint(c.mats) : p.hint)
   const row = useTightRow()
-  // ---------- @ 点名文档 ----------
-  /** 光标在哪（@ 候选按光标前面那段认）、上一次在哪（光标进了胶囊往哪头挪） */
-  const [caret, setCaret] = useState(0)
-  const prevCaret = useRef(0)
-  /** 输入法开始组字的地方（组着字时 ↵ 和 Tab 是输入法的） */
-  const [ime, setIme] = useState<number | null>(null)
-  const [atOn, setAtOn] = useState(0)
-  /** esc 收起的那一次 @（从哪儿起的）：接着打字也不再弹，换一个 @ 再弹 */
-  const [atShut, setAtShut] = useState<number | null>(null)
-  const query = p.at ? atQuery(c.text, Math.min(caret, c.text.length)) : null
-  const atItems = query && p.at ? p.at(query.q).filter((x) => !c.mentions.some((m) => m.path === x.path)).slice(0, 8) : []
-  const atOpen = !!query && atItems.length > 0 && atShut !== query.from
-  const atAt = Math.min(atOn, Math.max(0, atItems.length - 1))
-  useEffect(() => setAtOn(0), [query?.from, query?.q])
-  // @ 菜单：点输入框外面（网页里也算）、窗口失焦收起，同 esc：这一次 @ 接着打字也不再弹（公共的 useDismiss；esc 归输入框的键盘处理）
-  useDismiss(atOpen, [root], () => query && setAtShut(query.from), { esc: false })
-  const putCaret = (at: number) => {
-    prevCaret.current = at
-    setCaret(at)
-  }
-  const pickAt = (i: number) => {
-    const n = atItems[i]
-    if (!n || !query) return
-    const { sub, ...m } = n
-    void sub
-    c.mention(m, query.from, query.from + 1 + query.q.length)
-    // 光标落在「@标题 」的空格后面（c.mention 也放在那里）
-    putCaret(query.from + 1 + m.title.length + 1)
-  }
-  const composingKey = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229
+  // ---------- @ 点名文档（useAt：视频问框的输入框也用这一套） ----------
+  const at = useAt(c, p.at, root, p.onChange)
+  /** 框里有字或材料（AI 在答时发送键才带上立即发送 / 排队） */
+  const typed = !!c.text.trim() || c.mats.length > 0
+  /** 框里有图、这家插话不收图：这一句只能排队（task-irkps 第二轮） */
+  const imgQueue = !!p.queue?.noImages && c.mats.some((m) => m.kind === 'image')
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!composingKey(e)) {
-      if (atOpen) {
-        const n = atItems.length
-        if (e.key === 'ArrowDown') return (e.preventDefault(), setAtOn((atAt + 1) % n))
-        if (e.key === 'ArrowUp') return (e.preventDefault(), setAtOn((atAt - 1 + n) % n))
-        const plain = !e.shiftKey && !e.metaKey && !e.altKey && !e.ctrlKey
-        if ((e.key === 'Enter' || e.key === 'Tab') && plain) return (e.preventDefault(), pickAt(atAt))
-        // esc 只收这个菜单，不往下传（不关 AI 那一格、不清字）
-        if (e.key === 'Escape') return (e.preventDefault(), e.stopPropagation(), setAtShut(query!.from))
-      }
-      // 退格、Delete 碰到胶囊：整个删掉
-      const el = e.currentTarget
-      if ((e.key === 'Backspace' || e.key === 'Delete') && c.mentions.length && el.selectionStart === el.selectionEnd && !e.metaKey && !e.altKey) {
-        const r = eraseMention(c.text, c.mentions, el.selectionStart, e.key === 'Backspace' ? 'back' : 'forward')
-        if (r) {
-          e.preventDefault()
-          c.setText(r.text, r.at)
-          putCaret(r.at)
-          p.onChange?.(r.text)
-          return
-        }
-      }
-    }
+    if (at.onKeyDown(e)) return
     p.onKeyDown(e)
-  }
-  const onSelect = (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
-    const el = e.currentTarget
-    let at = el.selectionStart
-    if (c.mentions.length && el.selectionStart === el.selectionEnd) {
-      const out = snapOut(el.value, c.mentions, at, prevCaret.current)
-      if (out !== at) {
-        el.setSelectionRange(out, out)
-        at = out
-      }
+    // AI 在答：Tab 排队（宿主的 / 菜单开着时它先接了 Tab，这里不再管；输入法组字时的 Tab 是输入法的）
+    if (e.key === 'Tab' && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey && !e.defaultPrevented && !e.nativeEvent.isComposing && e.keyCode !== 229 && p.running && p.queue && typed) {
+      e.preventDefault()
+      p.queue.onQueue()
     }
-    prevCaret.current = at
-    if (at !== caret) setCaret(at)
   }
-  const ments = c.mentions.length > 0
   if (p.slim) {
     const wake = p.slim.onWake
     const go = () => {
@@ -494,6 +653,7 @@ export function AiInput(p: AiInputProps) {
   }
   return (
     <>
+      {p.agents}
       <div
         ref={root}
         className={'aiin' + (p.className ? ' ' + p.className : '') + (drop ? ' hot' : '') + (p.omni || p.note ? ' with-omni' : '') + (p.disabled ? ' off' : '')}
@@ -536,12 +696,13 @@ export function AiInput(p: AiInputProps) {
             {t('松开以附加图片')}
           </div>
         )}
-        {atOpen && <AtMenu items={atItems} on={atAt} composing={ime !== null} onPick={pickAt} onHover={setAtOn} />}
+        {at.menu}
         {p.children}
+        {p.running && p.queue && <RunBar only={p.queue.only ?? null} {...(p.queue.queueOnly ? { queueOnly: true } : {})} {...(imgQueue ? { noImages: p.queue.noImages! } : {})} />}
         {shelf && <Shelf c={c} lead={p.lead ?? null} />}
         {p.above}
-        <div className={'aiin-tx' + (ments ? ' ment' : '')}>
-        {ments && <MentionLayers ta={c.ta} text={c.text} mentions={c.mentions} ime={ime === null ? null : { from: ime, to: caret }} />}
+        <div className={'aiin-tx ment-host' + (at.layers ? ' ment' : '')}>
+        {at.layers}
         <textarea
           ref={c.ta}
           rows={1}
@@ -552,13 +713,10 @@ export function AiInput(p: AiInputProps) {
           data-own={p.own ? '1' : undefined}
           onChange={(e) => {
             c.setText(e.target.value)
-            putCaret(e.target.selectionStart)
-            if (atShut !== null && !atQuery(e.target.value, e.target.selectionStart)) setAtShut(null)
+            at.onChange(e.target)
             p.onChange?.(e.target.value)
           }}
-          onSelect={onSelect}
-          onCompositionStart={(e) => setIme(e.currentTarget.selectionStart)}
-          onCompositionEnd={() => setIme(null)}
+          {...at.events}
           onKeyDown={onKeyDown}
           onPaste={(e) => {
             if (p.images === false) return
@@ -603,7 +761,9 @@ export function AiInput(p: AiInputProps) {
           <span className="k" data-testid="ai-hint">
             {hint}
           </span>
-          {p.running ? (
+          {p.running && p.queue && typed ? (
+            <SendGroup ways={imgQueue ? { ...p.queue, queueOnly: true } : p.queue} onSend={p.onSend} onStop={p.onStop} />
+          ) : p.running ? (
             <button className="send" aria-label={t('停止')} onClick={p.onStop}>
               <Icon name="primitive-square" size={12} />
             </button>
@@ -615,8 +775,7 @@ export function AiInput(p: AiInputProps) {
         </div>
       </div>
       {p.below}
-      {p.note && <NoteLine {...p.note} />}
-      {p.omni && <OmniLine {...p.omni} />}
+      {(p.note || p.omni) && <SwitchRow note={p.note ?? null} omni={p.omni ?? null} />}
     </>
   )
 }
@@ -624,7 +783,12 @@ export function AiInput(p: AiInputProps) {
 /**
  * 底行「谁来答 · 模型 · effort」三颗写全名放不下时（task-c22p9，AI 栏 350 宽三颗都被省略成半截）：
  * 快捷键提示先让（CSS 按宽藏），再让谁来答只留标志（悬停看名字），还放不下模型名才省略；effort 不缩。
- * 量的是三颗都写全名要多宽（藏起来的那个名字用记下的宽），比这一行宽就 tight
+ * 量的是三颗都写全名要多宽（藏起来的那个名字用记下的宽），比这一行宽就 tight。
+ *
+ * 量出来的「要多宽」不能跟着 tight 变（task-h0ybb，ParaRead 0.2.7 点开右栏整窗变空）：以前名字被挤到 0 宽时（右栏从 0 展开到 400 的
+ * 动画里，这一行有一帧只有 153 宽）当成「没有名字」少算了模型名，tight 时算出来放得下、不 tight 时又放不下，画一次翻一次，
+ * React 连着更新 50 次报 #185、整棵树卸掉。现在名字只要还在（没被 display:none 藏起来）就按 scrollWidth 算全宽，
+ * 再加一点回差（tightNext），两种状态量出来一样，不会来回翻。
  */
 function useTightRow() {
   const [ft, ref] = useState<HTMLDivElement | null>(null)
@@ -640,7 +804,9 @@ function useTightRow() {
     for (const el of ft.children as HTMLCollectionOf<HTMLElement>) {
       if (el.classList.contains('k') || !el.offsetWidth) continue
       const lb = el.querySelector<HTMLElement>(':scope > .lb')
-      if (lb && lb.offsetWidth) {
+      // 名字被 tight 藏了（display:none，宽和 scrollWidth 都是 0）≠ 名字被挤窄（clientWidth 小、scrollWidth 还是全宽）
+      const shown = !!lb && getComputedStyle(lb).display !== 'none'
+      if (lb && shown) {
         need += el.offsetWidth + lb.scrollWidth - lb.clientWidth
         if (el.classList.contains('eng')) engW.current = lb.scrollWidth + (parseFloat(getComputedStyle(el).columnGap) || 0)
       } else {
@@ -649,8 +815,7 @@ function useTightRow() {
       n++
     }
     need += gap * Math.max(0, n - 1)
-    const next = need > ft.clientWidth
-    setTight((cur) => (cur === next ? cur : next))
+    setTight((cur) => tightNext(cur, need, ft.clientWidth))
   }
   useLayoutEffect(() => measure.current())
   useLayoutEffect(() => {
@@ -662,69 +827,29 @@ function useTightRow() {
   return { ref, tight }
 }
 
-// ---------- 输入框下面、全能模式上面那一排：记笔记开关（2026-11-24 方向 A「开关两颗」，shared/ai-note.ts） ----------
+/** 底行要多宽（need）比这一行（width）宽就 tight；已经 tight 时要宽出 2 像素才放开（宽度取整差 1 像素也不来回翻） */
+export function tightNext(cur: boolean, need: number, width: number): boolean {
+  return cur ? need > width - 2 : need > width
+}
+
+// ---------- 输入框下面那一排开关：记笔记 ·《记进哪篇》▾ · 旁支 ｜ 全能模式（task-wejy8 用户 559「这三个按钮能放到同一排」） ----------
 
 export interface NoteLineProps {
   /** 主对话记不记 */
   main: boolean
   /** 旁支记不记 */
   side: boolean
-  /** 记进哪篇（名字，不带书名号）；还没定是 null，显示「选一篇」 */
+  /** 记进哪篇（名字，不带书名号）；还没定是 null，显示「选择笔记」 */
   target: string | null
   onMain(): void
   onSide(): void
   /** 点「《记进哪篇》▾」：在 at 下面弹「记进哪篇」 */
   onTarget(at: HTMLElement): void
-  /** 扩展点：没有旁支（MeetCaption 问 AI）时不画右边那颗「旁支」；不给照画 */
+  /** 扩展点：没有旁支（MeetCaption 问 AI）时不画「旁支」那颗；不给照画 */
   noSide?: boolean
   /** 扩展点：记进哪篇是定死的（MeetCaption：这节课的上课记录），那一颗只是字、不能点、没有 ▾；不给照旧能点 */
   fixedTarget?: boolean
 }
-
-
-/**
- * 两颗方角开关分开：「记笔记 ·《记进哪篇》▾」在左，竖线后「旁支」在右；样子和全能模式那一行同一套（.ai-omni 的 .om / .sw）。
- * 关着时「《记进哪篇》」照样显示，点得开换一篇
- */
-/** 篇名太长截到 n 个字加「…」（同画布笔记 shared/ai-note.ts 的 noteName） */
-function noteName(name: string, n: number): string {
-  const s = [...name]
-  return s.length <= n ? name : s.slice(0, n - 1).join('') + '…'
-}
-
-function NoteLine(p: NoteLineProps) {
-  const { t } = useUi()
-  return (
-    <div className="ai-omni ai-note-sw" data-testid="ai-note-sw">
-      <button className="om" role="switch" aria-checked={p.main} aria-label={t('记笔记')} data-testid="ai-note-main" data-tip={t('将每条回答记录到下方笔记')} data-side="above-start" onClick={p.onMain}>
-        <span className="sw" aria-hidden="true" />
-        <span className="nm">{t('记笔记')}</span>
-      </button>
-      {p.fixedTarget ? (
-        <span className="tgt" data-testid="ai-note-target">
-          {p.target ? <span className="nm">{`《${noteName(p.target, 15)}》`}</span> : <span className="dim">{t('选择笔记')}</span>}
-        </span>
-      ) : (
-        <button className="tgt" data-testid="ai-note-target" aria-label={t('记录到笔记')} data-tip={t('记录到笔记')} data-side="above" onClick={(e) => p.onTarget(e.currentTarget)}>
-          {p.target ? <span className="nm">{`《${noteName(p.target, 15)}》`}</span> : <span className="dim">{t('选择笔记')}</span>}
-          <Icon name="chevron-down" size={12} />
-        </button>
-      )}
-      {!p.noSide && (
-        <>
-          <span className="gap" />
-          <span className="vr" aria-hidden="true" />
-          <button className="om" role="switch" aria-checked={p.side} aria-label={t('包括旁支')} data-testid="ai-note-side" data-tip={t('旁支的回答也记录到笔记；单条旁支在其标题栏设置')} data-side="above-end" onClick={p.onSide}>
-            <span className="sw" aria-hidden="true" />
-            <span className="nm">{t('旁支')}</span>
-          </button>
-        </>
-      )}
-    </div>
-  )
-}
-
-// ---------- 输入框下面那一行：全能模式（2026-11-19，照 Dispatch 输入框下面的权限那一行） ----------
 
 export interface OmniProps {
   on: boolean
@@ -733,8 +858,8 @@ export interface OmniProps {
   /** 谁来答（悬停提示里「和在终端里用 Claude Code 一样」） */
   engine: string
   onToggle(): void
-  /** 宿主自己的说法（ParaRead 没有库）：开着、关着那一句，灰着时的提示，悬停的全文；不给用画布笔记的 */
-  say?: { on: string; off: string; disabled: string; tip: string }
+  /** 宿主自己的说法（ParaRead 没有库）：灰着时的提示、悬停的全文；on、off 是 OmniLine 后面那一句（输入框下面那一排不写）；不给用画布笔记的 */
+  say?: { on?: string; off?: string; disabled: string; tip: string }
 }
 
 /** 悬停说清两种模式各能做什么（三段：开着、关着、两种都一样的） */
@@ -745,10 +870,131 @@ export const omniTip = (engine: string) =>
     tNow('两种模式下每轮改动提交一次，可撤销；AI 对话与读 PDF 共用此开关。'),
   ].join('\n')
 
+/** 篇名太长截到 n 个字加「…」（同画布笔记 shared/ai-note.ts 的 noteName） */
+function noteName(name: string, n: number): string {
+  const s = [...name]
+  return s.length <= n ? name : s.slice(0, n - 1).join('') + '…'
+}
+
+/** 篇名最少露这么宽（再窄就只剩 ▾，悬停看名字） */
+const NAME_MIN = 56
+
 /**
- * 方角开关（`方角开关`：轨道和滑块都是小圆角方形）+「全能模式」+ 一句现在能做什么；点一下切换，全局记住。
- * 开着时轨道是强调色（开关是「选中」，强调色只给选中和标记）。
- * 那句说明放不下时整句藏起来（不省略成半截），只留开关和「全能模式」，悬停提示里有全文（英文版设计稿第 2 节）
+ * 窄栏怎么收（task-wejy8）：篇名先在 CSS 里省略号缩到 NAME_MIN，再不够就不写篇名、只剩 ▾（悬停写记进哪篇），返回 true。
+ * 开关的名字不收：右栏最窄 300 时中文、英文三颗都放得下（e2e 量过），名字留着才分得清哪颗是哪颗。
+ * 量的是这一排横着有没有放不下（scrollWidth）；变宽、篇名变了从全写再量。宽没变时什么都不做（ResizeObserver 只管宽）
+ */
+function useFold(row: RefObject<HTMLDivElement | null>, sig: string): boolean {
+  const [fold, setFold] = useState(false)
+  const [, redraw] = useReducer((n: number) => n + 1, 0)
+  const seen = useRef({ sig: '', w: 0 })
+  useLayoutEffect(() => {
+    const el = row.current
+    if (!el) return
+    const w = el.clientWidth
+    const was = seen.current
+    seen.current = { sig, w }
+    if (fold && (was.sig !== sig || w > was.w)) return setFold(false)
+    const nm = el.querySelector<HTMLElement>('.tgt .nm')
+    const squeezed = !!nm && nm.scrollWidth > nm.clientWidth + 1 && nm.clientWidth < NAME_MIN
+    if (!fold && (el.scrollWidth > w + 1 || squeezed)) setFold(true)
+  })
+  useLayoutEffect(() => {
+    const el = row.current
+    if (!el) return
+    let w = el.clientWidth
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === w) return
+      w = el.clientWidth
+      redraw()
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [row])
+  return fold
+}
+
+/**
+ * 一排三颗方角开关（`方角开关`：轨道和滑块都是小圆角方形），样子、间距一样：「记笔记」+「《记进哪篇》▾」·「旁支」｜「全能模式」。
+ * 记笔记和旁支是一组（旁支的回答记不记），竖线后是全能模式。开着时轨道是强调色（开关是「选中」，强调色只给选中和标记）。
+ * 全能模式能做什么不写在这一排（以前跟着一句「可读写本机文件…」，是旁白），悬停提示里有全文。
+ * 窄了照 useFold 收：篇名省略号 → 只剩 ▾；不折行、不横着多出来
+ */
+function SwitchRow(p: { note: NoteLineProps | null; omni: OmniProps | null }) {
+  const { t } = useUi()
+  const row = useRef<HTMLDivElement>(null)
+  const { note, omni } = p
+  const sig = [note?.target ?? '', note ? 1 : 0, note?.noSide ? 1 : 0, omni ? 1 : 0, t('记笔记')].join('|')
+  const fold = useFold(row, sig)
+  const target = note?.target ? <span className="nm">{`《${noteName(note.target, 15)}》`}</span> : <span className="dim">{t('选择笔记')}</span>
+  // 悬停写回答记进哪篇（全名，只剩 ▾ 时靠它）；还没选写「记录到笔记」
+  const targetTip = note?.target ? t('记录到《{name}》', { name: note.target }) : t('记录到笔记')
+  return (
+    <div ref={row} className="ai-sws" data-testid="ai-switches" data-fold={fold ? 1 : 0}>
+      {note && (
+        <div className="grp ai-note-sw" data-testid="ai-note-sw">
+          <button className="om" role="switch" aria-checked={note.main} aria-label={t('记笔记')} data-testid="ai-note-main" data-tip={t('将每条回答记录到下方笔记')} data-side="above-start" onClick={note.onMain}>
+            <span className="sw" aria-hidden="true" />
+            <span className="nm">{t('记笔记')}</span>
+          </button>
+          {note.fixedTarget ? (
+            !fold && (
+              <span className="tgt" data-testid="ai-note-target">
+                {target}
+              </span>
+            )
+          ) : (
+            <button className="tgt" data-testid="ai-note-target" aria-label={t('记录到笔记')} data-tip={targetTip} data-side="above" onClick={(e) => note.onTarget(e.currentTarget)}>
+              {!fold && target}
+              <Icon name="chevron-down" size={12} />
+            </button>
+          )}
+          {!note.noSide && (
+            <button className="om" role="switch" aria-checked={note.side} aria-label={t('包括旁支')} data-testid="ai-note-side" data-tip={t('旁支的回答也记录到笔记；单条旁支在其标题栏设置')} data-side="above" onClick={note.onSide}>
+              <span className="sw" aria-hidden="true" />
+              <span className="nm">{t('旁支')}</span>
+            </button>
+          )}
+        </div>
+      )}
+      {note && omni && <span className="vr" aria-hidden="true" />}
+      {omni && (
+        <div className="grp ai-omni" data-testid="ai-omni">
+          <OmniSwitch omni={omni} side={note ? 'above-left' : 'above-start'} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** 全能模式那一颗（输入框下面那一排、画布今日「问 AI」小框里单独那一行同一颗）。children：后面跟的那句（只 OmniLine 有） */
+function OmniSwitch(p: { omni: OmniProps; side: string; children?: ReactNode }) {
+  const { t } = useUi()
+  const { omni } = p
+  return (
+    <button
+      className="om"
+      role="switch"
+      aria-checked={omni.on && !omni.off}
+      aria-label={t('全能模式')}
+      disabled={omni.off}
+      data-tip={omni.off ? (omni.say?.disabled ?? t('未连接 AI：在设置 › AI 添加 API Key 或 Claude Code')) : (omni.say?.tip ?? omniTip(omni.engine))}
+      data-side={p.side}
+      // 收在右栏里（画布笔记的悬停提示认 data-tip-in）：右对齐往左伸时不伸进中间栏
+      data-tip-in="aside"
+      data-tip-class="tip-para"
+      onClick={omni.onToggle}
+    >
+      <span className="sw" aria-hidden="true" />
+      <span className="nm">{t('全能模式')}</span>
+      {p.children}
+    </button>
+  )
+}
+
+/**
+ * 只有全能模式、后面跟一句现在能做什么的那一行（画布今日「问 AI」小框；AI 输入框下面那一排不写这句，见 SwitchRow）。
+ * 那句放不下时整句藏起来（不省略成半截），只留开关和「全能模式」，悬停提示里有全文
  */
 export function OmniLine(p: OmniProps) {
   const { t } = useUi()
@@ -764,15 +1010,13 @@ export function OmniLine(p: OmniProps) {
     return () => ro.disconnect()
   }, [p.on, t])
   return (
-    <div className="ai-omni" data-testid="ai-omni">
-      <button className="om" role="switch" aria-checked={p.on && !p.off} aria-label={t('全能模式')} disabled={p.off} data-tip={p.off ? (p.say?.disabled ?? t('未连接 AI：在设置 › AI 添加 API Key 或 Claude Code')) : (p.say?.tip ?? omniTip(p.engine))} data-side="above-start" data-tip-class="tip-para" onClick={p.onToggle}>
-        <span className="sw" aria-hidden="true" />
-        <span className="nm">{t('全能模式')}</span>
-        {/* 放不下时藏起来、照样占着那一格：宽了量得出它又放得下（composer.css 别的分支正改着，样式写在这里） */}
+    <div className="ai-sws ai-omni" data-testid="ai-omni">
+      <OmniSwitch omni={p} side="above-start">
+        {/* 放不下时藏起来、照样占着那一格：宽了量得出它又放得下 */}
         <span ref={say} className="say" style={fits ? undefined : { visibility: 'hidden' }}>
           {p.on ? (p.say?.on ?? t('可读写本机文件、运行命令、联网')) : (p.say?.off ?? t('关闭时：仅在库内新建、重命名、移动、删除笔记'))}
         </span>
-      </button>
+      </OmniSwitch>
     </div>
   )
 }

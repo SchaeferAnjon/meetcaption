@@ -4,6 +4,8 @@
  * 窗口在后台（别的软件在前面）或看不见（收进程序坞、被盖住、切走的桌面）时 data-wallrun='0'，色块停在原处，回来接着动。
  * <html data-winbg> 由软件自己写（照片、纯色、渐变三种外框不一样）。
  */
+import { isFront, markFront, onFront } from './front'
+
 export interface WallLook {
   mix: 'soft' | 'mid' | 'rich'
   move: boolean
@@ -12,7 +14,7 @@ export interface WallLook {
 
 let watching = false
 
-/** e2e：测试窗口从不激活（不抢用户的焦点），当它一直在前面；测试自己发 blur / focus 看停不停 */
+/** e2e：测试窗口从不激活（不抢用户的焦点），当它一直在前面；测试自己发 blur / focus 看停不停（front.ts） */
 export function applyWall(w: WallLook, opts: { e2e?: boolean } = {}): void {
   const r = document.documentElement
   if (!document.querySelector('body > .cn-wall')) {
@@ -27,18 +29,10 @@ export function applyWall(w: WallLook, opts: { e2e?: boolean } = {}): void {
   else delete r.dataset.wallmove
   if (watching) return
   watching = true
-  let front = opts.e2e || document.hasFocus()
+  if (opts.e2e) markFront()
   const run = () => {
-    r.dataset.wallrun = front && document.visibilityState === 'visible' ? '1' : '0'
+    r.dataset.wallrun = isFront() ? '1' : '0'
   }
-  window.addEventListener('focus', () => {
-    front = true
-    run()
-  })
-  window.addEventListener('blur', () => {
-    front = false
-    run()
-  })
-  document.addEventListener('visibilitychange', run)
+  onFront(run)
   run()
 }

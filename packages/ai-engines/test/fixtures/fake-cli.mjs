@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { fakeAgents } from './fake-claude-agents.mjs'
 
 const [name, ...argv] = process.argv.slice(2)
 const dir = process.env.FAKE_CLI_STATE
@@ -77,7 +78,7 @@ function claude() {
   if (effort && !LEVELS.includes(effort)) process.stderr.write(`Warning: Unknown --effort value '${effort}' — ignoring it and using the default effort. Valid values: ${LEVELS.join(', ')}.\n`)
   const model = flagOf('--model') ?? 'default'
   const session = flagOf('--resume') ?? `fake-${process.pid}`
-  const answer = (prompt) => {
+  const answer = (prompt, uuid) => {
     if (state.silent) return
     out({ type: 'system', subtype: 'init', session_id: session, model })
     if (state.loggedIn === false) {
@@ -94,23 +95,26 @@ function claude() {
       out({ type: 'stream_event', session_id: session, event: { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } } })
       for (const part of text.match(/.{1,6}/gsu) ?? []) out({ type: 'stream_event', session_id: session, event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: part } } })
     }
-    out({ type: 'result', subtype: 'success', is_error: false, result: text, session_id: session })
+    out({ type: 'result', subtype: 'success', is_error: false, result: text, session_id: session, ...(uuid ? { user_message_uuids: [uuid] } : {}) })
   }
   if (flagOf('--input-format') === 'stream-json') {
-    // 控制请求 initialize：报有哪些模型（不调模型）；一条用户消息：答一次
+    // 控制请求 initialize：报有哪些模型（不调模型）；一条用户消息答一次，标准输入开着就接着等下一条（全能模式一段对话一个常驻进程，task-wejy8）；
+    // 话里有「派子 Agent：…」派一个后台子 Agent（fake-claude-agents.mjs）；标准输入关了，等在跑的子 Agent 做完、报完再退
+    const agents = fakeAgents(out, () => session, flagOf('--mcp-config'))
     const rl = createInterface({ input: process.stdin })
     rl.on('line', (line) => {
       if (!line.trim()) return
       const m = JSON.parse(line)
       if (m.type === 'control_request' && m.request?.subtype === 'initialize')
         out({ type: 'control_response', response: { subtype: 'success', request_id: m.request_id, response: { models: state.models ?? CLAUDE_MODELS, claude_code_version: version } } })
+      else if (m.type === 'control_request') agents.control(m, out)
       else if (m.type === 'user') {
         const c = m.message?.content
-        answer(typeof c === 'string' ? c : (c ?? []).filter((b) => b.type === 'text').map((b) => b.text).join(''))
-        rl.close()
-        process.stdin.destroy()
+        const text = typeof c === 'string' ? c : (c ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('')
+        if (!agents.spawn(text, m.uuid, process.cwd()) && !agents.hang(text, m.uuid)) answer(text, m.uuid)
       }
     })
+    rl.on('close', () => void agents.drain().then(() => process.exit(process.exitCode ?? 0)))
     return
   }
   let prompt = ''
@@ -119,6 +123,9 @@ function claude() {
   process.stdin.on('end', () => {
     if (!prompt.trim()) return fail('Error: Input must be provided either through stdin or as a prompt argument when using --print')
     if (flagOf('--resume') === 'gone') return fail(`No conversation found with session ID: gone`)
+    // 一问一答（话从标准输入一次给完）也能派后台子 Agent：和 2.1.340 一样等它做完、报完才退（以前的接法这一问一直算没答完）
+    const agents = fakeAgents(out, () => session)
+    if (agents.spawn(prompt, undefined, process.cwd())) return void agents.drain().then(() => process.exit(0))
     answer(prompt)
   })
 }

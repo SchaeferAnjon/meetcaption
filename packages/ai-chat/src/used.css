@@ -1,0 +1,150 @@
+/* 回答头「指令 4 · 记忆 2」、点开的小卡、回答下面「已记住」（used.tsx，原型 proto-answer.html）。变量照 host.ts 的 THEME_VARS，别的带默认值 */
+.am .read {
+  position: relative;
+}
+.am .read > .used-wrap {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.used {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 0;
+  background: none;
+  color: var(--t3, var(--text-3));
+  font: inherit;
+  font-size: 12px;
+  cursor: default;
+}
+.used:hover,
+.used.on {
+  background: var(--fill2, var(--fill-2));
+  color: var(--t1, var(--text));
+}
+.used-pop {
+  position: absolute;
+  left: 0;
+  top: 24px;
+  z-index: 10;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  background: var(--pop, var(--bg-popover));
+  border-radius: 12px;
+  box-shadow: var(--shadow-up, var(--shadow-pop));
+  padding: 8px;
+  color: var(--t1, var(--text));
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: normal;
+}
+.used-pop h6 {
+  margin: 2px 6px 6px;
+  font: 500 12px/1.5 var(--font-sans);
+  color: var(--t3, var(--text-3));
+}
+.used-it {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  align-items: flex-start;
+  cursor: default;
+}
+.used-it:hover {
+  background: var(--fill, var(--fill-1));
+}
+.used-it > .ci {
+  color: var(--t3, var(--text-3));
+  margin-top: 2px;
+  flex: none;
+}
+.used-tx {
+  min-width: 0;
+  flex: 1;
+}
+.used-tx b {
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.used-tx small {
+  display: block;
+  font-size: 12px;
+  color: var(--t3, var(--text-3));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.used-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--acc-soft, var(--accent-soft));
+  color: var(--acc-t, var(--accent-text));
+  font-size: 11px;
+  font-weight: 500;
+}
+/* 底下一行只有右边「在设置中打开」（task-5qtcl 拿掉了左边「另有格式规则 N 段」） */
+.used-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  border-top: 1px solid var(--line, var(--stroke-soft));
+  margin-top: 6px;
+  padding: 8px 6px 2px;
+  font-size: 12px;
+  color: var(--t3, var(--text-3));
+}
+.used-lnk {
+  color: var(--acc-t, var(--accent-text));
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  cursor: default;
+}
+.used-lnk:hover {
+  text-decoration: underline;
+}
+/* 回答下面「已记住：……  撤销 · 管理」 */
+.ai-saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--t2, var(--text-2));
+  margin: 2px 0 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--fill, var(--fill-1));
+}
+.ai-saved > .ci {
+  color: var(--green);
+  flex: none;
+}
+.ai-saved-tx {
+  min-width: 0;
+}
+.ai-saved-sp {
+  flex: 1;
+}
+.ai-saved .used-lnk {
+  flex: none;
+}

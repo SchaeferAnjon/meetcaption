@@ -223,24 +223,38 @@
   }
 }
 
-/* ---------- 输入框下面一行：全能模式（2026-11-19，照 Dispatch 输入框下面的权限那一行，12px） ---------- */
-/* 有这一行时输入框和它之间空 6，这一行到这一格底 6（原来输入框到底 12；悬停底色和输入框的焦点光圈之间留得出 3） */
+/* ---------- 输入框下面那一排开关：记笔记 ·《记进哪篇》▾ · 旁支 ｜ 全能模式（task-wejy8，以前分两行；12px） ---------- */
+/* 有这一排时输入框和它之间空 6，这一排到这一格底 6（悬停底色和输入框的焦点光圈之间留得出 3）；左边和输入框里的「+」对齐 */
 .aiin.with-omni {
   margin-bottom: 6px;
 }
-.ai-omni {
+.ai-sws {
   flex: none;
   display: flex;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   margin: 0 16px 6px;
+  overflow: hidden;
+  white-space: nowrap;
 }
-/* 整行是一颗开关：22 高、左右 6、圆角 6，悬停 --fill；方角小开关 +「全能模式」--t2 500 + 一句现在能做什么 --t2（放不下省略号） */
-.ai-omni .om {
+.ai-sws .grp {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* 只有「《记进哪篇》」那一颗能缩：别的开关、全能模式那一组都不缩，空间不够全让篇名先让 */
+.ai-sws .ai-note-sw {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* 一颗开关：22 高、左右 6、圆角 6，悬停 --fill；方角小开关 + 名字 --t2 500 */
+.ai-sws .om {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
-  max-width: 100%;
   height: 22px;
   padding: 0 6px;
   border: 0;
@@ -250,11 +264,11 @@
   color: var(--t2, var(--text-2));
   white-space: nowrap;
 }
-.ai-omni .om:hover {
+.ai-sws .om:hover {
   background: var(--fill, var(--fill-1));
   color: var(--t1, var(--text));
 }
-.ai-omni .om:focus-visible {
+.ai-sws .om:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--acc-ring, var(--accent-ring));
 }
@@ -262,7 +276,7 @@
  * 方角开关（`方角开关`）：轨道 22×12 圆角 3，滑块 8×8 圆角 2。关着：轨道透明、1px --t3 框、滑块 --t3（浅深都看得清是「关」）；
  * 开着：轨道 --acc-bg、滑块 --acc-on（开关是「选中」；石墨的 --acc-bg 是近白，滑块不能写死白色）
  */
-.ai-omni .sw {
+.ai-sws .sw {
   position: relative;
   flex: none;
   width: 22px;
@@ -272,7 +286,7 @@
   box-shadow: inset 0 0 0 1px var(--t3, var(--text-3));
   transition: background-color 0.15s;
 }
-.ai-omni .sw::after {
+.ai-sws .sw::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -283,40 +297,37 @@
   background: var(--t3, var(--text-3));
   transition: left 0.15s;
 }
-.ai-omni .om[aria-checked='true'] .sw {
+.ai-sws .om[aria-checked='true'] .sw {
   background: var(--acc-bg, var(--accent-bg));
   box-shadow: none;
 }
-.ai-omni .om[aria-checked='true'] .sw::after {
+.ai-sws .om[aria-checked='true'] .sw::after {
   left: 12px;
   background: var(--acc-on, #fff);
 }
-.ai-omni .nm {
+.ai-sws .om .nm {
   flex: none;
   font-weight: 500;
 }
-.ai-omni .say {
+/* OmniLine（画布今日「问 AI」小框）：只有全能模式那一颗，后面跟一句现在能做什么 --t2；那一颗能缩，放不下那句整句藏起来 */
+.ai-omni.ai-sws > .om {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.ai-sws .say {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-/* ---------- 全能模式上面那一排：记笔记 ·《记进哪篇》▾ ｜ 旁支（2026-11-24 AI 对话记笔记开关） ---------- */
-/* 和全能模式那行一样 22 高、12px；这一排到全能模式那行空 2 */
-.ai-note-sw {
-  align-items: center;
-  gap: 2px;
-  margin-bottom: 2px;
-}
-.ai-note-sw .om {
-  flex: none;
-}
+/* 「《记进哪篇》▾」紧跟「记笔记」（属于它），和记笔记的字之间只空 2 */
 .ai-note-sw .tgt {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   min-width: 0;
   height: 22px;
+  margin-left: -2px;
   padding: 0 4px 0 2px;
   border: 0;
   border-radius: 6px;
@@ -325,7 +336,7 @@
   color: var(--t2, var(--text-2));
   white-space: nowrap;
 }
-/* 篇名能缩（.ai-omni .nm 是 flex: none，不改的话窄时篇名不省略、▾ 挤到按钮外面，面板横着多出来） */
+/* 篇名能缩：放不下先省略号，缩到 56 宽（useFold 的 NAME_MIN）再不够就只剩 ▾ */
 .ai-note-sw .tgt .nm {
   flex: 0 1 auto;
   min-width: 0;
@@ -338,7 +349,7 @@
 .ai-note-sw .tgt svg {
   flex: none;
 }
-.ai-note-sw .tgt:hover {
+button.tgt:hover {
   background: var(--fill, var(--fill-1));
   color: var(--t1, var(--text));
 }
@@ -346,14 +357,12 @@
   outline: none;
   box-shadow: 0 0 0 2px var(--acc-ring, var(--accent-ring));
 }
-.ai-note-sw .gap {
-  flex: 1;
-}
-.ai-note-sw .vr {
+/* 记笔记那一组和全能模式之间一道竖线：12 高、--line，左右各空 4（加上 gap 和开关的内边距，两边看起来一样远） */
+.ai-sws .vr {
   flex: none;
   width: 1px;
   height: 12px;
-  margin: 0 4px;
+  margin: 0 2px;
   background: var(--line, var(--stroke-soft));
 }
 
@@ -855,4 +864,97 @@
   border-radius: 0;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4'%3E%3Cpath d='M0 3 Q1.5 0.5 3 2 T6 1.5' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x 0 0 / 6px 4px;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4'%3E%3Cpath d='M0 3 Q1.5 0.5 3 2 T6 1.5' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x 0 0 / 6px 4px;
+}
+
+/* ---------- AI 在干活时（task-irkps 方向 A，原型 proto-a.html 3.1–3.3）：问框最上面一行写两种发法；有字时发送键是描边的停止 + 实心的立即发送（⌄ 出菜单） ---------- */
+.ai-runbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--t3, var(--text-3));
+  white-space: nowrap;
+}
+.ai-runbar kbd {
+  font: inherit;
+  color: var(--t2, var(--text-2));
+  margin-right: 4px;
+}
+.ai-runbar .only {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ai-runbar .only svg {
+  flex: none;
+}
+.ai-runbar .keys {
+  display: inline-flex;
+  gap: 12px;
+  flex: none;
+}
+.ai-runbar .only + .keys {
+  margin-left: auto;
+}
+/* 下面直接是字（没有排着的、没有材料）：和字之间空 12，同原型（原型里空着的排队条还占 6） */
+.ai-runbar + .aiin-tx {
+  margin-top: 6px;
+}
+.aiin .sendgrp {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.aiin .sendgrp .send {
+  margin-left: 0;
+}
+.aiin .send.stop2 {
+  background: transparent;
+  color: var(--t2, var(--text-2));
+  box-shadow: inset 0 0 0 1px var(--line2, var(--stroke));
+}
+.aiin .send.stop2:hover {
+  background: var(--fill, var(--fill-1));
+  color: var(--t1, var(--text));
+}
+.aiin .split {
+  display: flex;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--solid, var(--text));
+  color: var(--solid-t, var(--bg));
+}
+.aiin .split .send {
+  background: transparent;
+  color: inherit;
+  border-radius: 14px 0 0 14px;
+}
+.aiin .split .more {
+  width: 18px;
+  height: 28px;
+  padding: 0 3px 0 0;
+  border: 0;
+  border-radius: 0 14px 14px 0;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 1px 0 0 color-mix(in srgb, currentColor 28%, transparent);
+}
+.aiin .split .more:hover,
+.aiin .split .more.open,
+.aiin .split .send:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+/* 发送菜单（同输入框那三颗的 .ai-menu）：右边是键 */
+.ai-menu .send-menu kbd {
+  font: inherit;
 }

@@ -1,0 +1,165 @@
+/*
+ * 输入框正上方的子 Agent 条（subagents.tsx）。和输入框同宽（左右 12）、离它 4px；收起时一行 28 高，跑几个都一样大。
+ * 展开的列表在这一行上面长出来，一行 26 高，最多露 5 行（130），多了在里面滚。字 12px，图标 12，颜色照步骤行（steps.css）。
+ */
+.sagents {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  margin: 8px 12px 0;
+  border-radius: 8px;
+  background: var(--fill, var(--fill-1));
+  box-shadow: 0 0 0 1px var(--line, var(--stroke-soft));
+  font: 12px/18px var(--sans, var(--font-sans));
+  color: var(--t2, var(--text-2));
+  overflow: hidden;
+}
+/* 贴着输入框：两者之间 4（输入框自己的上外边距 8 收成 4） */
+.sagents + .aiin {
+  margin-top: 4px;
+}
+.sagents .sag-head {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 4px 0 0;
+}
+.sagents .sag-sum {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sagents .sag-sum:focus-visible,
+.sagents button:focus-visible {
+  outline: 2px solid var(--acc-ring, var(--accent-ring));
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.sagents .sag-hd {
+  flex: none;
+  color: var(--t1, var(--text));
+}
+.sagents .sag-dot {
+  flex: none;
+  color: var(--t3, var(--text-3));
+}
+.sagents .sag-lead {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sagents .sag-chev {
+  flex: none;
+  margin-left: auto;
+  color: var(--t3, var(--text-3));
+  transform: rotate(180deg);
+  transition: transform 0.15s var(--ease, ease);
+}
+.sagents.open .sag-chev {
+  transform: none;
+}
+/* 状态图标的颜色同步骤行：在跑 --accent、做完绿、出错红、中断灰（画布笔记是 Codicons、ParaRead 是 lucide，都是 svg） */
+.sagents[data-state='run'] .sag-sum > svg:first-child,
+.sagents .sag-row.run > svg:first-child {
+  color: var(--acc, var(--accent));
+}
+.sagents[data-state='ok'] .sag-sum > svg:first-child,
+.sagents .sag-row.ok > svg:first-child {
+  color: var(--green);
+}
+.sagents[data-state='err'] .sag-sum > svg:first-child,
+.sagents .sag-row.err > svg:first-child {
+  color: var(--red);
+}
+.sagents[data-state='cut'] .sag-sum > svg:first-child,
+.sagents .sag-row.cut > svg:first-child {
+  color: var(--t3, var(--text-3));
+}
+.sagents .sag-list {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  max-height: 138px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--line, var(--stroke-soft));
+}
+.sagents .sag-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+}
+.sagents .sag-row > svg,
+.sagents .sag-sum > svg {
+  flex: none;
+}
+.sagents .sag-nm {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t1, var(--text));
+}
+.sagents .sag-st {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t3, var(--text-3));
+}
+.sagents .sag-tm {
+  flex: none;
+  color: var(--t3, var(--text-3));
+  font-variant-numeric: tabular-nums;
+}
+.sagents .sag-ib {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--t2, var(--text-2));
+  cursor: pointer;
+}
+.sagents .sag-ib:hover,
+.sagents .sag-sum:hover {
+  background: var(--fill2, var(--fill-2));
+}
+.sagents .sag-sum:hover {
+  border-radius: 8px;
+}
+.sagents .sag-act {
+  flex: none;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--acc-t, var(--accent-text));
+  cursor: pointer;
+}
+.sagents .sag-act:hover {
+  background: var(--fill2, var(--fill-2));
+}

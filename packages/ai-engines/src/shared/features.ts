@@ -64,6 +64,21 @@ const CODEX_EFFORTS = ['low', 'medium', 'high'].map(effortOption)
  */
 export const hasEffort = (e: EngineId) => e === 'claude' || e === 'codex' || e === 'anthropic'
 
+/**
+ * AI 干活时能不能立即发送（task-irkps，调研 41mi）：AI 做完手上这一步、下一次问模型之前读到，不打断、已经做的步骤不丢。
+ * tools：这一问给了工具（画布笔记的 AI 对话、读 PDF、旁支总给；ParaRead 只在全能模式下有）。只聊天、不给工具的一问没有步骤，插不进去，只能排队。
+ * Claude Code（stream-json 起，全能模式常驻、关着时这一问答完才关标准输入）、Codex（turn/start 并进正在答的一轮）、
+ * OpenCode 和 Key 那几家（动手走自带的 OpenCode，对同一个会话再发一次 session/prompt）能；
+ * Gemini 不能：它中途再收一句会把正在做的这一轮取消（0.64.0 源码），只能排队。本机模型只聊天
+ */
+export const canInterject = (e: EngineId, o: { tools: boolean }) => o.tools && (e === 'claude' || e === 'codex' || e === 'opencode' || isApi(e))
+
+/**
+ * 立即发送的那句带着图时能不能插（task-irkps 第二轮）：Claude Code 往标准输入写的那一行能带图块；别家插话只送字，带图的那句照旧排队。
+ * 引用（⌘L、⇧⌘L 带进来的那段字）是字，能插的都能插
+ */
+export const canInterjectImages = (e: EngineId, o: { tools: boolean }) => canInterject(e, o) && e === 'claude'
+
 /** 输入框底行模型菜单里的一项：id 是命令行认的；空串是这家自己的默认模型（不传 --model） */
 export interface ModelOption {
   id: string

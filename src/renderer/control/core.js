@@ -353,6 +353,8 @@ function iconButton(name, label, onClick, props = {}) {
 /* ---------------- 纪要（marked 渲染） ---------------- */
 
 if (window.marked) window.marked.use({ renderer: { html: () => '' }, gfm: true, breaks: false })
+// 中文标点挨着 ** 也能加粗（shared/cjk-emphasis.js，和画布笔记同一份规则）
+if (window.marked && window.cjkEmphasis) window.marked.use(window.cjkEmphasis.marked)
 
 function renderMarkdown(node, md, opts = {}) {
   // marked 的结果只含 Markdown 生成的标签（原始 HTML 已去掉），页面 CSP 也不许脚本。

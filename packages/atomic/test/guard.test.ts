@@ -11,12 +11,14 @@ const DIRS = ['apps/notes/src/main', 'apps/today/src/main', 'packages/format/src
 
 /** 文件 → 允许的写法和为什么 */
 const ALLOWED: Record<string, { calls: string[]; why: string }> = {
+  'apps/notes/src/main/plugins/spec/watchdog.ts': { calls: ['writeFileSync'], why: '受信任插件卡住主进程时，看门线程记一笔是哪个插件（hang.json，几十个字）：这时主进程卡着，@cn/atomic 用不了；读的时候坏了当没有' },
+  'apps/notes/src/main/chrome-ext.ts': { calls: ['cpSync'], why: '把安装包里的 Chrome 扩展程序文件夹拷到设置目录（只读的程序文件，不是库里、设置里的数据；拷坏了下次再拷一遍）' },
   'apps/notes/src/main/crash-log.ts': { calls: ['appendFileSync'], why: '崩溃日志一行行追加（设置目录）' },
   'apps/notes/src/main/test-mode.ts': { calls: ['appendFileSync'], why: '测试模式的 quit.log' },
   'apps/notes/src/main/ai.ts': { calls: ['appendFileSync'], why: '测试用的 CN_FAKE_PICK_LOG' },
   'apps/notes/src/main/feynman.ts': { calls: ['appendFileSync'], why: '测试用的 CN_FAKE_FEYNMAN_LOG' },
   'apps/notes/src/main/when-ai.ts': { calls: ['appendFileSync'], why: '测试用的 CN_FAKE_WHEN_LOG' },
-  'apps/notes/src/main/plugins/translate/cli.ts': { calls: ['appendFileSync'], why: '测试用的 CN_TR_FAKE_PICK_LOG' },
+  'apps/notes/src/main/plugins/cli.ts': { calls: ['appendFileSync'], why: '测试用的 CN_TR_FAKE_PICK_LOG' },
   'apps/today/src/main/ai-chat.ts': { calls: ['appendFileSync'], why: '测试用的 CT_AI_FAKE_LOG（假 AI 收到几张图、多大）' },
   'apps/notes/src/main/video/log.ts': { calls: ['appendFileSync'], why: '排查日志 CN_VIDEO_LOG' },
   'apps/notes/src/main/activity.ts': { calls: ['appendFile'], why: '动态记录一行行追加（设置目录的 jsonl）' },

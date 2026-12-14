@@ -11,10 +11,20 @@ export interface I18n {
   list(items: readonly string[]): string
 }
 
-const fill = (key: string, p?: Params): string =>
-  p ? key.replace(/\{(\w+)\}/g, (m, k: string) => (p[k] === undefined || p[k] === null || k === 'ctx' ? m : String(p[k]))) : key
+/**
+ * 填变量：{name} 换成值，{name|单数|复数} 按那个数选一个词（只出词，数字照旧写 {name}）。lang 是 'fr' 时 0 和 1 都算单数，别的语言只有 1。
+ * ParaRead、MeetCaption 的表照这个写复数，它们的宿主查到译文后交给这里填；画布笔记的英文表用函数算复数，不经这里。
+ */
+export function fillParams(text: string, p?: Params, lang?: string): string {
+  if (!p) return text
+  const skip = (k: string) => p[k] === undefined || p[k] === null || k === 'ctx'
+  const one = (n: number) => (lang === 'fr' ? Math.abs(n) < 2 : n === 1)
+  return text
+    .replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (m, k: string, a: string, b: string) => (skip(k) ? m : one(Number(p[k])) ? a : b))
+    .replace(/\{(\w+)\}/g, (m, k: string) => (skip(k) ? m : String(p[k])))
+}
 
-let impl: I18n = { t: fill, list: (items) => items.join('、') }
+let impl: I18n = { t: fillParams, list: (items) => items.join('、') }
 
 export function setI18n(i: I18n) {
   impl = i

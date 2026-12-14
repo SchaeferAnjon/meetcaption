@@ -18,12 +18,19 @@
     "./codicons-all": "./src/codicons-all.gen.ts",
     "./drag-end": "./src/drag-end.ts",
     "./dismiss": "./src/dismiss.ts",
+    "./toast": "./src/toast.tsx",
+    "./toast.css": "./src/toast.css",
+    "./toast-store": "./src/toast-store.ts",
     "./sash": "./src/sash.tsx",
     "./sash.css": "./src/sash.css",
     "./glass": "./src/glass.ts",
     "./wall": "./src/wall.ts",
+    "./front": "./src/front.ts",
     "./wall.css": "./src/wall.css",
-    "./stickers/*": "./stickers/*"
+    "./stickers/*": "./stickers/*",
+    "./ime": "./src/ime.ts",
+    "./crash": "./src/crash.tsx",
+    "./crash-report": "./src/crash-report.ts"
   },
   "dependencies": {
     "@cn/family": "workspace:*"

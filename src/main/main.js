@@ -925,7 +925,7 @@ function finishOnboarding({ tour = false } = {}) {
   settings.update({ onboarding: { done: true, resume: false, step: '', inList: [], ...(tour ? {} : { demo: true }) } })
   emitOnboarding()
   showControl()
-  // 主窗口已经开着时它不会重新加载，直接让它导览（新开的主窗口自己看 onboarding.demo）
+  // 主窗口已经开着时它不会重新载入，直接让它导览（新开的主窗口自己看 onboarding.demo）
   if (tour) toUi('guide:show')
   if (onboardingWin && !onboardingWin.isDestroyed()) onboardingWin.close()
   return onboardingStatus()
@@ -2202,7 +2202,7 @@ function wireEngine() {
   })
   settings.on('change', (next, prev) => {
     toUi('settings:changed', next)
-    // 换了界面语言：主进程的提示换表，所有窗口重新加载（托盘菜单一起换）
+    // 换了界面语言：主进程的提示换表，所有窗口重新载入（托盘菜单一起换）
     if (next.uiLang !== prev.uiLang) {
       const before = uiLang()
       if (setUiLang(next.uiLang, app.getPreferredSystemLanguages()[0] ?? app.getLocale()) !== before) {

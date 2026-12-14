@@ -317,7 +317,7 @@ function PickBtn(p: {
  * 弹出的菜单：bar 往上弹（输入框在底下），box 往下弹、下面放不下而上面放得下时往上；左边和按钮对齐（放不下往里挪），离按钮 6（往下 4）；
  * 太长自己滚。点外面、esc、失焦收起，按钮也算里面（再点是收起）；外面滚动（设置的内容区）时跟着按钮挪，按钮滚出去了才收
  */
-function PickMenu(p: { anchor: RefObject<HTMLButtonElement | null>; width: number; label: string; up: boolean; onClose(): void; children: ReactNode }) {
+export function PickMenu(p: { anchor: RefObject<HTMLButtonElement | null>; width: number; label: string; up: boolean; onClose(): void; children: ReactNode; /** 右边和按钮右边对齐（再往外 4，发送键旁边的 ⌄） */ right?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; maxHeight: number; width: number } | null>(null)
   /** 照按钮现在在哪摆；往上还是往下第一次定了就不再变（滚动时只跟着按钮挪） */
@@ -332,7 +332,7 @@ function PickMenu(p: { anchor: RefObject<HTMLButtonElement | null>; width: numbe
     const box = p.up ? null : a.closest('.aipk')?.getBoundingClientRect()
     // 那一块比菜单还窄（AI 栏 300）：菜单收到那一块减两边各 8，不伸出栏外（task-c22p9）
     const width = Math.min(p.width, Math.min(window.innerWidth, c.right) - Math.max(0, c.left) - 16)
-    const want0 = box ? box.right - width : r.left
+    const want0 = box ? box.right - width : p.right ? r.right + 4 - width : r.left
     const left = Math.max(Math.max(8, c.left + 8), Math.min(want0, Math.min(window.innerWidth, c.right) - width - 8))
     const below = window.innerHeight - r.bottom - 12
     const above = r.top - 12

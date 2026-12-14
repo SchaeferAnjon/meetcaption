@@ -1,12 +1,14 @@
 /**
  * AI 对话顶上「看得到」那一行（2026-11-27 用户定，设计 design/seen-strip 方案 2「一句话加状态小图标」，偏好「看得到区精简一行」）：
  * 画布笔记的 AI 对话和边读边问、ParaRead 右栏问答、画布今日 AI 对话共用这一个。
- * - 永远一行：最左一个眼睛图标（代替「看得到」三个字），接着一句在看什么（类型图标 + 名字 + 「· 第 1 / 6 页」这类尾巴），
+ * - 永远一行：最左一个眼睛图标（代替「看得到」三个字），接着一句在看什么（宿主给的小字「当前」+ 类型图标 + 名字 + 「· 第 1 / 6 页」这类尾巴），
  *   右边一排状态小图标（对勾「全文」、呼吸点「记入」、指针「操作」、@ 几篇……），最右一个小箭头。
  * - 放不下：先截左边名字（至少留 4 个字宽），右边图标还放不下时最后几个收进一颗「+N」。
  * - 悬停看全称（data-tip，画布笔记的提示层认它；ParaRead、画布今日抄进 title）；点眼睛、那一句、「+N」、小箭头就地展开整张单子，再点收起。
  *   有自己动作的图标（「记入」点了打开那篇）点了做它自己的事。
  * - 界面文字照 DESIGN.md「界面文字」：图标 + 名词，个数放在名词后面，不写旁白；宿主交进来的字已经是翻好的。
+ * - 最左那一句换了名字（中间换了一篇）：名字淡入一下（系统「减弱动态效果」开着时不动），不弹别的提示。
+ * - 展开的单子最后几行是宿主给的动作（actions，画布笔记「切换到《X》的 AI ⌥⌘J」），点了做那件事、单子收起。
  */
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { Icon, useUi } from './context'
@@ -37,6 +39,17 @@ export interface SeenItem {
   testid?: string
 }
 
+/** 展开的单子最后的一行动作：图标 + 动作的字（强调色）+ 右边快捷键 */
+export interface SeenAction {
+  key: string
+  icon: string
+  label: string
+  /** 「⌥⌘J」，没有就不写 */
+  shortcut?: string
+  run(): void
+  testid?: string
+}
+
 /** 展开后那一行、右边小图标前面的图 */
 function Lead(p: { it: SeenItem; size: number }) {
   if (p.it.swatch) return <i className="seen-sw" style={{ background: p.it.swatch }} aria-hidden />
@@ -54,10 +67,20 @@ export function SeenStrip(p: {
   className?: string
   /** 小箭头前面宿主自己的按钮（ParaRead「加文献」） */
   extra?: ReactNode
+  /** 展开的单子最后几行动作 */
+  actions?: readonly SeenAction[]
+  /**
+   * 那一句前面的小字（画布笔记「当前」，task-zd7g3）：头上那一行写对话关联在哪，这一行写中间当前打开的那一篇，前面标一下分得开；
+   * 不给不写（ParaRead、画布今日只有这一行）
+   */
+  lead?: string
 }) {
   const { t } = useUi()
   const [open, setOpen] = useState(false)
   const [fold, setFold] = useState(0)
+  // 最左那一句换了名字：数一下，名字那一截换个 key 重画、带 fresh 淡入（头一次画不算）
+  const [swap, setSwap] = useState({ name: p.main.label, n: 0 })
+  if (swap.name !== p.main.label) setSwap({ name: p.main.label, n: swap.n + 1 })
   const row = useRef<HTMLDivElement>(null)
   const keys = p.items.map((x) => `${x.key}:${x.label ?? ''}`).join('|') + `|${p.main.label}|${p.main.tail ?? ''}`
 
@@ -112,8 +135,11 @@ export function SeenStrip(p: {
           <Icon name="eye" size={14} />
         </button>
         <button className="seen-main" data-seen={p.main.key} data-testid={p.main.testid} data-tip={p.main.full} data-side="below" aria-label={p.main.full} aria-expanded={open} onClick={toggle}>
+          {p.lead && <span className="seen-lead">{p.lead}</span>}
           <Lead it={p.main} size={12} />
-          <span className="seen-nm">{p.main.label}</span>
+          <span key={swap.n} className={'seen-nm' + (swap.n > 0 ? ' fresh' : '')} data-testid={p.testid ? `${p.testid}-name` : undefined}>
+            {p.main.label}
+          </span>
           {p.main.tail && <span className="seen-tl">{p.main.tail}</span>}
         </button>
         {p.items.map((it, i) => (
@@ -174,6 +200,21 @@ export function SeenStrip(p: {
                 {it.act.label}
               </button>
             )}
+          </li>
+        ))}
+        {p.actions?.map((a) => (
+          <li key={a.key} className="seen-act">
+            <button
+              data-testid={a.testid}
+              onClick={() => {
+                setOpen(false)
+                a.run()
+              }}
+            >
+              <Icon name={a.icon} size={12} className="seen-ic" />
+              <span className="seen-lt">{a.label}</span>
+              {a.shortcut && <kbd>{a.shortcut}</kbd>}
+            </button>
           </li>
         ))}
       </ul>

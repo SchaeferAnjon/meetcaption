@@ -9,7 +9,7 @@
  *
  * 不引 Electron，也不引哪个软件的文件：怎么问模型（chat）由宿主给（MeetCaption 交它自己的 complete()，会员通道在里面）。
  */
-import type { Engine, EngineImage, EngineRun } from './engines'
+import type { Engine, EngineImage, EngineInbox, EngineRun } from './engines'
 
 export interface LoopTool {
   name: string
@@ -102,6 +102,7 @@ export function visibleText(full: string): string {
 
 const tidy = (s: string) => s.replace(/\n{3,}/g, '\n\n')
 
+// ui-text-keep：交回给 AI 的工具结果
 const cut = (s: string) => (s.length > RESULT_MAX ? `${s.slice(0, RESULT_MAX)}\n…（太长，后面省掉了 ${s.length - RESULT_MAX} 字；要看后面就换个参数再取）` : s)
 
 const aborted = () => Object.assign(new Error('停下了'), { name: 'AbortError' })
@@ -119,6 +120,16 @@ export interface LoopRun {
   signal: AbortSignal
   onText(delta: string): void
   maxRounds?: number
+  /** AI 干活时立即发送的话（task-irkps）：这一批工具做完、下一次问模型之前取走，接在工具结果后面；模型要答完时也取一次，有话就不收尾 */
+  inbox?: EngineInbox
+}
+
+// 不翻：给 AI 的话
+/** 立即发送的几句接在工具结果后面（同一条 user 消息里，结果在前、话在后），并报「AI 读到了」 */
+function interjections(inbox: EngineInbox | undefined): string {
+  const got = inbox?.take() ?? []
+  for (const it of got) inbox!.seen(it.id)
+  return got.map((it) => `<user_interjection>用户在你干活时又说：${it.text}</user_interjection>`).join('\n')
 }
 
 /** 跑一问：问模型 → 写了工具调用就调、结果送回去 → 再问，直到它直接答（或轮数用完）。返回给用户看的全文 */
@@ -148,7 +159,14 @@ export async function runToolLoop(o: LoopRun): Promise<string> {
     const vis = visibleText(raw).trim()
     if (vis) shown += (shown ? '\n\n' : '') + vis
     const { calls, bad } = last ? { calls: [], bad: [] } : toolCalls(raw)
-    if (!calls.length && !bad.length) return shown
+    if (!calls.length && !bad.length) {
+      // 要答完了：这时来的话不丢，这一轮接着答（同一个回答）
+      const said = interjections(o.inbox)
+      if (!said) return shown
+      messages.push({ role: 'assistant', content: raw })
+      messages.push({ role: 'user', content: `${said}\n\n照这句接着做，做完再回答用户。` })
+      continue
+    }
     messages.push({ role: 'assistant', content: raw })
     const results: string[] = []
     for (const c of calls) {
@@ -163,7 +181,8 @@ export async function runToolLoop(o: LoopRun): Promise<string> {
     for (const b of bad) results.push(`<result error="true">这一行没认出来（要写成 ${OPEN}{"name":"…","args":{…}}${CLOSE}）：${b}</result>`)
     // 不翻：给 AI 的话
     const next = round + 1 >= max ? '工具的次数用完了：照上面已经拿到的直接回答用户，不要再写工具调用。' : '接着答：还要查就再写工具调用，够了就直接回答用户。'
-    messages.push({ role: 'user', content: `${results.join('\n\n')}\n\n${next}` })
+    const said = interjections(o.inbox)
+    messages.push({ role: 'user', content: `${results.join('\n\n')}${said ? `\n\n${said}` : ''}\n\n${next}` })
   }
 }
 
@@ -216,6 +235,7 @@ export function loopEngine(o: { id: string; label: string; chat: LoopChat; maxRo
         signal: r.signal,
         onText: r.onText,
         ...(o.maxRounds ? { maxRounds: o.maxRounds } : {}),
+        ...(r.inbox ? { inbox: r.inbox } : {}),
       })
       return { text: text.trim() }
     },
