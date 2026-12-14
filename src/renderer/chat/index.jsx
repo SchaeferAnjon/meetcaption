@@ -11,7 +11,7 @@ import { linkTimes, segAtLabel } from './times.js'
 import '@cn/ai-chat/chat.css'
 import './chat.css'
 // 画布笔记的彩色 App 图标（task-a7qv9）：家族共用的那一份（@cn/family），打包时内嵌成 data: 地址；「在画布笔记里继续」用它
-import canvasNotesIcon from '../../../../../packages/family/icons/canvas-notes-small.svg'
+import canvasNotesIcon from '@cn/family/icons/canvas-notes-small.svg'
 
 let installed = false
 

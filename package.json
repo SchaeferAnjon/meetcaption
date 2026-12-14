@@ -37,6 +37,7 @@
     "@cn/ai-chat": "workspace:*",
     "@cn/ai-engines": "workspace:*",
     "@cn/atomic": "workspace:*",
+    "@cn/family": "workspace:*",
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "^45.3.2",
     "electron-builder": "26.18.0",
